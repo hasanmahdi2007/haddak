@@ -45,6 +45,9 @@ MAX_TOKENS = 1024
 # the keyword fallback and the search) must finish well inside the app's own
 # timeout for /assist, or the user sees "offline" instead of the fallback.
 TIMEOUT_SECONDS = 6.0
+# Gemini refuses any deadline under 10 s (400 "Minimum allowed deadline is
+# 10s"), so its calls get that minimum. Still well inside the app's 30 s.
+GEMINI_TIMEOUT_SECONDS = 10.0
 # Opening the connection to the API; normally well under a second.
 CONNECT_TIMEOUT_SECONDS = 2.0
 # No automatic retry: one retry could double the wait (2 x 6 s), longer
@@ -230,7 +233,7 @@ def get_gemini_client() -> genai.Client:
     return genai.Client(
         api_key=settings.gemini_api_key,
         http_options=genai_types.HttpOptions(
-            timeout=int(TIMEOUT_SECONDS * 1000),
+            timeout=int(GEMINI_TIMEOUT_SECONDS * 1000),
             retry_options=genai_types.HttpRetryOptions(attempts=1),
         ),
     )

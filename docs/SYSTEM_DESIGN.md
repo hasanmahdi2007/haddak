@@ -167,7 +167,7 @@ During a deploy the old instance keeps its idle connections (up to 5) for a shor
 | Waiting for a free database connection | 5 s (`DB_POOL_TIMEOUT_SECONDS`) | 503 `{"detail": ...}`; the app retries a GET |
 | Opening a database connection | 5 s (`DB_CONNECT_TIMEOUT_SECONDS`) | 503 |
 | One SQL statement (API connections) | 8 s (`DB_STATEMENT_TIMEOUT_MS`, set on each new connection); the role's own limit is 30 s | 503 |
-| One AI request (Jarak) | 6 s to answer, 2 s to connect, no retry; at most 8 at once | the keyword-search answer |
+| One AI request (Jarak) | 6 s to answer (Gemini 10 s, Google's minimum), 2 s to connect, no retry; at most 8 at once | the keyword-search answer |
 | Downloading Supabase's public keys | 5 s, then the last good keys | nothing (or 503 if there never were keys) |
 | The app, one try | 15 s (a GET: 30 s per try, the token wait included); a GET is retried on no answer, 502, 503 or 504, with pauses of 2, 4, 8 and 16 s, for up to 60 s in all, but stops after 3 quick "no network" failures (the phone is offline); `/assist` waits 30 s; nothing but GET is repeated by itself; the login token is waited for at most 5 s (a public route then goes without it) | "Waking up the server…" after 8 s; "offline" only after that |
 

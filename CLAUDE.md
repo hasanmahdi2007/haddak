@@ -10,6 +10,7 @@ Mobile app for finding verified professionals and shops nearby in Lebanon. Solo 
 - `docs/API.md` — contract between app and backend (source of truth)
 - `docs/SYSTEM_DESIGN.md` — architecture, technology choices, security, hosting plan
 - `docs/TASKS.md` — task board; update statuses as work changes
+- `docs/LAUNCH_PLAYBOOK.md` — getting providers and users; section F is the seeding and claiming plan (founder decision 2026-11-26, must not be dropped)
 - `docs/PROGRESS.md` — dated log of what was built and how it was verified; add an entry after each milestone
 
 Keep these docs current. When a decision, endpoint or table changes, change the doc first.

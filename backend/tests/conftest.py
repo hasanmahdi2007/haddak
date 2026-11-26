@@ -39,6 +39,7 @@ from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.config import settings  # noqa: E402
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Category, Provider  # noqa: E402
@@ -171,9 +172,15 @@ def no_network_client():
 def block_real_ai(monkeypatch):
     """Every test: no AI client (Claude, OpenAI, Gemini) can be created.
     Tests that need the AI replace a get_*_client with a fake; nothing ever
-    reaches the network."""
+    reaches the network.
+
+    The keys are emptied too: a developer's backend/.env may hold real ones,
+    and tests must behave the same on every machine. Tests that need a key
+    set a fake one."""
     for getter in ("get_client", "get_openai_client", "get_gemini_client"):
         monkeypatch.setattr(f"app.services.assist.ai_client.{getter}", no_network_client)
+    for key in ("anthropic_api_key", "openai_api_key", "gemini_api_key"):
+        monkeypatch.setattr(settings, key, "")
 
 
 @pytest.fixture

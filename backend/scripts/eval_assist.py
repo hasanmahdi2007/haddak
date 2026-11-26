@@ -141,6 +141,8 @@ def field_is_right(name: str, expected, actual, expect: dict) -> bool:
 
 
 def main() -> None:
+    # Windows terminals default to a code page without Arabic letters.
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--limit", type=int, help="only the first N phrases")
     parser.add_argument("--model", help="override ASSIST_MODEL for this run")

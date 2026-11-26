@@ -25,6 +25,26 @@ Current: 0 real providers (app not released). Seed data only.
 
 ## Log
 
+### 2026-11-26 — Price estimates: second research pass
+
+**What:** a new evidence file, `docs/price-survey/evidence_2026-11.csv`, holds 317 real prices with links: official tables, Fresha, Lebanese shop websites and news. They cover 149 jobs, including the Health Ministry's lab tariff. `apply_evidence.py` rewrote 155 jobs (a few follow a sister job) in `price_estimates_2026-11.csv`. Groceries now use the Ministry of Economy's real per-governorate differences instead of default factors. Fuel, gas, bread, beef and the generator tariff use November 2026 official numbers.
+
+**Not possible from the web:** most trades, health, lessons and retail prices. OLX and economy.gov.lb block automated reading. About 180 jobs stay judgment until the founder survey (steps in `docs/price-survey/FOUNDER_CHECKLIST.md`). Beirut confidence now 11 high, 88 medium, 243 low (was 9, 31, 302). A bug in the first runs gave wrong regional prices for jobs whose Beirut price moved (AC installation North showed $134 instead of $72); fixed, and the sheet was rebuilt from the original, 412 regional rows corrected. Details in `FAIR_PRICE.md` 6.5.
+
+**Verified:** the script runs twice with the same result; no row has low > typical > high out of order.
+
+### 2026-11-26 — First real AI calls: Luna measured, Gemini free tier overloaded
+
+**What:**
+- The founder added an OpenAI key ($5 credit) and a free-tier Gemini key (AI Studio) to `backend/.env`. Billing for Gemini comes at launch (Google's $300 trial credit).
+- GPT-6 Luna, 213-phrase test: categories 91% (Haiku was 85%), Arabic, English and French 100%, Arabizi 86%, mixed 90%. $0.018 for the run, about $0.09 per 1,000 AI searches. Details in `AI_ASSISTANT.md`.
+- Gemini 3.8 Flash: every call answered 503 "high demand" or 504 "deadline expired", even a plain "say hi" with 60 s. The key is accepted. Not measured yet.
+- Fix: Gemini refuses a deadline under 10 s (400), so its timeout is now 10 s (`GEMINI_TIMEOUT_SECONDS`); OpenAI and Claude keep 6 s.
+- Fix: the tests empty all three AI keys, so a real key in a developer's `.env` changes nothing (one test had failed because of it).
+- `eval_assist.py` prints UTF-8, so Arabic and accented phrases no longer crash it in a Windows terminal.
+
+**Verified:** `pytest` 891 passed, `ruff` clean; the real Luna run above. **Not verified:** Gemini answers, its JSON schema, `--route`.
+
 ### 2026-11-25 (night) — Jarak's AI: GPT-6 Luna and Gemini 3.8 Flash
 
 **Why:** the founder judged GPT-6 Luna better than Haiku at English and Arabic, and Gemini 3.8 Flash better than Sonnet and much cheaper.

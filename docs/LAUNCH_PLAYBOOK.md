@@ -49,6 +49,49 @@ Script for a shop owner: *"I'm launching Haddak, an app where people nearby find
 - Copying listings from Google (against their terms, and those people did not agree).
 - Charging providers before you can show them real numbers.
 
+## F. Seeding and claiming plan (founder decision 2026-11-26) — do not drop
+
+Every launch step builds on this. In one line: **fill the map from free data, fix the missing phone numbers by walking the streets, turn every phone number into a claim invitation, and approve a claim only when the person proves they control the business** (in person, by phone, or by proof), the way Google Business Profile does it with its postcard code, phone and video checks. Grow one area at a time, in the order Jarak's "Wanted" tab shows.
+
+### F1. How a claim is approved
+
+Sending a claim never makes a listing anyone's. One of these three checks must pass first, strongest first:
+
+| Level | Check | Used when | Result |
+|---|---|---|---|
+| 1. In person | The founder (or a trusted student captain) is at the shop and hands the owner a **claim poster with a one-time code**. Scanning it and signing in approves the claim at once: only someone standing in the shop has that code | Every shop visited | Claimed. Verified too when the founder saw the shop and the owner in person |
+| 2. Phone | The listing has a phone number (OpenStreetMap, the shop sign, or a user). The founder calls or WhatsApps **that** number from the Claims tab: "Did you ask to claim X on Haddak?" Whoever answers the shop's own phone controls it. Later: an automatic 6-digit code to that number by WhatsApp or SMS (costs per message) | Listing has a phone | Claimed |
+| 3. Proof | The listing has no phone, so proof is **required** before the claim can be sent: a photo taken inside the shop showing the sign and a one-time code the app shows (e.g. `HDK-4821`) written on paper, or the business licence / commercial registration | Listing has no phone | Claimed after the founder checks it |
+
+Rules for all three:
+
+- **Claimed is not verified.** The verified badge stays a separate check (and is lost again when name, category or phone change, see `API.md`).
+- The claim records how it was proven: `code`, `call` or `proof`.
+- An approved claim can be taken back (admin "Revoke": the listing is unclaimed again). "Someone else claimed my business" is a report reason.
+- One-time codes: single use, tied to one listing, expire after 60 days.
+
+### F2. Seeding: from a thin map to full areas
+
+The problem in numbers (2026-11-26): 3,002 OpenStreetMap listings, only **196 (6.5%) with a phone**. A listing nobody can call is worth little to someone who needs a plumber now. Fixing phone numbers matters more than adding listings.
+
+Layers, cheapest first:
+
+1. **Free open data.** OpenStreetMap (imported) plus the v2 re-import (B32). Never copy listings from Google, Facebook or Instagram: their terms forbid it, and those owners never agreed.
+2. **Street capture — the main lever.** An admin-only mode in the app: walk a street, photograph the storefront sign, the GPS sets the pin, type the name, the phone (most signs show one) and the category: about 30 seconds a shop. A shop already in OpenStreetMap gets the phone added to its listing, not a duplicate. Guess: 60–100 shops an hour on a busy street; measure it on the first walk. Later an AI model can read the sign from the photo (cents per photo; only once `V1_SCOPE.md` allows it).
+3. **Leave a claim poster.** If the owner is there: the 3-minute pitch (script in A) and the poster with its claim code, so the claim is approved on the spot (level 1). If not, the listing now has a phone, so level 2 works later.
+4. **Every phone number is an invitation.** A personal WhatsApp from the founder: "Your shop X is on Haddak, people nearby can find you. Claim it for free and get the Founding member badge." Sent by hand, a few a day, never in bulk (WhatsApp blocks numbers that people report as spam). A reply from that number already passes level 2.
+5. **Users fill the gaps.** A listing without a phone shows "Know their number? Add it", which goes to the founder's queue like suggestions do. "Suggest a place" for missing shops already exists.
+6. **Providers bring providers.** Each verified provider gets 3 invite claim codes for people they know in other trades ("Bring three, get featured", A6), so referrals can be counted.
+7. **Scale with captains.** When the founder's own hours run out: student area captains (A9) with the same capture mode and posters, paid per listing that **ends up claimed**, not per photo. Growth then costs money, not the founder's time.
+
+Order and expansion:
+
+- **One area at a time.** The next categories to fill come from Jarak's "Wanted" tab (what people asked for and did not find), plus the power-first trades (A7).
+- **An area is full** when each of its 20 most-searched categories has at least 3 listings with a phone within 1 km. Only then the next area. The admin page shows this coverage per area (B39).
+- **Professional registries** (doctors, pharmacists, engineers, lawyers) are for checking a licence during verification, not for copying, unless their terms allow it (F12).
+
+To build: B36 (claim checks), B37 (street capture), B38 ("Know their number?"), B39 (area coverage). Founder: F11 (first field day), F12 (registries).
+
 ## E. Weekly numbers to watch (from `IDEAS.md`)
 
-Providers listed in area 1 · searches per week · search → WhatsApp/Call tap rate · confirmed hires · WhatsApp concierge requests · QR scans per building.
+Providers listed in area 1 · listings with a phone in area 1 (and their share of all listings) · claims by level (code, call, proof) · searches per week · search → WhatsApp/Call tap rate · confirmed hires · WhatsApp concierge requests · QR scans per building.
