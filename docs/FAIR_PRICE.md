@@ -85,6 +85,15 @@ The generator figures as found: about **$0.45 per kWh for July 2026** bills (LBP
 
 ## 3. The design
 
+### 3.0 Founder decisions (2026-11-27)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Stamps | Haddak shows the area's usual price and a **positive** "Fair price" badge only (3.5). It never stamps a business "expensive", "unfair" or "above usual"; a pricier business simply shows its own price next to the range and the reader decides | Supply is the biggest risk. When TrueCar used its price data against dealers (2011-12), its dealer network fell about 35% in two months, and it recovered only after switching to neutral market prices and dropping the "beat the cheapest" framing (Forbes, Nov 2012; Seattle Times). Zillow (Zestimate) and CarGurus ("Great Deal" labels, NYC suit 2026) were sued over price labels. Neutral price information still helps buyers: comparison sites cut US term-life prices by 8-15% (Brown and Goolsbee, JPE 2002) |
+| Data at launch | Before the founder survey, the app shows the desk estimates in `docs/price-survey/price_estimates_2026-11.csv`, labelled "Haddak estimate, Nov 2026", once the founder has approved each Beirut row (regional rows follow their Beirut row). Survey and customer prices replace an estimate automatically once they reach 5+ answers | The feature is useful from day one, and the label says what the number is |
+| Where it shows first | At the top of search results: one line such as "Unblocking a sink in Beirut: usually $20 ($15-30)" | Founder choice: the moment of search is when the price question comes up. The profile line, category strip and Jarak price answers (3.3, 3.4) stay in the plan for later phases |
+| Premium businesses | No self-label ("Owner says: premium", "above") that reads like an excuse. An owner may add an optional short price description next to their own price ("Includes original parts and a 6-month warranty"), up to 140 characters | Founder choice: the business explains its price only if it wants to, in its own words |
+
 ### 3.1 The number Haddak shows
 
 For one **job** (for example `plumber.unblock-sink`) in one **region**:
@@ -102,9 +111,10 @@ All amounts are compared in US dollars. Answers in LBP are converted when saved,
 | Minimum to show a range | 5+ answers from 5+ different people (customers), or 5+ different businesses (survey) |
 | Window | Last 6 months only. Older answers stay in the table but are not used |
 | Dates | Always shown under the number |
-| Not enough data | Show "Not enough prices yet" (ما في أسعار كفاية بعد) and the business's own posted price if it has one |
-| Order of sources | 1. Customers (5+) → 2. Haddak survey (5+) → 3. the business's own price → 4. "Not enough prices yet". Sources are never mixed into one median, because a quoted price and a paid price are different things |
+| Not enough data | Show "Not enough prices yet" (ما في أسعار كفاية بعد) and the business's own posted price if it has one. An approved Haddak estimate counts as data (see the order of sources) |
+| Order of sources | 1. Customers (5+) → 2. Haddak survey (5+) → 3. Haddak estimate (approved desk estimate, 3.0) → 4. the business's own price → 5. "Not enough prices yet". Sources are never mixed into one median, because a quoted price and a paid price are different things |
 | Survey label | "Haddak survey, Dec 2026 · 25 businesses" |
+| Estimate label | "Haddak estimate, Nov 2026" (تقدير حدّك، تشرين التاني 2026), with the typical price and the low-high range; tapping it explains that it comes from published prices and will be replaced by survey and customer prices |
 | Customer label | "What customers paid · 23 customers, Jun–Nov 2026" |
 | Business label | "The business's price" (never presented as a fair-price figure) |
 | Region | The business's region (section 4). A city or neighbourhood is shown instead only once it has 5+ answers of its own |
@@ -112,9 +122,10 @@ All amounts are compared in US dollars. Answers in LBP are converted when saved,
 
 ### 3.3 Where it appears
 
-- **Provider profile:** under the business's own price, one line: "In Beirut most people pay $15–30 for this" for the business's main job.
-- **Category screen:** a small "Usual prices here" strip with the category's jobs for the user's region (tap to see all).
-- **Jarak:** answers price questions (3.4).
+- **Search results (phase 1, founder decision 2026-11-27):** one line at the top of the results for the job the search matched: "Unblocking a sink in Beirut: usually $20 ($15-30) · Haddak estimate". For a category search without one job, the category's main job. Shown only when a number exists under 3.2; nothing is shown otherwise.
+- **Provider profile (later):** under the business's own price, one line: "In Beirut most people pay $15–30 for this" for the business's main job.
+- **Category screen (later):** a small "Usual prices here" strip with the category's jobs for the user's region (tap to see all).
+- **Jarak (later):** answers price questions (3.4).
 - **Public price pages (phase 3):** `haddak.app/prices/plumber/unblock-sink/beirut`, served by the backend like `/privacy`, for search traffic ("سعر تسليك مجلى بيروت").
 
 ### 3.4 Jarak: "is $80 fair for brake pads?"
@@ -139,16 +150,13 @@ A business gets the badge when **all** of these hold:
 
 The badge is computed, never sold and never set by hand. It disappears on its own when a rule stops holding. It gives a small ranking boost, defined in `SCHEMA.md` when built; it never lifts an unverified listing above a verified one, and never overrides "verified first". Official-price categories (5.G), quote-only services (5.H), NGOs and hospitals (5.I), lawyers and accountants never get the badge; health categories (5.B) not by default.
 
-### 3.6 "Owner says" and "Customers say": the price level
+### 3.6 The business's own price and price description
 
-Clothing shops, mechanics and supermarkets cannot list every price. So:
+Changed on 2026-11-27 (founder decision, 3.0): the required "below / about the same / above" tap and the "Owner says" and "Customers say" price-level lines are dropped. They were a stamp in another form.
 
-- **One required tap when claiming or creating a business:** "Compared with similar places in your area, your prices are: **below / about the same / above**." (أرخص / متل غيري / أغلى). Haddak shows the area's typical range for the category's main job next to the choice, as an anchor, when there is one.
-- **Everything else is optional:** prices for 3–5 common jobs, or a few representative items ("jeans: $25"). Forcing full price lists would stop owners from joining.
-- **On the profile:** "Owner says: about the same". Owners will mostly pick "about the same", which is why the label names who said it.
-- **Customers say:** once the business has 5+ customer answers in 6 months, each answer is placed against its job's regional range (below the 25th percentile = below; 25th–75th = about the same; above the 75th = above), and the most common of the three is shown: "Customers say: about the same".
-- If owner and customers disagree, both lines show. Nothing else is said; the reader decides.
-- The owner can change their level at any time; the change is dated.
+- **Optional prices:** prices for 3-5 common jobs, or a few representative items ("jeans: $25"). Forcing full price lists would stop owners from joining.
+- **Optional price description:** one line, up to 140 characters, shown under the business's own prices ("Includes original parts and a 6-month warranty"). It is the owner's own words, never a Haddak label, and it can be changed at any time.
+- **Next to them:** the area's usual price for the job (3.3), when a number exists. Haddak adds nothing else; the reader compares.
 
 ### 3.7 Stopping fake and joke answers
 
@@ -166,7 +174,7 @@ Clothing shops, mechanics and supermarkets cannot list every price. So:
 
 ### 3.8 "The price didn't match" report
 
-- On a profile that shows a price (the business's own, or a price level), a user can say: "The price was higher than shown" (السعر طلع أغلى من المكتوب).
+- On a profile that shows a price (the business's own price), a user can say: "The price was higher than shown" (السعر طلع أغلى من المكتوب).
 - **Who:** only users with a `hire_checks` row for that business (they contacted it through the app). **Once per contact** (one report per hire check).
 - **What it asks:** which job (optional), what was shown (pre-filled), what they were asked to pay (optional), a note of up to 300 characters (optional).
 - **The owner is told** in My business: "A customer said the price was higher than shown. You can update your prices." The owner sees the job and amounts, never the customer's identity.
@@ -517,7 +525,7 @@ Per hour (one-to-one, at the teacher's or student's place) and per month where m
 
 One reference basket of things almost everyone buys. Each item is tied to the categories that sell it. The same item in two categories (a croissant at a café and at a bakery) gets two slugs, so each kind of place is compared with its own kind; a "basket" view can still line them up by the part after the dot.
 
-Every food business also gets the **price level** (section 3.6), since a menu has too many items.
+A food business can post a few menu prices and a price description (section 3.6), since a menu has too many items.
 
 | job_slug | Item | Unit | Sanity (USD) |
 |---|---|---|---|
@@ -551,7 +559,7 @@ The **Arabic bread bundle** is an official price (5.G), shown on bakery pages.
 
 ### 5.E Groceries
 
-A fixed reference basket, priced the same way everywhere. Each grocery business also gets the price level.
+A fixed reference basket, priced the same way everywhere. A grocery can post a few basket prices and a price description (section 3.6).
 
 | job_slug | Item | Unit | Sanity (USD) |
 |---|---|---|---|
@@ -581,7 +589,7 @@ Produce prices move with the season. Show the month next to the number and use a
 
 ### 5.F Retail with many items
 
-Price level (section 3.6) is the main signal. On top, 3 reference items per category, chosen to be common, easy to compare, and not tied to one brand. "Mid-range" means the shop's usual everyday version, not luxury and not the cheapest.
+The shop's own posted prices and price description (section 3.6) come first. On top, 3 reference items per category, chosen to be common, easy to compare, and not tied to one brand. "Mid-range" means the shop's usual everyday version, not luxury and not the cheapest.
 
 | job_slug | Item | Unit | Sanity (USD) |
 |---|---|---|---|
@@ -717,10 +725,10 @@ Percent jobs are compared as percentages, not dollars. `percent` exists only for
 
 | Category | Rule |
 |---|---|
-| `ngo` | No price. Label "Free" (مجاني) unless the organisation says it charges for something (a course, a fee); then the owner can post that price. Never a badge, never a price level |
+| `ngo` | No price. Label "Free" (مجاني) unless the organisation says it charges for something (a course, a fee); then the owner can post that price. Never a badge |
 | `community-centre` | Same as `ngo` |
 | `food-bank` | Same as `ngo`. Never show anything that looks like a price |
-| `hospital` | **Sensitive.** Only two jobs: `hospital.er-visit` (emergency visit fee before tests, visit, $0–500) and `hospital.clinic-consultation` (outpatient specialist consultation, visit, $3–500). Shown with "Fees depend on tests and insurance. In an emergency, go to the nearest hospital." Never a badge, never a price level, never "above", never a mismatch line, never shown by Jarak as a reason to choose one hospital over another in an emergency |
+| `hospital` | **Sensitive.** Only two jobs: `hospital.er-visit` (emergency visit fee before tests, visit, $0–500) and `hospital.clinic-consultation` (outpatient specialist consultation, visit, $3–500). Shown with "Fees depend on tests and insurance. In an emergency, go to the nearest hospital." Never a badge, never "above", never a mismatch line, never shown by Jarak as a reason to choose one hospital over another in an emergency |
 
 ### 5.J Coverage index: every category
 
@@ -853,13 +861,13 @@ Four weekends is the honest estimate. The North and Bekaa will be the hardest to
 
 - **What it is:** a starting point for the founder to approve or reject. First pass (2026-11-25): of the 342 Beirut rows, 9 were `high` confidence (mostly official fuel and generator prices), 31 `medium`, 302 `low`. Public Lebanese price data for trades, lessons and services barely exists (as section 2.2 expected), so most rows are informed judgment.
 - **Regions:** 1,251 of the 1,710 rows come from the Beirut figure times default factors (`basis = regional-factor`: 0.95 Mount Lebanon, 0.80–0.90 North, South, Bekaa for labour and food; about 1.0 for nationally priced goods). Only 26 rows have real regional evidence.
-- **What it is not:** it is not survey data and not customer data. It never appears in the app as "Haddak survey" or "What customers paid" (section 3.2). Approved rows may be used as an anchor (the range shown next to the price-level choice at claim, section 3.6), to check survey answers, and to tighten the sanity ranges. Showing them to users needs its own label and a founder decision first.
+- **What it is not:** it is not survey data and not customer data. It never appears in the app as "Haddak survey" or "What customers paid" (section 3.2). Approved rows may be used to check survey answers and to tighten the sanity ranges. Founder decision 2026-11-27 (section 3.0): approved rows are shown to users, labelled "Haddak estimate, Nov 2026", until survey or customer prices reach 5+ answers.
 - **Second pass, 2026-11-26 (evidence file):** every real price found is now one row in `docs/price-survey/evidence_2026-11.csv` (job, region, area, USD, the price as listed, kind of source, link, date seen, note): 606 prices for 324 jobs. Sources: the Ministry of Economy (fuel table of 2026-11-24, bread 2026-09-17, beef 2026-10-16, eggs and tomatoes May 2026, the 2026 fatouch index, and the April 2025 bulletin with prices for each of the 8 governorates), the Ministry of Energy generator tariff, Fresha booking pages (barbers, nails), Lebanese shop websites (PCandParts, Ayoub, Mobileleb, Antoine, Hallab, Al Rifai, Spinneys, Abed Tahan, Decathlon Lebanon, Petriotics, Zara Lebanon, Daouk, Beauty Home, PlayOne, Ezorder, Exotica, Al Rifai, Carter's Lebanon, Sohat's official shop), clinic prices listed on WhatClinic (pound figures converted at 89,500), a restaurant QR menu (P.M.S), Zara and Mango Lebanon, Pablosky, a martial arts academy's price list, Global Laundry's published price list (laundry and alterations), wedding photographers' package pages, a law firm's fees, a caterer's 2026 guide, an optometrist's online shop, restaurant and cafe menus on ala.menu (dated September 2026), OLX and Dubizzle service ads as shown in search-engine summaries (the sites themselves were not opened; kind `classified`), studio and clinic pages, news reports, Numbeo's Beirut crowd prices (741 entries, Nov 2026), Apprentus tutor rates, the Health Ministry's lab tariff (in L units, priced at the Social Security rate of $0.09 per L, per the lab syndicate in Al-Modon, Aug 2026), TotalEnergies' published price lists (car wash by station price level, so the regional factors for washes come from real station prices; engine oil), and two Lebanese trade sources: Fix It Beirut's 2026 price guide (a premium company, used as the upper end) and M3allem booking examples. Added 2026-11-27: the Wakilni marketplace (Lebanese sellers, USD prices: breakers, LED panels, rollers, lock cylinders, car key remotes, gift wrapping), Gosawa deal pages as shown in search summaries (car detailing, car AC gas; the site blocks automated reading), Hawa Music Academy and Apprentus Beirut lesson rates, Fika and Tamina (candy), Ubuy and binge (party kits) and a Raseef22 report (rabies vaccine). Later the same day: hospital clinic fees (AUBMC, Clemenceau, Hotel-Dieu, Saint Joseph, from an Al-Akhbar report), VFS Beirut visa centre fees, Fix It Beirut's price tables (door fitting, tiling, breaker and fixture repairs), Lebanon24's September 2026 student-cost report (printing $0.17-0.22 a page) and more OLX search summaries (pest control, shower cabins, phone, TV and laptop repairs), Gourmet Saad's tray and tanjara prices, Spinneys (silicone), expat and travel-insurance guides (ER visits). Final pass: Carage (car service app, brakes), Roadside Angels (towing), Tires & More (205/55 R16 tyres), Varta batteries on Wakilni, full Apprentus Beirut teacher lists (oud, English, piano, guitar), WhatClinic dental offers, ala.menu bakery and cafe menus, Detail-Wash and Clean & Furious (detailing), a 2026 Beirut gym guide (personal training). Round of 2026-11-27 evening: Lebanese company price pages and site data — Schtager (pest control), Beirut Clean (sofa, carpet and deep-cleaning rates), Power724 (solar diagnosis, cleaning, inverter installation), Color Concept (paint, waterproofing, silicone, rollers), Options Mega Store (laptop services), Michel Eid Law Firm (contract drafting), The Vet in Achrafieh (consultation, grooming, surgery), Makis' Tailor (suits), Dandashi Perfumes (refills), iHandyMan (water heater), Upwork Lebanon (accountant rates) and OLX search summaries (business cards, AC removal, door repair, foam cushions); Unigaz's online store (delivered gas refill vs the official price) and Lebanon24's November 2026 tyre report. Last round (2026-11-27 night): electrical shops' online stores (ACE Lebanon, LCC Electric, Waked Electronics: 16A sockets), post-war glass prices from December 2024 news (Nidaa al-Watan via Kataeb, Al-Manar; Ministry of Economy cap of $30/m2 in the South), Power724's September 2026 price guide (panel, inverter and battery prices against installed packages, giving a per-panel fitting proxy), the LAU library print price list, Fix It Beirut's locksmith page (lockout $30-60), Vezeeta ophthalmologist fees (Zahle, Jounieh, Dbayeh), St Michel Laboratories (free home sampling), BGMC's $19 inspection visit, Tires & More (oil fitted free with oil bought there) and more OLX search summaries (phone software, binding, flatbed tows, dog grooming, appliance repair). Several of these are proxies (a visit fee, a ceiling or a parts price, not the job itself) and are marked `check` in the sheet. Final sweep the same night: an AFP report from Saida (July 2023: shoe repairs $5-11), Roadside Angels' membership page (flat tyre $10-20, free battery checks), Tires & More (free balancing with new tyres, free inspection), Nancy Kameh's piercing studio and Mazen pharmacy (Shopify stores), Lebanon Tools and Ghaddar (generator filters), TotalEnergies oil, Partsouq (alternator and timing-belt parts, ships to Lebanon), Warde (upholstery fabric) and OLX summaries (tank cleaning, a $5 photographer, phone repairs from $20). These are almost all proxies and parts prices, marked `check`. Closing round the same night: Air France Lebanon's ticket issuance fee (40 EUR by phone or agency) and Qatar Airways' ticket-office fee (from $25) as ceilings for the travel agency fee, and OLX and Dubizzle iron-door ads ($250-400 per door) as a proxy for window grilles per m2; both `check`. A Gosawa car AC gas deal came up again but stays excluded (priced at about 120,000 LBP per $, before the cutoff). No Lebanese price for wheel alignment, car AC gas or small welding repairs was found in shop sites (Round One, Tires & More, Carage), OLX and Dubizzle summaries, or Arabic, French and English news. Trades are therefore no longer pure guesses, but they rest on one or two sources each and still need the survey. `docs/price-survey/apply_evidence.py` writes decisions for 331 jobs into the estimates sheet (a few, like butcher chicken, follow a sister job's evidence) (`basis = evidence`, or `evidence-regional` for its regional rows) with the links in `sources`; it can be run again safely. Each regional row keeps the gap the first estimate had to Beirut (a bug that read the new Beirut price instead was fixed on 2026-11-26 and the sheet rebuilt from the original). Beirut rows now: 12 `high`, 162 `medium`, 168 `low`; 331 have `basis = evidence` and 8 use official tariffs (`source`), so 339 of 342 jobs rest on real prices (129 of them marked `check`).
 - **Real regional factors** replace the defaults where official data exists: groceries use the Ministry's per-governorate prices (for example eggs: Mount Lebanon x0.89, North x0.82, South x0.84, Bekaa x0.73 of Beirut); barbers, tutoring and driving schools use the regional prices found.
 - **What the web cannot give:** trades and repairs (plumber, electrician, AC, appliance repair, carpentry...), most health prices (labs, vets, opticians, physiotherapy), music and language lessons, and most retail items have no public Lebanese price list. OLX Lebanon refuses automated reading (403), and the Ministry's website too, so those were not collected; reading OLX by hand is fine. These rows stay `judgment` and are the ones wave 1–4 of the survey (6.3) must replace.
 - **The founder's part** is listed step by step in `docs/price-survey/FOUNDER_CHECKLIST.md`.
 - **Date cutoff (founder decision 2026-11-27):** only prices from after the pound settled at about 89,500 per dollar (mid-2023 onward) count as evidence. Older or undated-and-likely-older prices were much cheaper and are moved to `docs/price-survey/evidence_excluded_before_2023h2.csv` with the reason, not used. The first sweep removed 12 rows (2021-2022 reports, a 2010s campaign, an April 2023 article, undated Gosawa deals); three jobs went back to `derived` (ear piercing, shoe heel tips, car AC gas). Shoe heel tips came back later from an Anadolu report of 28 April 2023: a little before the cutoff, but the pound was already at about 97,000 then, so the price is not a cheap pre-crisis one; it is marked `check`. A 2023 minimum still in force and restated in 2024 (Order of Physicians fees) is kept with the 2024 source.
-- **Derived guesses (2026-11-26, 3 left on 2026-11-27):** 3 jobs (small welding repairs, car AC gas, wheel alignment) with no price of their own are worked out from their sister jobs' real prices (for example AC removal as about 40% of the $90 installation, a dining chair as a share of the $300 sofa) and the 2026 wage level (skilled tradesmen about $35-60 a day; legal daily minimum LBP 1.3 million). They are `basis = derived` (`derived-regional` for their regional rows), always `low` confidence, with the sister jobs' links in `sources`. No job is left as a plain `judgment` guess.
+- **Derived guesses (2026-11-26, 3 left on 2026-11-27):** 3 jobs (small welding repairs, car AC gas, wheel alignment) with no price of their own are worked out (on 2026-11-27 as studied estimates: the job time at the 2026 skilled day rate, the nearest Lebanese prices, and Gulf shop prices as a check) from their sister jobs' real prices (for example AC removal as about 40% of the $90 installation, a dining chair as a share of the $300 sofa) and the 2026 wage level (skilled tradesmen about $35-60 a day; legal daily minimum LBP 1.3 million). They are `basis = derived` (`derived-regional` for their regional rows), always `low` confidence, with the sister jobs' links in `sources`. No job is left as a plain `judgment` guess.
 - **Approval made smaller:** approving a job's Beirut row approves the job (its regional rows follow from the factor in `notes`), so there are 342 decisions, not 1,710. Rows with `basis = evidence` need only a glance.
 - **Spec notes found during the research:** the hall rental sanity maximum ($10,000) is below some reported prices; 5.G has no slug for Alfa/touch recharge cards; generator tariffs: the ministry sets both the kWh price and the fixed fee per amp level, and the remote-area +10% still applies (October 2026 tariff); fuel tables come out about twice a week.
 
@@ -955,10 +963,21 @@ CREATE TABLE price_mismatch_reports (
 );
 CREATE INDEX price_mismatch_provider_time_idx ON price_mismatch_reports (provider_id, created_at);
 
--- Owner's price level (section 3.6).
+-- Owner's optional price description (section 3.6; the price level was dropped on 2026-11-27).
 ALTER TABLE providers
-    ADD COLUMN price_level TEXT CHECK (price_level IN ('below', 'same', 'above')),
-    ADD COLUMN price_level_set_at TIMESTAMPTZ;
+    ADD COLUMN price_note TEXT CHECK (char_length(price_note) <= 140);
+
+-- Approved desk estimates (section 3.0): one row per job and region, imported from
+-- docs/price-survey/price_estimates_2026-11.csv rows with approved = yes.
+CREATE TABLE price_estimates (
+    job_slug     TEXT NOT NULL REFERENCES price_jobs (slug),
+    region       TEXT NOT NULL,
+    low_usd      NUMERIC(10, 2) NOT NULL,
+    typical_usd  NUMERIC(10, 2) NOT NULL,
+    high_usd     NUMERIC(10, 2) NOT NULL CHECK (low_usd <= typical_usd AND typical_usd <= high_usd),
+    as_of        DATE NOT NULL,
+    PRIMARY KEY (job_slug, region)
+);
 
 -- Region on places (section 4).
 ALTER TABLE places
@@ -972,7 +991,7 @@ ALTER TABLE places
 - `DELETE /me` must also delete the user's `price_reports` and `price_mismatch_reports` (the medians simply lose those answers).
 - `business_name`, `user_id` and `source_link` are never returned by public endpoints. Public endpoints return only aggregates: median, 25th and 75th percentile, count, first and last month.
 - Medians are computed in the query (`percentile_cont(0.5) WITHIN GROUP (ORDER BY amount_usd)`), no background job. If it gets slow, cache per job × region for an hour.
-- Whether "price level required at claim" becomes a database constraint or an API rule is decided in phase 1 (an API rule is simpler: OSM and suggested listings have no owner to ask).
+- An estimate shows the typical price and the low-high range, not a median and quartiles, and keeps its own label (3.2); it is never mixed with survey or customer answers.
 
 ---
 
@@ -981,8 +1000,8 @@ ALTER TABLE places
 | Phase | What | Code effort | Depends on |
 |---|---|---|---|
 | **0. Founder survey** | Section 6: four weekends, the sheet, no code | none (founder time) | Nothing. **Can start now** |
-| **1. Show the survey and business prices** | `price_jobs` migration with the wave 1–5 jobs (more later); `price_survey` and an import script for the sheet; `places.region`; a summary endpoint (job × region); "Usual prices here" strip and profile line in the app; owner price level at claim and in My business; official prices card for generators and the MOPH link on pharmacy pages | M | Phase 0 data for waves 1–5 |
-| **2. Customers' answers** | "How much did you pay?" after "Yes, I hired them" in the hire check sheet; `price_reports`; "Customers say"; the "price didn't match" report and the owner notice; admin list of flagged answers | M | Phase 1; hire checks (built) |
+| **1. Show the survey and business prices** | `price_jobs` migration with the wave 1–5 jobs (more later); `price_survey` and an import script for the sheet; `places.region`; the approved desk estimates imported as a third source (3.0); a summary endpoint (job × region); the usual-price line at the top of search results; optional owner prices and price description in My business; later the profile line and "Usual prices here" strip; official prices card for generators and the MOPH link on pharmacy pages | M | Phase 0 data for waves 1–5 |
+| **2. Customers' answers** | "How much did you pay?" after "Yes, I hired them" in the hire check sheet; `price_reports` (they feed the range and the badge, never a per-business label); the "price didn't match" report and the owner notice; admin list of flagged answers | M | Phase 1; hire checks (built) |
 | **3. Badge, Jarak and public pages** | "Fair price" badge and its ranking boost; Jarak `price_check` answers; public price pages on the backend for search traffic | M (L if the public pages grow into a site) | Phase 2 with enough answers (a few months) |
 
 Effort uses the scale in `IDEAS.md` (S under a week, M 1–3 weeks, L over a month). The official generator tariff card and the MOPH link are S each and can ship on their own before phase 1.

@@ -72,9 +72,9 @@ The sheet has a `review` column. Filter `region = beirut` and sort by it:
 
 | Job | Estimate |
 |---|---|
-| `car-electrician.ac-gas` | 25/40/60 |
-| `tyres.alignment` | 15/20/35 |
-| `welder.small-repair` | 10/20/35 |
+| `car-electrician.ac-gas` | 20/35/60 |
+| `tyres.alignment` | 10/20/35 |
+| `welder.small-repair` | 10/20/40 |
 
 ### Check: real but thin (low / typical / high, USD)
 
