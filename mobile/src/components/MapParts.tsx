@@ -364,7 +364,7 @@ interface PinProps {
  */
 export function ProviderPin({ name, verified, featured, selected, sponsored = false }: PinProps) {
   const { colors } = useTheme();
-  const { row } = useI18n();
+  const { row, mirror } = useI18n();
   const styles = useStyles();
   const disc = selected ? size.mapPinDiscSelected : size.mapPinDisc;
 
@@ -382,9 +382,9 @@ export function ProviderPin({ name, verified, featured, selected, sponsored = fa
       <View style={[styles.pinTip, { backgroundColor: look.edge }]} />
       <View
         style={[
-          styles.pinLabel,
+          mirror(styles.pinLabel),
           { flexDirection: row, backgroundColor: look.bg, borderColor: look.edge },
-          selected ? styles.pinLabelSelected : null,
+          selected ? mirror(styles.pinLabelSelected) : null,
         ]}
       >
         <View

@@ -31,6 +31,13 @@ I18nManager.allowRTL(false);
 // On web isRTL is not defined, hence the strict comparison.
 const nativeRTL = I18nManager.isRTL === true;
 
+/**
+ * flexDirection for a row that runs left to right in both languages (the sign-in
+ * code digits, the printed poster). Only a system that mirrors on its own would
+ * turn a plain row around, so this does not depend on the app language.
+ */
+export const LTR_ROW: 'row' | 'row-reverse' = nativeRTL ? 'row-reverse' : 'row';
+
 type PluralForms = Record<'zero' | 'one' | 'two' | 'few' | 'many' | 'other', string>;
 
 function pluralForm(language: Language, n: number): keyof PluralForms {
@@ -42,6 +49,37 @@ function pluralForm(language: Language, n: number): keyof PluralForms {
   if (mod >= 3 && mod <= 10) return 'few';
   if (mod >= 11) return 'many';
   return 'other';
+}
+
+/**
+ * Style keys that name the start or end edge. React Native resolves them by the
+ * operating system's direction, which this app keeps left-to-right, so in Arabic
+ * `mirror` swaps each pair by hand.
+ */
+const EDGE_PAIRS = [
+  ['paddingStart', 'paddingEnd'],
+  ['marginStart', 'marginEnd'],
+  ['borderStartWidth', 'borderEndWidth'],
+  ['borderStartColor', 'borderEndColor'],
+  ['start', 'end'],
+] as const;
+
+// One mirrored copy per stylesheet entry, so a style keeps the same object between renders.
+const mirrored = new WeakMap<object, object>();
+
+function swapEdges<T extends object>(style: T): T {
+  const cached = mirrored.get(style);
+  if (cached) return cached as T;
+  const source = style as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...source };
+  for (const [a, b] of EDGE_PAIRS) {
+    delete out[a];
+    delete out[b];
+    if (source[a] !== undefined) out[b] = source[a];
+    if (source[b] !== undefined) out[a] = source[b];
+  }
+  mirrored.set(style, out);
+  return out as T;
 }
 
 function fill(template: string, values?: Record<string, string | number>): string {
@@ -75,6 +113,12 @@ export interface I18n {
   /** Absolute-position helper: `{ left: n }` in LTR, `{ right: n }` in RTL. */
   start: (n: number) => { left: number } | { right: number };
   end: (n: number) => { left: number } | { right: number };
+  /**
+   * A style whose `paddingStart`, `marginEnd`, `borderStartWidth` and the like
+   * really follow the reading direction: in Arabic the start and end values swap.
+   * Wrap any stylesheet entry that is not the same on both sides.
+   */
+  mirror: <T extends object>(style: T) => T;
 }
 
 const I18nContext = createContext<I18n | null>(null);
@@ -127,6 +171,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       alignStart: flip ? 'flex-end' : 'flex-start',
       start: (n) => (flip ? { right: n } : { left: n }),
       end: (n) => (flip ? { left: n } : { right: n }),
+      mirror: (style) => (flip ? swapEdges(style) : style),
     };
   }, [language, setLanguage]);
 

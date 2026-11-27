@@ -31,6 +31,8 @@ interface ButtonProps {
   onPress: () => void;
   variant?: ButtonVariant;
   icon?: LucideIcon;
+  /** The icon points the way you read (Send's paper plane), so it is mirrored in Arabic. */
+  directional?: boolean;
   /** A custom glyph (the WhatsApp mark) in place of a line icon. */
   glyph?: (color: string) => ReactNode;
   accessibilityLabel?: string;
@@ -50,6 +52,7 @@ export function Button({
   onPress,
   variant = 'primary',
   icon: Icon,
+  directional = false,
   glyph,
   accessibilityLabel,
   accessibilityHint,
@@ -60,7 +63,7 @@ export function Button({
   style,
 }: ButtonProps) {
   const { colors } = useTheme();
-  const { row } = useI18n();
+  const { row, rtl } = useI18n();
   const styles = useStyles();
   const v = VARIANTS[variant];
   const fg = colors[v.fg];
@@ -94,7 +97,12 @@ export function Button({
         <>
           {glyph ? <View>{glyph(fg)}</View> : null}
           {Icon ? (
-            <Icon color={fg} size={large ? size.iconLarge : size.icon} strokeWidth={large ? size.lineBold : size.stroke} />
+            <Icon
+              color={fg}
+              size={large ? size.iconLarge : size.icon}
+              strokeWidth={large ? size.lineBold : size.stroke}
+              style={directional && rtl ? styles.mirrored : undefined}
+            />
           ) : null}
           <Txt
             role={large ? 'actionLarge' : 'action'}
@@ -112,6 +120,10 @@ export function Button({
 }
 
 const useStyles = makeStyles(() => ({
+  // A left-right flip of the icon, for icons that point the way you read.
+  mirrored: {
+    transform: [{ scaleX: -1 }],
+  },
   base: {
     minHeight: size.button,
     borderRadius: radius.pill,

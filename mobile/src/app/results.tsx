@@ -68,7 +68,7 @@ export default function ResultsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { s, f, row, rtl, plural, categoryName } = useI18n();
+  const { s, f, row, rtl, mirror, plural, categoryName } = useI18n();
   const styles = useStyles();
   const params = useLocalSearchParams<{
     category_id?: string;
@@ -214,7 +214,7 @@ export default function ResultsScreen() {
       {/* One header: who and how many, the List / Map switch, then distance and the verified filter. */}
       <View style={styles.header}>
         <View style={styles.column}>
-          <View style={[styles.bar, { flexDirection: row }]}>
+          <View style={[mirror(styles.bar), { flexDirection: row }]}>
             <IconButton icon={BackIcon} label={s.common.back} onPress={goBack} />
             <View style={styles.titles}>
               <Txt role="headline" numberOfLines={1} accessibilityRole="header">

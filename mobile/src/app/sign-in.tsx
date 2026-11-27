@@ -19,7 +19,7 @@ import { IconButton } from '@/components/IconButton';
 import { StateView } from '@/components/StateView';
 import { TextLink } from '@/components/TextLink';
 import { Txt } from '@/components/Txt';
-import { useI18n } from '@/i18n';
+import { LTR_ROW, useI18n } from '@/i18n';
 import {
   type AuthFailure,
   type AuthMode,
@@ -52,7 +52,7 @@ export default function SignInScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { s, f, row } = useI18n();
+  const { s, f, row, alignStart } = useI18n();
   const styles = useStyles();
   const inputStyle = useInputStyle();
   const auth = useAuth();
@@ -326,7 +326,7 @@ export default function SignInScreen() {
                 <TextLink
                   label={s.settings.privacyPolicy}
                   onPress={() => Linking.openURL(legalUrl('privacy')).catch(() => setLinkFailed(true))}
-                  style={styles.policyLink}
+                  style={[styles.policyLink, { alignSelf: alignStart }]}
                 />
                 {linkFailed ? <Notice tone="info">{s.common.linkFailed}</Notice> : null}
               </>
@@ -340,7 +340,7 @@ export default function SignInScreen() {
                 <Pressable
                   onPress={() => codeRef.current?.focus()}
                   accessible={false}
-                  style={styles.codeRow}
+                  style={[styles.codeRow, { flexDirection: LTR_ROW }]}
                 >
                   {Array.from({ length: CODE_LENGTH }, (_, i) => {
                     const active = inputFocused && (i === code.length || (i === CODE_LENGTH - 1 && code.length === CODE_LENGTH));
@@ -486,8 +486,8 @@ const useStyles = makeStyles((c) => ({
   ltr: {
     writingDirection: 'ltr',
   },
+  // alignSelf is set inline: the start edge of the column in either language.
   policyLink: {
-    alignSelf: 'flex-start',
     marginTop: -space.md,
     marginHorizontal: space.md,
   },
@@ -504,8 +504,7 @@ const useStyles = makeStyles((c) => ({
     gap: space.sm,
   },
   codeRow: {
-    // Digits read left to right in Arabic too, so this row never flips.
-    flexDirection: 'row',
+    // Digits read left to right in Arabic too, so this row never flips (LTR_ROW, set inline).
     gap: space.sm,
   },
   // One white tile per digit on the ghost-white ground; the next one to fill gets the ink edge.
