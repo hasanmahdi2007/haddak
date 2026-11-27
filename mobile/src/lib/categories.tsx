@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { api, type ApiError, type Category } from '@/api';
 
-import { normalizeText } from './normalize';
+import { normalizeText, trigrams } from './normalize';
 import { useAsync } from './useAsync';
 
 export interface CategoryNode extends Category {
@@ -71,6 +71,24 @@ export function homeGroups(tree: CategoryNode[]): CategoryNode[] {
  */
 export function searchWords(category: Category): string[] {
   return [category.name_en, category.name_ar, ...(category.aliases ?? [])].map(normalizeText);
+}
+
+/**
+ * How alike a typed word and a category name must be to count as a typo of it.
+ * The same as the backend's CATEGORY_SIMILARITY_THRESHOLD (backend/app/services/search.py),
+ * so this filter and the search on the server agree.
+ */
+export const NAME_SIMILARITY = 0.4;
+
+/** Typos are only forgiven from this many letters on: one or two letters are still being typed. */
+export const SIMILARITY_MIN_LENGTH = 3;
+
+/**
+ * The three-letter pieces of a category's English and Arabic names (not its
+ * aliases, like the backend), for the typo check. Built once per list.
+ */
+export function nameTrigrams(category: Category): Set<string>[] {
+  return [category.name_en, category.name_ar].map((name) => trigrams(normalizeText(name)));
 }
 
 /** Where the last list from the server is kept on the phone. */

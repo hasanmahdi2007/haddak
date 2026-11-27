@@ -17,6 +17,7 @@ import { VerifiedFilter } from '@/components/VerifiedFilter';
 import { useI18n } from '@/i18n';
 import { useCategories } from '@/lib/categories';
 import { useLocation } from '@/lib/location';
+import { groupDigits } from '@/lib/numbers';
 import { formatPrice } from '@/lib/price';
 import { parseRadius, radiusPhrase, widerRadius, type RadiusM } from '@/lib/radius';
 import { useAsync } from '@/lib/useAsync';
@@ -166,10 +167,20 @@ export default function ResultsScreen() {
       : null,
   ].filter((filter) => filter !== null);
   const wider = widerRadius(radiusM);
-  const title = q ? f(s.results.named, { q }) : category ? categoryName(category) : s.results.everyone;
+  // Few results and a wider distance left: offered under the list and at the top of the map.
+  const offerWider = wider !== null && search.status === 'ready' && search.total > 0 && search.total < FEW_RESULTS;
+  // A category whose name has not arrived yet (the list is still loading) shows no title
+  // for a moment rather than the wrong one ("Everyone nearby").
+  const title = q
+    ? f(s.results.named, { q })
+    : category
+      ? categoryName(category)
+      : categoryId !== undefined
+        ? ' '
+        : s.results.everyone;
   const subtitle =
     search.status === 'ready'
-      ? plural(s.results.count, search.total, { where })
+      ? plural(s.results.count, search.total, { where, n: groupDigits(search.total) })
       : search.status === 'loading'
         ? f(s.results.searching, { where })
         : // A non-breaking space keeps the line's height, so the title does not jump.
@@ -354,6 +365,15 @@ export default function ResultsScreen() {
             total={mapSearch.status === 'ready' ? mapSearch.data.total : 0}
             loading={mapSearch.status === 'loading'}
             onOpenProvider={openProvider}
+            widen={
+              offerWider && wider
+                ? {
+                    title: plural(s.results.few, search.total, { where: radiusPhrase(s, radiusM) }),
+                    action: f(s.results.fewAction, { where: radiusPhrase(s, wider) }),
+                    onPress: () => setRadiusM(wider),
+                  }
+                : undefined
+            }
           />
         ) : search.status === 'loading' ? (
           <View style={[styles.column, styles.list]} accessible accessibilityLabel={s.results.loading}>
@@ -429,7 +449,7 @@ export default function ResultsScreen() {
             ListFooterComponent={
               <View style={styles.footer}>
                 {/* Few results and a wider distance left: offer it, never a dead end. */}
-                {wider && search.total < FEW_RESULTS && !search.hasMore ? (
+                {offerWider && wider ? (
                   <View style={styles.few}>
                     <Txt role="title" color="onAccent">
                       {plural(s.results.few, search.total, { where: radiusPhrase(s, radiusM) })}
@@ -460,7 +480,7 @@ export default function ResultsScreen() {
                   >
                     <ActivityIndicator size="small" color={colors.textMuted} />
                     <Txt role="label" color="textMuted">
-                      {f(s.results.showing, { shown: search.items.length, total: search.total })}
+                      {f(s.results.showing, { shown: groupDigits(search.items.length), total: groupDigits(search.total) })}
                     </Txt>
                   </View>
                 ) : (
@@ -468,8 +488,11 @@ export default function ResultsScreen() {
                   <View style={styles.footerLine}>
                     <Txt role="label" color="textMuted" center accessibilityLiveRegion="polite">
                       {search.hasMore
-                        ? f(s.results.showing, { shown: search.items.length, total: search.total })
-                        : f(s.results.allShown, { total: search.total })}
+                        ? f(s.results.showing, {
+                            shown: groupDigits(search.items.length),
+                            total: groupDigits(search.total),
+                          })
+                        : f(s.results.allShown, { total: groupDigits(search.total) })}
                     </Txt>
                   </View>
                 )}

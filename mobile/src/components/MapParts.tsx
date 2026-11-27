@@ -4,8 +4,9 @@ import Supercluster from 'supercluster';
 
 import type { Coordinates, ProviderSummary } from '@/api';
 import { useI18n } from '@/i18n';
+import { groupDigits } from '@/lib/numbers';
 import type { RadiusM } from '@/lib/radius';
-import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, press, radius, size, space, useTheme } from '@/theme';
 
 import { FeaturedTag, NotVerifiedBadge, VerifiedBadge } from './Badges';
 import { OpenStatus } from './OpenStatus';
@@ -30,6 +31,19 @@ export interface ResultsMapProps {
   total: number;
   loading: boolean;
   onOpenProvider: (provider: ProviderSummary) => void;
+  /**
+   * Few results and a wider distance left: the offer at the top of the map
+   * ("Only 2 places within 1 km" + "Show within 5 km"). Left out otherwise.
+   */
+  widen?: MapWidenOffer;
+}
+
+export interface MapWidenOffer {
+  /** "Only 2 places within 1 km". */
+  title: string;
+  /** "Show within 5 km". */
+  action: string;
+  onPress: () => void;
 }
 
 /** "City" has no circle: it is a whole-city search, not a distance. */
@@ -466,8 +480,42 @@ export function MapCappedNote({ shown, total }: { shown: number; total: number }
     <View pointerEvents="none" style={styles.capped} accessibilityLiveRegion="polite">
       <View style={styles.cappedPill}>
         <Txt role="caption" color="textMuted" center>
-          {f(s.results.mapCapped, { shown, total })}
+          {f(s.results.mapCapped, { shown: groupDigits(shown), total: groupDigits(total) })}
         </Txt>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Few pins and a wider distance left: a white block at the top of the map with the
+ * line and a small black "Show within 5 km" pill, so the map is never a dead end
+ * either (the list has the same offer under its cards). Only the pill takes touches.
+ */
+export function MapWiderOffer({ title, action, onPress }: MapWidenOffer) {
+  const { colors } = useTheme();
+  const { row } = useI18n();
+  const styles = useStyles();
+  return (
+    <View pointerEvents="box-none" style={styles.capped} accessibilityLiveRegion="polite">
+      <View style={[styles.widen, { flexDirection: row }]}>
+        <Txt role="label" style={styles.widenText} numberOfLines={2}>
+          {title}
+        </Txt>
+        <Pressable
+          testID="map-widen"
+          accessibilityRole="button"
+          accessibilityLabel={action}
+          onPress={onPress}
+          // 36 dp to the eye; hitSlop makes the touch target 48.
+          hitSlop={{ top: size.segmentSlop, bottom: size.segmentSlop }}
+          android_ripple={{ color: colors.primaryPressed }}
+          style={({ pressed }) => [styles.widenGo, pressed ? styles.widenGoPressed : null]}
+        >
+          <Txt role="label" color="onPrimary" numberOfLines={1}>
+            {action}
+          </Txt>
+        </Pressable>
       </View>
     </View>
   );
@@ -656,6 +704,36 @@ const useStyles = makeStyles((c) => ({
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
     boxShadow: elevation.card,
+  },
+  // The wider-distance offer: the capped note's white block, with room for a pill at its end.
+  widen: {
+    width: '100%',
+    maxWidth: size.maxContent,
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: c.surface,
+    borderRadius: radius.lg,
+    paddingVertical: space.sm,
+    paddingStart: space.lg,
+    paddingEnd: space.sm,
+    boxShadow: elevation.card,
+  },
+  widenText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  widenGo: {
+    minHeight: size.segment,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: c.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  widenGoPressed: {
+    backgroundColor: c.primaryPressed,
+    transform: [{ scale: press.scale }],
   },
   here: {
     width: size.mapHere,
