@@ -1,6 +1,6 @@
 # Price estimates: what the founder does
 
-Claude researched what the web has (`evidence_2026-11.csv`). The rest of the prices are only in private chats, so they need you. Do these in order. Each step makes the sheet more accurate. Paste results into the chat with Claude, and Claude adds them to the evidence file and the sheet.
+Claude researched what the web has (`evidence_2026-11.csv`). The rest of the prices are only in private chats, so they need you. Do these in order. Each step makes the sheet more accurate. Paste results into the chat with Claude, and Claude adds them to the evidence file and the sheet. Only send prices from mid-2023 onward (after the pound settled at about 89,500); older ones are kept out in `evidence_excluded_before_2023h2.csv`.
 
 ## 1. Read OLX by hand (about 30 minutes, any time)
 
@@ -55,9 +55,163 @@ From `docs/FAIR_PRICE.md`, section 6.3. These 12 jobs are the most important to 
 
 Open `price_estimates_2026-11.csv` and filter `region = beirut`. That is 342 rows, not 1,710: the other regions follow the Beirut row.
 
-1. **First, the rows with `basis = evidence`.** These are real prices with links. Glance at them and write `yes` in `approved`.
-2. **Then the rest.** Write `yes` if the number looks right. Otherwise write your own typical price (for example `20`).
-3. **Skip anything you don't know.** It stays an estimate and is never shown to users as survey data.
+1. **First, the rows with `basis = evidence` and an empty `review`.** These are real prices with links. Glance at them and write `yes` in `approved`. Then do the `review = check: ...` rows (see below), which deserve a closer look.
+2. **Then `basis = derived`.** Educated guesses worked out from sister jobs; the note says how. Check they feel right.
+3. **Then the rest.** Write `yes` if the number looks right. Otherwise write your own typical price (for example `20`).
+4. **Skip anything you don't know.** It stays an estimate and is never shown to users as survey data.
+
+## Review marks in the sheet (2026-11-27)
+
+The sheet now has a `review` column. Filter `region = beirut` and sort by it:
+
+- `left` (39 jobs): no real price found on the web; the number is a derived estimate. These need the survey (step 3) or prices from providers.
+- `check: ...` (96 jobs): backed by real prices, but thinly. The reason says why: `one source`, `only ad summaries` (OLX/Dubizzle as seen in search results), or `indirect price` (a premium firm, a "from $" price, or a part without labour). Glance at the note and sources; correct the typical price if it feels wrong.
+- empty (207 jobs): several sources or medium/high confidence. Approve these first.
+
+### Left: still estimates (low / typical / high, USD)
+
+| Job | Estimate |
+|---|---|
+| `appliance-repair.fridge-gas` | 25/40/70 |
+| `appliance-repair.fridge-thermostat` | 20/35/60 |
+| `appliance-repair.washer-drain-pump` | 25/40/70 |
+| `car-electrician.ac-gas` | 25/40/60 |
+| `car-electrician.alternator` | 40/70/120 |
+| `car-electrician.diagnosis` | 5/10/20 |
+| `electrical-supplies.socket` | 1/2/4 |
+| `generator.repair-visit` | 15/25/50 |
+| `generator.service` | 40/70/150 |
+| `glass-aluminium.replace-glass-per-m2` | 20/35/60 |
+| `jewellery.ear-piercing` | 5/12/30 |
+| `locksmith.copy-key` | 1/2/4 |
+| `locksmith.open-door` | 15/30/60 |
+| `mechanic.diagnosis` | 10/15/25 |
+| `mechanic.oil-change-labour` | 3/5/10 |
+| `mechanic.timing-belt` | 60/100/180 |
+| `medical-lab.home-draw` | 5/10/20 |
+| `optician.eye-exam` | 0/10/30 |
+| `optician.single-vision-lenses` | 30/60/150 |
+| `pet-grooming.nail-trim` | 3/5/10 |
+| `phone-repair.charging-port` | 15/25/40 |
+| `phone-repair.software` | 5/10/20 |
+| `photographer.passport-photos` | 3/5/8 |
+| `printing.colour-a4` | 0.4/0.75/1.5 |
+| `printing.spiral-binding` | 1/2/4 |
+| `shoe-repair.boot-zip` | 6/10/18 |
+| `shoe-repair.heel-tips` | 2/4/6 |
+| `shoe-repair.resole` | 10/15/25 |
+| `solar.install-per-panel` | 8/12/20 |
+| `towing.per-km` | 1/1.5/2.5 |
+| `travel-agency.ticket-fee` | 5/10/25 |
+| `tv-repair.power-board` | 30/50/80 |
+| `tyres.alignment` | 15/20/35 |
+| `tyres.balancing-4` | 8/12/16 |
+| `tyres.puncture` | 2/3/5 |
+| `upholsterer.dining-chair` | 12/20/35 |
+| `water-tank-cleaning.building-underground` | 80/150/300 |
+| `welder.small-repair` | 10/20/35 |
+| `welder.window-grille-per-m2` | 35/55/90 |
+
+### Check: real but thin (low / typical / high, USD)
+
+| Job | Price | Why |
+|---|---|---|
+| `ac-repair.install-split` | 50/90/200 | indirect price |
+| `ac-repair.refill-gas` | 40/70/120 | one source, indirect price |
+| `ac-repair.uninstall-split` | 20/35/60 | one source, only ad summaries |
+| `ac-repair.visit-fee` | 10/15/25 | one source, indirect price |
+| `accountant.bookkeeping-month` | 100/200/400 | one source |
+| `accountant.consultation` | 20/40/100 | one source, indirect price |
+| `accountant.tax-filing-small` | 100/300/1500 | one source |
+| `appliance-store.water-heater-80l` | 90/140/250 | indirect price |
+| `arabic-sweets.baklava-kg` | 18/26/38 | one source, indirect price |
+| `arabic-sweets.knefeh` | 2/3/4.5 | one source, indirect price |
+| `bakery.croissant` | 1/1.8/2.5 | one source |
+| `bakery.kaak` | 0.7/1.2/2.5 | one source |
+| `barber.kids-haircut` | 6/9/13 | one source |
+| `batteries-inverters.diagnosis` | 15/30/60 | one source |
+| `batteries-inverters.lithium-5kwh` | 700/900/1200 | one source |
+| `cake-shop.birthday-cake-kg` | 20/30/60 | one source |
+| `candy-shop.mixed-candy-kg` | 7/12/28 | indirect price |
+| `car-parts.front-pads-part` | 15/30/60 | only ad summaries |
+| `car-wash.detailing` | 30/70/150 | indirect price |
+| `carpenter.assemble-wardrobe` | 25/50/90 | one source, indirect price |
+| `carpenter.fix-door` | 10/25/45 | one source, only ad summaries, indirect price |
+| `carpenter.interior-door` | 150/250/450 | indirect price |
+| `carpenter.kitchen-per-metre` | 150/300/600 | one source, only ad summaries |
+| `carpenter.visit-fee` | 10/15/25 | one source, indirect price |
+| `clothes.basic-tshirt` | 5/10/20 | one source |
+| `clothes.mens-shirt` | 10/25/70 | one source |
+| `curtains.install-window` | 0/5/15 | one source, only ad summaries, indirect price |
+| `dentist.cleaning` | 30/45/70 | one source, indirect price |
+| `dentist.filling` | 20/45/90 | indirect price |
+| `dentist.root-canal-molar` | 100/150/300 | one source |
+| `dermatologist.consultation` | 35/50/70 | one source |
+| `electrician.distribution-board` | 60/120/300 | one source, indirect price |
+| `electrician.fix-short-circuit` | 15/35/80 | indirect price |
+| `electrician.install-ceiling-light` | 10/25/60 | one source, indirect price |
+| `electrician.install-socket` | 5/15/40 | indirect price |
+| `electrician.visit-fee` | 10/15/25 | one source, indirect price |
+| `fast-food.pizza-medium` | 6/9/14 | one source |
+| `florist.bouquet-12-roses` | 25/40/75 | one source, indirect price |
+| `florist.single-rose` | 1.5/2.5/4 | one source |
+| `furniture.double-bed` | 150/300/600 | only ad summaries |
+| `gift-shop.gift-wrap` | 1/2/5 | one source, indirect price |
+| `glass-aluminium.aluminium-window-per-m2` | 60/100/200 | one source, only ad summaries |
+| `glass-aluminium.shower-screen` | 150/200/400 | only ad summaries |
+| `glass-aluminium.visit-fee` | 0/10/20 | one source, indirect price |
+| `hair-salon.root-colour` | 20/35/60 | indirect price |
+| `hardware.padlock-50mm` | 4/7/20 | one source |
+| `insurance.car-all-risk-percent` | 2/3/5 | one source, indirect price |
+| `jewellery.making-charge-gram` | 2/4/8 | one source |
+| `kids-clothes.pyjamas` | 8/15/35 | one source |
+| `kids-clothes.tshirt` | 4/8/25 | one source |
+| `laptop-repair.diagnosis` | 0/10/20 | one source, indirect price |
+| `laptop-repair.ssd-upgrade` | 10/20/30 | one source |
+| `lawyer.lease-contract` | 100/200/400 | one source, indirect price |
+| `lighting.led-panel-60` | 12/20/30 | one source |
+| `locksmith.car-key-remote` | 50/100/250 | indirect price |
+| `mechanic.front-brake-pads` | 40/70/120 | one source, indirect price |
+| `movers.apartment-in-city` | 100/180/400 | one source, only ad summaries |
+| `movers.between-regions` | 180/300/600 | one source |
+| `nail-salon.acrylic-set` | 30/40/60 | one source |
+| `nursery.half-day-month` | 150/300/600 | one source |
+| `nursery.registration` | 50/150/650 | one source |
+| `painter.waterproof-roof-per-m2` | 4/7/15 | one source, only ad summaries |
+| `party-supplies.helium-balloon` | 1.5/2/4 | one source, only ad summaries |
+| `pediatrician.consultation` | 30/45/60 | one source |
+| `personal-trainer.month-12` | 200/360/500 | one source |
+| `phone-repair.battery-iphone-11` | 20/30/50 | only ad summaries, indirect price |
+| `phone-repair.screen-iphone-11` | 30/50/90 | one source, only ad summaries, indirect price |
+| `photographer.portrait-1h` | 50/100/200 | one source, only ad summaries, indirect price |
+| `physics-tutoring.hour-official-exams` | 15/25/45 | one source |
+| `plumber.fix-leaking-pipe` | 20/40/100 | one source, indirect price |
+| `plumber.install-toilet` | 25/45/100 | one source, indirect price |
+| `plumber.replace-mixer-tap` | 10/20/45 | one source, indirect price |
+| `plumber.unblock-sink` | 15/30/80 | indirect price |
+| `plumber.visit-fee` | 10/15/25 | one source, indirect price |
+| `plumber.water-heater-element` | 15/30/60 | one source, indirect price |
+| `printing.business-cards-500` | 15/30/50 | one source, only ad summaries |
+| `restaurant.fattoush` | 3/4.5/8 | one source |
+| `restaurant.hummus` | 3/5/8 | one source |
+| `roastery.mixed-nuts-kg` | 12/22/35 | one source, indirect price |
+| `shoes.kids-school` | 15/35/75 | one source |
+| `shoes.mens-leather` | 50/90/150 | one source |
+| `solar.site-visit` | 0/0/40 | one source, indirect price |
+| `stationery.notebook-100` | 0.6/1.5/8 | one source |
+| `supermarket.mixed-nuts-kg` | 12/22/35 | one source |
+| `tailor.suit-made` | 250/500/900 | one source |
+| `tiler.floor-per-m2` | 7/12/25 | one source, indirect price |
+| `tiler.replace-few-tiles` | 25/40/80 | one source |
+| `tiler.wall-per-m2` | 8/13/28 | one source, indirect price |
+| `tv-repair.backlight` | 40/60/100 | one source, only ad summaries, indirect price |
+| `tv-repair.visit-fee` | 5/10/20 | one source, only ad summaries |
+| `tv-repair.wall-mount` | 10/20/40 | one source, only ad summaries |
+| `upholsterer.foam-cushion` | 12/22/35 | one source, only ad summaries, indirect price |
+| `upholsterer.sofa-3-seat` | 180/300/600 | one source, only ad summaries, indirect price |
+| `vet.rabies-vaccine` | 15/25/50 | one source |
+| `wedding-planner.percent` | 5/8/12 | one source |
+| `wedding-planner.planning-fee` | 1500/3000/6000 | one source, indirect price |
 
 ## Every 6 months
 
