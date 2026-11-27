@@ -34,3 +34,29 @@ export function normalizeText(value: string): string {
     .replace(SEPARATORS, ' ')
     .trim();
 }
+
+/**
+ * The phone's twin of Postgres pg_trgm, which the backend uses so a small typo
+ * still finds a category ("plumbr" -> Plumber). A text becomes the set of its
+ * three-letter pieces: each word is padded with two spaces in front and one
+ * behind, as pg_trgm does, so "tv" gives "  t", " tv", "tv ".
+ * Pass text that already went through normalizeText().
+ */
+export function trigrams(text: string): Set<string> {
+  const pieces = new Set<string>();
+  for (const word of text.split(' ')) {
+    if (!word) continue;
+    // Array.from splits by character, not by UTF-16 unit.
+    const chars = Array.from(`  ${word} `);
+    for (let i = 0; i + 3 <= chars.length; i++) pieces.add(chars.slice(i, i + 3).join(''));
+  }
+  return pieces;
+}
+
+/** pg_trgm's similarity(): shared pieces / all pieces, 0 (nothing alike) to 1 (equal). */
+export function similarity(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0;
+  let shared = 0;
+  for (const piece of a) if (b.has(piece)) shared++;
+  return shared / (a.size + b.size - shared);
+}

@@ -22,8 +22,15 @@ import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
 import { Txt, useTypeScale } from '@/components/Txt';
 import { useI18n } from '@/i18n';
-import { searchWords, useCategories, type CategoryNode } from '@/lib/categories';
-import { normalizeText } from '@/lib/normalize';
+import {
+  NAME_SIMILARITY,
+  SIMILARITY_MIN_LENGTH,
+  nameTrigrams,
+  searchWords,
+  useCategories,
+  type CategoryNode,
+} from '@/lib/categories';
+import { normalizeText, similarity, trigrams } from '@/lib/normalize';
 import { parseRadius } from '@/lib/radius';
 import { elevation, makeStyles, press, radius, size, space, type as typeScale, useTheme } from '@/theme';
 
@@ -71,19 +78,27 @@ export default function CategoriesScreen() {
   const typed = filter.trim();
   const needle = normalizeText(typed);
 
-  // Normalized words for every category, worked out once per list (not per keystroke).
+  // Normalized words (names and aliases) and the names' three-letter pieces for every
+  // category, worked out once per list (not per keystroke).
   const words = useMemo(() => {
-    const map = new Map<number, string[]>();
-    for (const group of categories.tree) {
-      map.set(group.id, searchWords(group));
-      for (const child of group.children) map.set(child.id, searchWords(child));
+    const map = new Map<number, { words: string[]; names: Set<string>[] }>();
+    for (const category of categories.tree.flatMap((group) => [group, ...group.children])) {
+      map.set(category.id, { words: searchWords(category), names: nameTrigrams(category) });
     }
     return map;
   }, [categories.tree]);
 
   const filtered = useMemo<FilteredGroup[]>(() => {
     if (!needle) return [];
-    const hit = (category: Category) => (words.get(category.id) ?? []).some((word) => word.includes(needle));
+    // The same rule as the server's search: a name or alias contains the typed text,
+    // or (from three letters on) a name is close enough to it to be a typo ("plumbr").
+    const pieces = needle.length >= SIMILARITY_MIN_LENGTH ? trigrams(needle) : null;
+    const hit = (category: Category) => {
+      const entry = words.get(category.id);
+      if (!entry) return false;
+      if (entry.words.some((word) => word.includes(needle))) return true;
+      return pieces !== null && entry.names.some((name) => similarity(name, pieces) >= NAME_SIMILARITY);
+    };
     return categories.tree
       .map((group) => {
         const groupMatched = hit(group);

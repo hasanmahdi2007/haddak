@@ -11,6 +11,7 @@ import {
   HereDot,
   MapCappedNote,
   MapProviderCard,
+  MapWiderOffer,
   ProviderDot,
   ProviderPin,
   buildClusterIndex,
@@ -41,6 +42,7 @@ export function ResultsMap({
   total,
   loading,
   onOpenProvider,
+  widen,
   note,
 }: ResultsMapProps & { note?: string }) {
   const { s, plural } = useI18n();
@@ -172,7 +174,9 @@ export function ResultsMap({
         </>
       ) : null}
 
-      {total > providers.length ? (
+      {widen ? (
+        <MapWiderOffer {...widen} />
+      ) : total > providers.length ? (
         <MapCappedNote shown={providers.length} total={total} />
       ) : (
         <View pointerEvents="none" style={styles.note}>
