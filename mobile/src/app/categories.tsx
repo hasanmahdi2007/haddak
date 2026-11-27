@@ -57,7 +57,7 @@ export default function CategoriesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { s, f, row, rtl, plural, categoryName, textAlign, writingDirection } = useI18n();
+  const { s, f, row, rtl, mirror, plural, categoryName, textAlign, writingDirection } = useI18n();
   const styles = useStyles();
   const font = useTypeScale().bodyLarge;
   const params = useLocalSearchParams<{ radius?: string }>();
@@ -181,7 +181,7 @@ export default function CategoriesScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.column}>
-        <View style={[styles.bar, { flexDirection: row }]}>
+        <View style={[mirror(styles.bar), { flexDirection: row }]}>
           <IconButton icon={BackIcon} label={s.common.back} onPress={goBack} />
           <View style={styles.titles}>
             <Txt role="headline" accessibilityRole="header" numberOfLines={1}>
@@ -196,7 +196,7 @@ export default function CategoriesScreen() {
         </View>
 
         {/* The filter: a white pill on the ground, black edge while typing. Instant, on the phone. */}
-        <View style={[styles.field, { flexDirection: row }, focused ? styles.fieldFocused : null]}>
+        <View style={[mirror(styles.field), { flexDirection: row }, focused ? styles.fieldFocused : null]}>
           <View style={styles.fieldIcon} pointerEvents="none">
             <Search color={colors.textMuted} size={size.icon} strokeWidth={size.lineBold} />
           </View>

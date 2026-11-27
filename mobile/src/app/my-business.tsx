@@ -77,7 +77,7 @@ export default function MyBusinessScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { dark, colors } = useTheme();
-  const { s, row, rtl } = useI18n();
+  const { s, row, rtl, alignStart } = useI18n();
   const styles = useStyles();
   const auth = useAuth();
   // Each answer is stored with the request it belongs to (user and attempt), so
@@ -250,7 +250,7 @@ export default function MyBusinessScreen() {
                         label={s.join.sendProof}
                         icon={FileCheck2}
                         onPress={() => router.push('/business-edit')}
-                        style={styles.lockedAction}
+                        style={[styles.lockedAction, { alignSelf: alignStart }]}
                       />
                     ) : null}
                   </View>
@@ -359,7 +359,7 @@ function StatsSection({ own, version }: { own: OwnProvider; version: number }) {
   // "2026-11" -> "November 2026". The stats month is counted in UTC.
   const month =
     stats && stats !== 'error'
-      ? new Date(`${stats.month}-01T00:00:00Z`).toLocaleDateString(language === 'ar' ? 'ar-LB' : 'en-GB', {
+      ? new Date(`${stats.month}-01T00:00:00Z`).toLocaleDateString(language === 'ar' ? 'ar-LB-u-nu-latn' : 'en-GB', {
           month: 'long',
           year: 'numeric',
           timeZone: 'UTC',
@@ -849,7 +849,7 @@ function HookSection({ own, onSaved }: { own: OwnProvider; onSaved: (own: OwnPro
 
   const until =
     own.sponsored && own.featured_until
-      ? new Date(own.featured_until).toLocaleDateString(language === 'ar' ? 'ar-LB' : 'en-GB', {
+      ? new Date(own.featured_until).toLocaleDateString(language === 'ar' ? 'ar-LB-u-nu-latn' : 'en-GB', {
           day: 'numeric',
           month: 'long',
         })
@@ -961,8 +961,8 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // alignSelf is set inline: the start edge of the column in either language.
   lockedAction: {
-    alignSelf: 'flex-start',
     marginTop: space.sm,
   },
   // Two figures to a row; each a pastel tile inside the white block.

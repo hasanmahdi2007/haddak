@@ -62,7 +62,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, dark } = useTheme();
-  const { s, f, row, rtl, end, textAlign, writingDirection, language, setLanguage, categoryName } = useI18n();
+  const { s, f, row, rtl, end, mirror, textAlign, writingDirection, language, setLanguage, categoryName } = useI18n();
   const styles = useStyles();
   const font = useTypeScale().bodyLarge;
   const savedCount = useFavourites().list.length;
@@ -223,7 +223,7 @@ export default function HomeScreen() {
             </Txt>
 
             {/* Search first: one white pill that finds names, trades, shops and areas. */}
-            <View style={[styles.field, { flexDirection: row }, nameFocused ? styles.fieldFocused : null]}>
+            <View style={[mirror(styles.field), { flexDirection: row }, nameFocused ? styles.fieldFocused : null]}>
               <View style={styles.fieldIcon} pointerEvents="none">
                 <Search color={colors.textMuted} size={size.icon} strokeWidth={size.lineBold} />
               </View>
@@ -278,7 +278,7 @@ export default function HomeScreen() {
             {VOICE_AVAILABLE ? (
               // With a speech module (the development build): the block opens the assistant to type,
               // the round black disc at its end opens it already listening.
-              <View style={[styles.ask, styles.askSplit, { flexDirection: row }, askPressed ? styles.askPressed : null]}>
+              <View style={[mirror(styles.ask), mirror(styles.askSplit), { flexDirection: row }, askPressed ? styles.askPressed : null]}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={s.assist.name}
@@ -286,7 +286,7 @@ export default function HomeScreen() {
                   onPress={() => router.push('/assist')}
                   onPressIn={() => setAskPressed(true)}
                   onPressOut={() => setAskPressed(false)}
-                  style={styles.askOpen}
+                  style={mirror(styles.askOpen)}
                 >
                   <View style={[styles.askTitle, { flexDirection: row }]}>
                     <JarakMark />
@@ -316,7 +316,7 @@ export default function HomeScreen() {
                 accessibilityHint={s.assist.openHint}
                 onPress={() => router.push('/assist')}
                 android_ripple={{ color: colors.surfaceTintStrong }}
-                style={({ pressed }) => [styles.ask, { flexDirection: row }, pressed ? styles.askPressed : null]}
+                style={({ pressed }) => [mirror(styles.ask), { flexDirection: row }, pressed ? styles.askPressed : null]}
               >
                 <View style={styles.askText}>
                   <View style={[styles.askTitle, { flexDirection: row }]}>

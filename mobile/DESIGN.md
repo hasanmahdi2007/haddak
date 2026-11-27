@@ -154,7 +154,7 @@ Titles are large and light-to-medium, set slightly tight (negative letter-spacin
 
 ## Right-to-left
 
-Arabic mirrors every row through the `row`, `start` and `end` helpers in `src/i18n`. Arrows flip; phone numbers and counts stay left-to-right. Names and prices take their direction from their own text.
+Arabic mirrors every row through the `row`, `start` and `end` helpers in `src/i18n`. The operating system never mirrors for us (`I18nManager.allowRTL(false)`), so `paddingStart`, `marginEnd`, `borderStartWidth` and the like stay on the left unless the style is wrapped in `mirror(...)`: every stylesheet entry that differs between its two sides goes through it. A column child pinned to the start edge uses `alignStart`, never `'flex-start'`. Rows that must run left to right in both languages (the sign-in code boxes, the printed poster) use `LTR_ROW`. Arrows flip, and so does the Send paper plane (`Button`'s `directional`); the photo gallery on a profile starts from the right. Phone numbers, counts and dates use Western digits and stay left-to-right. Names and prices take their direction from their own text.
 
 ## What is verified
 
