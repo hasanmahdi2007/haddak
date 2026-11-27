@@ -361,6 +361,8 @@ DECISIONS = {
     "car-electrician.alternator": (40, 70, 120, "low", "Partsouq (ships to Lebanon): new Toyota alternator $71-80, part only; rebuilding the old one costs less."),
     "upholsterer.dining-chair": (12, 20, 35, "low", "Warde: upholstery fabric $12-42 (per metre assumed), about half a metre per chair; foam and labour extra (parts only)."),
     "mechanic.timing-belt": (60, 100, 180, "low", "Partsouq (ships to Lebanon): timing belt $32-39, tensioner $32, idler $59, parts only; labour 2-4 hours on top."),
+    "travel-agency.ticket-fee": (10, 25, 45, "low", "Airlines' own counters: Air France Lebanon 40 EUR (about $45) per ticket by phone or agency, Qatar Airways offices from $25; agencies set their own fee, usually lower (proxy ceiling)."),
+    "welder.window-grille-per-m2": (40, 70, 120, "low", "OLX and Dubizzle: iron doors made and fitted $250-400 each, about 2 m2, so $125-200 per m2 for door work; window grilles are lighter (proxy)."),
     "solar.system-5kw": (4500, 6500, 9000, "low", "Installer guide: 5 kW with 10 kWh battery $5,500-9,000 (Tripoli); mid-size systems $3,200-5,500."),
 }
 

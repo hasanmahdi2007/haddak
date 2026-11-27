@@ -64,8 +64,8 @@ Open `price_estimates_2026-11.csv` and filter `region = beirut`. That is 342 row
 
 The sheet has a `review` column. Filter `region = beirut` and sort by it:
 
-- `left` (5 jobs): no real price found on the web; the number is a derived estimate. These need the survey (step 3), OLX read by hand (step 1) or prices from providers.
-- `check: ...` (127 jobs): backed by real prices, but thinly. The reason says why: `one source`, `only ad summaries` (OLX/Dubizzle as seen in search results), or `indirect price` (a premium firm, a "from $" price, a part or a visit fee without the job itself, a free offer, or a proxy such as a doctor's fee used as the ceiling for an optician's eye test). Glance at the note and sources; correct the typical price if it feels wrong. The ones added last (parts prices and proxies) are the weakest: for those, the typical price is still mostly an estimate with a real anchor next to it.
+- `left` (3 jobs): no real price found on the web; the number is a derived estimate. These need the survey (step 3), OLX read by hand (step 1) or prices from providers.
+- `check: ...` (129 jobs): backed by real prices, but thinly. The reason says why: `one source`, `only ad summaries` (OLX/Dubizzle as seen in search results), or `indirect price` (a premium firm, a "from $" price, a part or a visit fee without the job itself, a free offer, or a proxy such as a doctor's fee used as the ceiling for an optician's eye test). Glance at the note and sources; correct the typical price if it feels wrong. The ones added last (parts prices and proxies, and the travel agency fee and window grilles, which use airline counter fees and iron-door ads) are the weakest: for those, the typical price is still mostly an estimate with a real anchor next to it.
 - empty (210 jobs): several sources or medium/high confidence. Approve these first.
 
 ### Left: still estimates (low / typical / high, USD)
@@ -73,10 +73,8 @@ The sheet has a `review` column. Filter `region = beirut` and sort by it:
 | Job | Estimate |
 |---|---|
 | `car-electrician.ac-gas` | 25/40/60 |
-| `travel-agency.ticket-fee` | 5/10/25 |
 | `tyres.alignment` | 15/20/35 |
 | `welder.small-repair` | 10/20/35 |
-| `welder.window-grille-per-m2` | 35/55/90 |
 
 ### Check: real but thin (low / typical / high, USD)
 
@@ -196,6 +194,7 @@ The sheet has a `review` column. Filter `region = beirut` and sort by it:
 | `tiler.replace-few-tiles` | 25/40/80 | one source |
 | `tiler.wall-per-m2` | 8/13/28 | one source, indirect price |
 | `towing.per-km` | 1/1.5/2.5 | one source, only ad summaries, indirect price |
+| `travel-agency.ticket-fee` | 10/25/45 | indirect price |
 | `tv-repair.backlight` | 40/60/100 | one source, only ad summaries, indirect price |
 | `tv-repair.power-board` | 30/50/80 | one source, indirect price |
 | `tv-repair.visit-fee` | 5/10/20 | one source, only ad summaries |
@@ -209,6 +208,7 @@ The sheet has a `review` column. Filter `region = beirut` and sort by it:
 | `water-tank-cleaning.building-underground` | 80/150/300 | one source, only ad summaries, indirect price |
 | `wedding-planner.percent` | 5/8/12 | one source |
 | `wedding-planner.planning-fee` | 1500/3000/6000 | one source, indirect price |
+| `welder.window-grille-per-m2` | 40/70/120 | only ad summaries, indirect price |
 
 ## Every 6 months
 

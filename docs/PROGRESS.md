@@ -25,6 +25,14 @@ Current: 0 real providers (app not released). Seed data only.
 
 ## Log
 
+### 2026-11-27 (night) — Price estimates: 339 of 342 jobs on real prices
+
+**What:** two more jobs moved off `derived`, both as proxies marked `check`. The travel agency ticket fee now uses airlines' own counter fees as a ceiling (Air France Lebanon 40 EUR by phone or agency, Qatar Airways offices from $25), so 10/25/45. Window grilles per m2 use OLX and Dubizzle iron-door ads ($250-400 for a door of about 2 m2), so 40/70/120. Evidence: 606 prices for 324 jobs. Review marks: 3 `left`, 129 `check`, 210 clear.
+
+**Still left:** small welding repairs, car AC gas and wheel alignment. No Lebanese price was found in shop sites (Round One, Tires & More, Carage, 4 Wheel), OLX and Dubizzle summaries, or Arabic, French and English news. A Gosawa AC gas deal ($40) was found again but stays excluded: its pound figures imply about 120,000 LBP per $, so it predates the mid-2023 cutoff.
+
+**Checked:** the script run twice gives the same file; no row has low > typical > high out of order.
+
 ### 2026-11-27 (late) — Price estimates: 337 of 342 jobs on real prices
 
 **What:** a final sweep added 24 prices (602 in all, 322 jobs) and moved 17 more jobs off `derived`. Most new evidence is indirect, and every such job is marked `check`: parts prices (generator filters and oil, alternator and timing-belt parts from Partsouq, upholstery fabric from Warde), ceilings or floors (roadside flat-tyre call-out, pharmacy reading glasses, a door cylinder with keys, a household tank clean) and free offers (balancing with new tyres, battery checks, car inspection). Direct prices: AFP's Saida cobblers (July 2023), OLX phone repairs from $20, a $5 photographer. Review marks now 5 `left`, 127 `check`, 210 clear.
