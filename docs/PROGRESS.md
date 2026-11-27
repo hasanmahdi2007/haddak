@@ -25,6 +25,14 @@ Current: 0 real providers (app not released). Seed data only.
 
 ## Log
 
+### 2026-11-27 (late) — Price estimates: 337 of 342 jobs on real prices
+
+**What:** a final sweep added 24 prices (602 in all, 322 jobs) and moved 17 more jobs off `derived`. Most new evidence is indirect, and every such job is marked `check`: parts prices (generator filters and oil, alternator and timing-belt parts from Partsouq, upholstery fabric from Warde), ceilings or floors (roadside flat-tyre call-out, pharmacy reading glasses, a door cylinder with keys, a household tank clean) and free offers (balancing with new tyres, battery checks, car inspection). Direct prices: AFP's Saida cobblers (July 2023), OLX phone repairs from $20, a $5 photographer. Review marks now 5 `left`, 127 `check`, 210 clear.
+
+**Not possible from the web:** welding (per m2 and small repairs), car AC gas, wheel alignment and travel agency fees. Their ads give no unit or no price.
+
+**Verified:** two runs give the same checksum; no row has low, typical and high out of order.
+
 ### 2026-11-27 — Price estimates: 320 of 342 jobs on real prices
 
 **What:** a last research round added 25 prices (578 in all, 305 jobs) and moved 17 more jobs from `derived` to real prices. New sources: electrical shops' online stores (sockets), December 2024 news on post-war glass prices, Power724's price guide, the LAU library print prices, Fix It Beirut's locksmith page, Vezeeta ophthalmologist fees, St Michel Laboratories, BGMC's $19 inspection visit, Tires & More and OLX search summaries. 312 jobs now have decisions from evidence, plus 8 official-tariff jobs. Beirut confidence 12 high, 162 medium, 168 low. Review marks: 22 `left`, 111 `check` (several new ones are proxies: a visit fee, a ceiling or a parts price). Lists in `price-survey/FOUNDER_CHECKLIST.md`.

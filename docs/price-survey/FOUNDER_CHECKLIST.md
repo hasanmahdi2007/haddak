@@ -64,34 +64,17 @@ Open `price_estimates_2026-11.csv` and filter `region = beirut`. That is 342 row
 
 The sheet has a `review` column. Filter `region = beirut` and sort by it:
 
-- `left` (22 jobs): no real price found on the web; the number is a derived estimate. These need the survey (step 3), OLX read by hand (step 1) or prices from providers.
-- `check: ...` (111 jobs): backed by real prices, but thinly. The reason says why: `one source`, `only ad summaries` (OLX/Dubizzle as seen in search results), or `indirect price` (a premium firm, a "from $" price, a part or a visit fee without the job itself, a free offer, or a proxy such as a doctor's fee used as the ceiling for an optician's eye test). Glance at the note and sources; correct the typical price if it feels wrong.
-- empty (209 jobs): several sources or medium/high confidence. Approve these first.
+- `left` (5 jobs): no real price found on the web; the number is a derived estimate. These need the survey (step 3), OLX read by hand (step 1) or prices from providers.
+- `check: ...` (127 jobs): backed by real prices, but thinly. The reason says why: `one source`, `only ad summaries` (OLX/Dubizzle as seen in search results), or `indirect price` (a premium firm, a "from $" price, a part or a visit fee without the job itself, a free offer, or a proxy such as a doctor's fee used as the ceiling for an optician's eye test). Glance at the note and sources; correct the typical price if it feels wrong. The ones added last (parts prices and proxies) are the weakest: for those, the typical price is still mostly an estimate with a real anchor next to it.
+- empty (210 jobs): several sources or medium/high confidence. Approve these first.
 
 ### Left: still estimates (low / typical / high, USD)
 
 | Job | Estimate |
 |---|---|
 | `car-electrician.ac-gas` | 25/40/60 |
-| `car-electrician.alternator` | 40/70/120 |
-| `car-electrician.diagnosis` | 5/10/20 |
-| `generator.repair-visit` | 15/25/50 |
-| `generator.service` | 40/70/150 |
-| `jewellery.ear-piercing` | 5/12/30 |
-| `locksmith.copy-key` | 1/2/4 |
-| `mechanic.diagnosis` | 10/15/25 |
-| `mechanic.timing-belt` | 60/100/180 |
-| `optician.single-vision-lenses` | 30/60/150 |
-| `phone-repair.charging-port` | 15/25/40 |
-| `photographer.passport-photos` | 3/5/8 |
-| `shoe-repair.boot-zip` | 6/10/18 |
-| `shoe-repair.resole` | 10/15/25 |
 | `travel-agency.ticket-fee` | 5/10/25 |
 | `tyres.alignment` | 15/20/35 |
-| `tyres.balancing-4` | 8/12/16 |
-| `tyres.puncture` | 2/3/5 |
-| `upholsterer.dining-chair` | 12/20/35 |
-| `water-tank-cleaning.building-underground` | 80/150/300 |
 | `welder.small-repair` | 10/20/35 |
 | `welder.window-grille-per-m2` | 35/55/90 |
 
@@ -119,6 +102,8 @@ The sheet has a `review` column. Filter `region = beirut` and sort by it:
 | `batteries-inverters.lithium-5kwh` | 700/900/1200 | one source |
 | `cake-shop.birthday-cake-kg` | 20/30/60 | one source |
 | `candy-shop.mixed-candy-kg` | 7/12/28 | indirect price |
+| `car-electrician.alternator` | 40/70/120 | one source, indirect price |
+| `car-electrician.diagnosis` | 0/10/20 | indirect price |
 | `car-parts.front-pads-part` | 15/30/60 | only ad summaries |
 | `car-wash.detailing` | 30/70/150 | indirect price |
 | `carpenter.assemble-wardrobe` | 25/50/90 | one source, indirect price |
@@ -142,6 +127,8 @@ The sheet has a `review` column. Filter `region = beirut` and sort by it:
 | `florist.bouquet-12-roses` | 25/40/75 | one source, indirect price |
 | `florist.single-rose` | 1.5/2.5/4 | one source |
 | `furniture.double-bed` | 150/300/600 | only ad summaries |
+| `generator.repair-visit` | 15/25/50 | indirect price |
+| `generator.service` | 40/70/150 | indirect price |
 | `gift-shop.gift-wrap` | 1/2/5 | one source, indirect price |
 | `glass-aluminium.aluminium-window-per-m2` | 60/100/200 | one source, only ad summaries |
 | `glass-aluminium.shower-screen` | 150/200/400 | only ad summaries |
@@ -149,6 +136,7 @@ The sheet has a `review` column. Filter `region = beirut` and sort by it:
 | `hair-salon.root-colour` | 20/35/60 | indirect price |
 | `hardware.padlock-50mm` | 4/7/20 | one source |
 | `insurance.car-all-risk-percent` | 2/3/5 | one source, indirect price |
+| `jewellery.ear-piercing` | 5/12/30 | one source, indirect price |
 | `jewellery.making-charge-gram` | 2/4/8 | one source |
 | `kids-clothes.pyjamas` | 8/15/35 | one source |
 | `kids-clothes.tshirt` | 4/8/25 | one source |
@@ -157,9 +145,12 @@ The sheet has a `review` column. Filter `region = beirut` and sort by it:
 | `lawyer.lease-contract` | 100/200/400 | one source, indirect price |
 | `lighting.led-panel-60` | 12/20/30 | one source |
 | `locksmith.car-key-remote` | 50/100/250 | indirect price |
+| `locksmith.copy-key` | 1/2/4 | one source, indirect price |
 | `locksmith.open-door` | 15/35/60 | one source |
+| `mechanic.diagnosis` | 0/15/25 | one source, indirect price |
 | `mechanic.front-brake-pads` | 40/70/120 | one source, indirect price |
 | `mechanic.oil-change-labour` | 0/3/10 | one source |
+| `mechanic.timing-belt` | 60/100/180 | indirect price |
 | `medical-lab.home-draw` | 0/5/15 | one source, indirect price |
 | `movers.apartment-in-city` | 100/180/400 | one source, only ad summaries |
 | `movers.between-regions` | 180/300/600 | one source |
@@ -167,14 +158,17 @@ The sheet has a `review` column. Filter `region = beirut` and sort by it:
 | `nursery.half-day-month` | 150/300/600 | one source |
 | `nursery.registration` | 50/150/650 | one source |
 | `optician.eye-exam` | 0/10/30 | indirect price |
+| `optician.single-vision-lenses` | 30/60/150 | one source, indirect price |
 | `painter.waterproof-roof-per-m2` | 4/7/15 | one source, only ad summaries |
 | `party-supplies.helium-balloon` | 1.5/2/4 | one source, only ad summaries |
 | `pediatrician.consultation` | 30/45/60 | one source |
 | `personal-trainer.month-12` | 200/360/500 | one source |
 | `pet-grooming.nail-trim` | 3/5/10 | indirect price |
 | `phone-repair.battery-iphone-11` | 20/30/50 | only ad summaries, indirect price |
+| `phone-repair.charging-port` | 15/25/40 | one source, only ad summaries, indirect price |
 | `phone-repair.screen-iphone-11` | 30/50/90 | one source, only ad summaries, indirect price |
 | `phone-repair.software` | 5/10/20 | one source, only ad summaries, indirect price |
+| `photographer.passport-photos` | 3/5/8 | one source, only ad summaries, indirect price |
 | `photographer.portrait-1h` | 50/100/200 | one source, only ad summaries, indirect price |
 | `physics-tutoring.hour-official-exams` | 15/25/45 | one source |
 | `plumber.fix-leaking-pipe` | 20/40/100 | one source, indirect price |
@@ -189,6 +183,7 @@ The sheet has a `review` column. Filter `region = beirut` and sort by it:
 | `restaurant.fattoush` | 3/4.5/8 | one source |
 | `restaurant.hummus` | 3/5/8 | one source |
 | `roastery.mixed-nuts-kg` | 12/22/35 | one source, indirect price |
+| `shoe-repair.boot-zip` | 5/10/18 | one source, indirect price |
 | `shoe-repair.heel-tips` | 2/3/6 | one source |
 | `shoes.kids-school` | 15/35/75 | one source |
 | `shoes.mens-leather` | 50/90/150 | one source |
@@ -205,9 +200,13 @@ The sheet has a `review` column. Filter `region = beirut` and sort by it:
 | `tv-repair.power-board` | 30/50/80 | one source, indirect price |
 | `tv-repair.visit-fee` | 5/10/20 | one source, only ad summaries |
 | `tv-repair.wall-mount` | 10/20/40 | one source, only ad summaries |
+| `tyres.balancing-4` | 8/12/16 | one source, indirect price |
+| `tyres.puncture` | 2/3/5 | one source, indirect price |
+| `upholsterer.dining-chair` | 12/20/35 | one source, indirect price |
 | `upholsterer.foam-cushion` | 12/22/35 | one source, only ad summaries, indirect price |
 | `upholsterer.sofa-3-seat` | 180/300/600 | one source, only ad summaries, indirect price |
 | `vet.rabies-vaccine` | 15/25/50 | one source |
+| `water-tank-cleaning.building-underground` | 80/150/300 | one source, only ad summaries, indirect price |
 | `wedding-planner.percent` | 5/8/12 | one source |
 | `wedding-planner.planning-fee` | 1500/3000/6000 | one source, indirect price |
 
