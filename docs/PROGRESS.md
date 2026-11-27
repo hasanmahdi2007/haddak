@@ -25,6 +25,14 @@ Current: 0 real providers (app not released). Seed data only.
 
 ## Log
 
+### 2026-11-27 — Price estimates: 320 of 342 jobs on real prices
+
+**What:** a last research round added 25 prices (578 in all, 305 jobs) and moved 17 more jobs from `derived` to real prices. New sources: electrical shops' online stores (sockets), December 2024 news on post-war glass prices, Power724's price guide, the LAU library print prices, Fix It Beirut's locksmith page, Vezeeta ophthalmologist fees, St Michel Laboratories, BGMC's $19 inspection visit, Tires & More and OLX search summaries. 312 jobs now have decisions from evidence, plus 8 official-tariff jobs. Beirut confidence 12 high, 162 medium, 168 low. Review marks: 22 `left`, 111 `check` (several new ones are proxies: a visit fee, a ceiling or a parts price). Lists in `price-survey/FOUNDER_CHECKLIST.md`.
+
+**Not possible from the web:** the 22 left (tyre services, car electrics and diagnosis, timing belt, welding, upholstery, key copying, tank cleaning, phone charging ports, shoe resoling and zips, passport photos, lenses, ear piercing, generator servicing, travel agency fees) have no public post-2023 price: shops quote on WhatsApp or Instagram. Reddit and some shop sites refuse automated reading and were not opened.
+
+**Verified:** `apply_evidence.py` run twice gives the same file (same checksum).
+
 ### 2026-11-26 — Price estimates: second research pass
 
 **What:** a new evidence file, `docs/price-survey/evidence_2026-11.csv`, holds 553 real prices with links: official tables, Fresha, Lebanese shop websites and news. They cover 289 jobs, including the Health Ministry's lab tariff. `apply_evidence.py` rewrote 295 jobs (a few follow a sister job) in `price_estimates_2026-11.csv`. Groceries now use the Ministry of Economy's real per-governorate differences instead of default factors. Fuel, gas, bread, beef and the generator tariff use November 2026 official numbers.
