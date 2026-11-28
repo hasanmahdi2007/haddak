@@ -10,6 +10,10 @@ Two halves:
 """
 
 import logging
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, text
@@ -17,6 +21,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models import PUBLIC_STATUSES, Category, Place
+from app.rate_limit import COUNTED_SEARCHES_PER_HOUR, ONE_HOUR, caller_has_room
 
 logger = logging.getLogger("haddak.coverage")
 
@@ -27,18 +32,51 @@ TARGET_LISTINGS = 3
 
 # One row per category, with the area found in the same statement: the place
 # whose circle (radius_m) holds the search centre, the nearest centre first.
+# Read from `categories`, so an unknown id (a search for it is simply empty)
+# writes nothing instead of failing on the foreign key.
 INSERT_SEARCH_SQL = text(
     """
     INSERT INTO search_log (category_id, place_id)
-    SELECT category_id, (
+    SELECT c.id, (
         SELECT p.id FROM places p
         WHERE ST_DWithin(p.location, ST_GeogFromText(:point), p.radius_m)
         ORDER BY ST_Distance(p.location, ST_GeogFromText(:point)), p.id
         LIMIT 1
     )
-    FROM unnest(CAST(:category_ids AS integer[])) AS category_id
+    FROM categories c
+    WHERE c.id = ANY(CAST(:category_ids AS integer[]))
     """
 )
+
+# Who is searching right now: (IP, user id or None). The route sets it for
+# one request with searches_by(); like a ThreadLocal in Java, so the
+# assistant's code in between does not have to pass it along.
+_searching_caller: ContextVar[tuple[str, uuid.UUID | None] | None] = ContextVar(
+    "searching_caller", default=None
+)
+
+
+@contextmanager
+def searches_by(ip: str, user_id: uuid.UUID | None) -> Iterator[None]:
+    token = _searching_caller.set((ip, user_id))
+    try:
+        yield
+    finally:
+        _searching_caller.reset(token)
+
+
+def caller_may_be_counted() -> bool:
+    """At most COUNTED_SEARCHES_PER_HOUR searches per caller are written.
+
+    Without it one script could add 120 rows a minute (the search limit),
+    filling the database and making any area look in demand. Counted in
+    memory like the rate limits, so nothing about the caller is stored.
+    """
+    caller = _searching_caller.get()
+    if caller is None:  # not from a route (a script or a test)
+        return True
+    ip, user_id = caller
+    return caller_has_room("counted-searches", ip, user_id, COUNTED_SEARCHES_PER_HOUR, ONE_HOUR)
 
 
 def record_search_demand(db: Session, category_ids: list[int], lat: float, lng: float) -> None:
@@ -47,7 +85,7 @@ def record_search_demand(db: Session, category_ids: list[int], lat: float, lng: 
     Best effort, like assist_log: the search answer is already made, and a
     user must get it even when this row cannot be written.
     """
-    if not category_ids:
+    if not category_ids or not caller_may_be_counted():
         return
     try:
         # A savepoint: if this insert fails, only it is undone, never other

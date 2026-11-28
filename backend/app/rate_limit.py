@@ -40,6 +40,9 @@ REPORTS_PER_HOUR = 10
 CLAIMS_PER_HOUR = 5
 PHONE_SUGGESTIONS_PER_HOUR = 10  # "Know their number? Add it"
 CAPTURES_PER_MINUTE = 30  # street capture: one shop every 30 s needs 2
+# Area coverage (B39): category searches written to search_log per caller and
+# hour. Not a limit on searching: later searches are answered, just not counted.
+COUNTED_SEARCHES_PER_HOUR = 30
 # Far more than anyone can type; stops a script hammering the assistant. The
 # AI's own daily allowance is separate (app/services/assist/quota.py).
 ASSIST_REQUESTS_PER_MINUTE = 20
@@ -205,6 +208,22 @@ def enforce_caller_limit(
         return
     enforce_limit(f"{name}:user:{user_id}", limit, window_seconds)
     enforce_limit(f"{name}:ip-backstop:{ip}", limit * IP_BACKSTOP_FACTOR, window_seconds)
+
+
+def caller_has_room(
+    name: str, ip: str, user_id: uuid.UUID | None, limit: int, window_seconds: int
+) -> bool:
+    """Like enforce_caller_limit, but answers True / False instead of a 429,
+    for things that are skipped rather than refused (counting a search)."""
+    if user_id is None:
+        return limiter.seconds_to_wait(f"{name}:ip:{ip}", limit, window_seconds) == 0
+    return (
+        limiter.seconds_to_wait(f"{name}:user:{user_id}", limit, window_seconds) == 0
+        and limiter.seconds_to_wait(
+            f"{name}:ip-backstop:{ip}", limit * IP_BACKSTOP_FACTOR, window_seconds
+        )
+        == 0
+    )
 
 
 # ----- FastAPI dependencies: add to a route with dependencies=[Depends(...)] -----

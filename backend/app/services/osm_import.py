@@ -323,7 +323,7 @@ def normalize_phone(raw: str | None) -> str | None:
         if len(national) not in (7, 8):
             return None
         number = "+961" + national
-    return number if PHONE_PATTERN.match(number) else None
+    return number if PHONE_PATTERN.fullmatch(number) else None
 
 
 # ----- Opening hours -----

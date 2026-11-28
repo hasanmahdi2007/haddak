@@ -26,6 +26,9 @@ from app.schemas import (
 )
 from app.services.provider_views import to_own
 
+# At most this many different numbers wait for the founder per listing.
+MAX_WAITING_PER_LISTING = 5
+
 router = APIRouter(tags=["phone-suggestions"])
 admin_router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
@@ -46,6 +49,26 @@ def suggest_phone(provider_id: uuid.UUID, body: PhoneSuggestionIn, db: Session =
     provider = get_public_provider(db, provider_id)
     if not needs_a_phone(provider):
         raise HTTPException(status_code=409, detail="This listing already has a number or an owner")
+    # Locked until we commit, so two requests at the same moment cannot both
+    # pass the checks below (like `synchronized` on this one listing).
+    db.execute(select(Provider.id).where(Provider.id == provider.id).with_for_update())
+    waiting = list(
+        db.scalars(select(PhoneSuggestion).where(PhoneSuggestion.provider_id == provider.id))
+    )
+    # The same number again (a double tap, or a second person): nothing new
+    # for the founder to check, so the waiting one is the answer.
+    for earlier in waiting:
+        if earlier.phone == body.phone:
+            earlier_id = earlier.id
+            db.rollback()  # releases the lock; nothing was changed
+            return PhoneSuggestionCreated(id=earlier_id)
+    # The caller's own limit is per hour; this one stops a script (or many
+    # addresses) filling the founder's queue for one listing.
+    if len(waiting) >= MAX_WAITING_PER_LISTING:
+        db.rollback()
+        raise HTTPException(
+            status_code=409, detail="This listing already has numbers waiting for a check"
+        )
     suggestion = PhoneSuggestion(provider_id=provider.id, phone=body.phone, note=body.note)
     db.add(suggestion)
     db.commit()

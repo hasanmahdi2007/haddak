@@ -14,11 +14,21 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.config import settings
 
 # International format: a plus sign followed by 8 to 15 digits.
-PHONE_PATTERN = re.compile(r"^\+\d{8,15}$")
+# [0-9], not \d: in Python \d also matches Arabic-Indic digits (٧٠), which
+# wa.me and tel: links cannot dial. fullmatch, because `$` would also accept
+# a newline at the end.
+PHONE_PATTERN = re.compile(r"\+[0-9]{8,15}")
 
 
 def check_phone(value: str | None) -> str | None:
-    if value is not None and not PHONE_PATTERN.match(value):
+    if value is None:
+        return None
+    # Lebanon: "+961 03 123 456" keeps the local 0 after the country code, a
+    # common slip that makes the number undialable. No Lebanese number starts
+    # with 0 there, so it is dropped (the OSM import does the same).
+    if value.startswith("+9610"):
+        value = "+961" + value[len("+9610") :]
+    if not PHONE_PATTERN.fullmatch(value):
         raise ValueError("must be in international format: + and 8 to 15 digits")
     return value
 
