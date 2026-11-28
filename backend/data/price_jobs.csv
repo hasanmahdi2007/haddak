@@ -1,0 +1,343 @@
+slug,category_slug,name_en,name_ar,unit,includes,min_amount,max_amount,kind,is_main,sort_order
+plumber.visit-fee,plumber,Visit / inspection fee (if no work is done),,visit,all,0,150,survey,,1
+plumber.unblock-sink,plumber,Unblock a kitchen or bathroom sink,تسليك مجلى أو مغسلة,job,all,3,300,survey,yes,2
+plumber.replace-mixer-tap,plumber,Replace a mixer tap (customer's tap),,job,labour,3,150,survey,,3
+plumber.water-heater-element,plumber,Fix a water heater: replace the heating element,,job,labour,3,200,survey,,4
+plumber.fix-leaking-pipe,plumber,"Fix a visible leaking pipe (small, accessible)",,job,all,5,400,survey,,5
+plumber.install-toilet,plumber,Install a toilet (customer's toilet),,job,labour,10,400,survey,,6
+electrician.visit-fee,electrician,Visit / inspection fee,,visit,all,0,150,survey,,1
+electrician.install-socket,electrician,Install one wall socket,,item,labour,2,100,survey,,2
+electrician.install-ceiling-light,electrician,Install one ceiling light or fan,,item,labour,3,150,survey,,3
+electrician.changeover-switch,electrician,Install a change-over switch (state power / generator),تركيب تحويلة دولة / اشتراك,job,labour,5,300,survey,yes,4
+electrician.fix-short-circuit,electrician,Find and fix a short circuit,,job,all,5,400,survey,,5
+electrician.distribution-board,electrician,Replace a home distribution board (~12 breakers),,job,labour,15,600,survey,,6
+carpenter.visit-fee,carpenter,Visit / quote fee,,visit,all,0,150,survey,,1
+carpenter.fix-door,carpenter,"Fix a sticking door, hinge or handle",تصليح باب، مفصلة أو قبضة,job,all,3,200,survey,yes,2
+carpenter.assemble-wardrobe,carpenter,Assemble a flat-pack wardrobe (2–3 doors),,job,labour,10,400,survey,,3
+carpenter.interior-door,carpenter,"New interior wooden door, standard, fitted",,item,all,50,1500,survey,,4
+carpenter.kitchen-per-metre,carpenter,"Kitchen cabinets, upper + lower, per linear metre",,metre,all,50,2500,survey,,5
+ac-repair.visit-fee,ac-repair,Visit / inspection fee,,visit,all,0,150,survey,,1
+ac-repair.service-split,ac-repair,Clean and service one split unit,تنظيف وصيانة مكيّف سبليت,item,all,5,150,survey,yes,2
+ac-repair.refill-gas,ac-repair,"Refill gas, one split unit",,item,all,10,300,survey,,3
+ac-repair.install-split,ac-repair,"Install a 12,000 BTU split unit (customer's unit, standard pipe length)",,job,labour,15,400,survey,,4
+ac-repair.uninstall-split,ac-repair,Take down one split unit,,job,labour,5,200,survey,,5
+appliance-repair.visit-fee,appliance-repair,Visit / inspection fee,,visit,all,0,150,survey,,1
+appliance-repair.washer-drain-pump,appliance-repair,Washing machine: replace the drain pump,,job,all,10,300,survey,,2
+appliance-repair.fridge-gas,appliance-repair,Fridge: refill gas,تعباية غاز براد,job,all,10,300,survey,yes,3
+appliance-repair.fridge-thermostat,appliance-repair,Fridge: replace the thermostat,,job,all,10,250,survey,,4
+painter.per-m2,painter,"Interior painting, walls, 2 coats, per m² of wall",دهان حيطان جوّا، وجّين، للمتر المربّع,m2,labour,0.5,30,survey,yes,1
+painter.room,painter,"Paint one room (~12 m² floor), walls and ceiling",,job,labour,20,1000,survey,,2
+painter.waterproof-roof-per-m2,painter,"Roof waterproofing coat, per m²",,m2,all,2,60,survey,,3
+locksmith.open-door,locksmith,Open a locked-out house door,فتح باب بيت مقفول,job,all,5,250,survey,yes,1
+locksmith.replace-cylinder,locksmith,Replace a door lock cylinder (standard),,job,all,5,250,survey,,2
+locksmith.copy-key,locksmith,Copy one standard house key,,item,all,0.5,20,survey,,3
+locksmith.car-key-remote,locksmith,Copy a car key with remote,,item,all,10,500,survey,,4
+cleaning.hourly,cleaning,"House cleaner, per hour",عاملة تنظيف، بالساعة,hour,all,2,40,survey,yes,1
+cleaning.deep-clean-apartment,cleaning,"Deep clean, empty ~120 m² apartment",,job,all,20,800,survey,,2
+cleaning.sofa,cleaning,Clean a 3-seat fabric sofa at home,,item,all,5,250,survey,,3
+cleaning.carpet-per-m2,cleaning,"Carpet wash, per m²",,m2,all,0.5,20,survey,,4
+pest-control.cockroach-apartment,pest-control,"Cockroach spray, ~120 m² apartment",رشّ صراصير لشقة حوالي 120 م²,job,all,10,400,survey,yes,1
+pest-control.rodents,pest-control,"Rodent treatment, apartment",,job,all,10,500,survey,,2
+pest-control.bedbugs,pest-control,"Bed bug treatment, apartment",,job,all,20,800,survey,,3
+water-tank-cleaning.roof-tank,water-tank-cleaning,"Clean one roof tank (1,000–2,000 L)",تنظيف خزّان مي عالسطح,item,all,5,200,survey,yes,1
+water-tank-cleaning.building-underground,water-tank-cleaning,Clean a building's underground tank,,job,all,20,1000,survey,,2
+glass-aluminium.visit-fee,glass-aluminium,Visit / measuring fee,,visit,all,0,100,survey,,1
+glass-aluminium.replace-glass-per-m2,glass-aluminium,"Replace clear window glass (~6 mm), per m²",تبديل قزاز شبّاك، للمتر المربّع,m2,all,5,200,survey,yes,2
+glass-aluminium.aluminium-window-per-m2,glass-aluminium,"New aluminium window, supplied and fitted, per m²",,m2,all,30,600,survey,,3
+glass-aluminium.shower-screen,glass-aluminium,"Glass shower screen, standard size, fitted",,item,all,50,2000,survey,,4
+tiler.floor-per-m2,tiler,"Floor tiling, per m²",تبليط أرض، للمتر المربّع,m2,labour,2,60,survey,yes,1
+tiler.wall-per-m2,tiler,"Wall tiling, per m²",,m2,labour,2,60,survey,,2
+tiler.replace-few-tiles,tiler,Replace a few broken tiles (customer's tiles),,job,labour,5,300,survey,,3
+welder.window-grille-per-m2,welder,"Iron window protection (grille), per m²",حماية حديد للشبابيك، للمتر المربّع,m2,all,10,400,survey,yes,1
+welder.small-repair,welder,"Small welding repair (gate hinge, railing)",,job,all,5,300,survey,,2
+welder.iron-door,welder,"Standard single iron door, fitted",,item,all,50,3000,survey,,3
+upholsterer.dining-chair,upholsterer,"Re-cover a dining chair seat, fabric included",تنجيد كرسي سفرة مع القماش,item,all,5,200,survey,yes,1
+upholsterer.sofa-3-seat,upholsterer,"Re-upholster a 3-seat sofa, fabric included",,item,all,30,1500,survey,,2
+upholsterer.foam-cushion,upholsterer,New foam for one seat cushion,,item,all,3,200,survey,,3
+solar.site-visit,solar,Site visit and quote,,visit,all,0,100,survey,,1
+solar.system-5kw,solar,"Complete system: ~5 kW inverter, ~10 kWh lithium battery, panels, fitted",نظام طاقة شمسية كامل حوالي 5 كيلوواط مع التركيب,job,all,1500,15000,survey,yes,2
+solar.install-per-panel,solar,"Fit one panel (customer's panel, on a roof frame)",,item,labour,3,80,survey,,3
+batteries-inverters.diagnosis,batteries-inverters,Inverter or battery diagnosis,,visit,all,0,100,survey,,1
+batteries-inverters.lithium-5kwh,batteries-inverters,"Lithium (LiFePO4) battery, ~5 kWh, 48 V",بطارية ليثيوم حوالي 5 كيلوواط ساعة,item,all,300,4000,survey,yes,2
+batteries-inverters.lead-acid-200ah,batteries-inverters,"Lead-acid / gel battery, 200 Ah",,item,all,50,800,survey,,3
+batteries-inverters.install-inverter,batteries-inverters,Install an inverter (customer's unit),,job,labour,10,400,survey,,4
+solar-cleaning.per-panel,solar-cleaning,Clean one panel,,item,all,0.2,20,survey,,1
+solar-cleaning.rooftop-10,solar-cleaning,Clean a 10-panel rooftop,تنظيف 10 ألواح طاقة شمسية عالسطح,job,all,5,200,survey,yes,2
+laptop-repair.diagnosis,laptop-repair,Check / diagnosis fee,,visit,all,0,50,survey,,1
+laptop-repair.windows-reinstall,laptop-repair,"Reinstall Windows, keep files if possible",تنزيل ويندوز من جديد,job,all,3,100,survey,yes,2
+laptop-repair.fan-clean,laptop-repair,"Clean the fan, new thermal paste",,job,all,3,100,survey,,3
+laptop-repair.screen-labour,laptop-repair,Replace the screen (part separate),,job,labour,5,150,survey,,4
+laptop-repair.ssd-upgrade,laptop-repair,Fit an SSD and move the system (part separate),,job,labour,2,80,survey,,5
+phone-repair.screen-iphone-11,phone-repair,"iPhone 11 screen, non-original, fitted",شاشة آيفون 11 (مش أصلية) مع التركيب,job,all,15,300,survey,yes,1
+phone-repair.battery-iphone-11,phone-repair,"iPhone 11 battery, fitted",,job,all,10,150,survey,,2
+phone-repair.charging-port,phone-repair,"Charging port, common Android phone",,job,all,5,100,survey,,3
+phone-repair.software,phone-repair,Software flash / unlock-free reset,,job,all,3,80,survey,,4
+tv-repair.visit-fee,tv-repair,Visit / check fee,,visit,all,0,100,survey,,1
+tv-repair.backlight,tv-repair,"LED backlight strips, 32–55"" TV",تبديل ليدات إضاءة تلفزيون 32 لـ 55 إنش,job,all,10,300,survey,yes,2
+tv-repair.power-board,tv-repair,"Power board, 32–55"" TV",,job,all,10,300,survey,,3
+tv-repair.wall-mount,tv-repair,Wall-mount a TV (customer's bracket),,job,labour,5,100,survey,,4
+barber.haircut,barber,Men's haircut,قصّة شعر رجّالي,job,all,1,100,survey,yes,1
+barber.beard,barber,Beard trim and shape,,job,all,0.5,50,survey,,2
+barber.haircut-beard,barber,Haircut and beard,,job,all,1,120,survey,,3
+barber.kids-haircut,barber,Child's haircut,,job,all,1,60,survey,,4
+hair-salon.blow-dry,hair-salon,"Blow-dry, medium hair",سشوار، شعر وسط,job,all,2,150,survey,yes,1
+hair-salon.womens-haircut,hair-salon,Women's haircut,,job,all,3,300,survey,,2
+hair-salon.root-colour,hair-salon,Root colour,,job,all,5,400,survey,,3
+hair-salon.keratin,hair-salon,"Keratin treatment, medium hair",,job,all,20,1000,survey,,4
+nail-salon.manicure,nail-salon,Classic manicure,مانيكور عادي,job,all,2,100,survey,yes,1
+nail-salon.pedicure,nail-salon,Classic pedicure,,job,all,3,120,survey,,2
+nail-salon.gel-hands,nail-salon,"Gel polish, hands",,job,all,3,150,survey,,3
+nail-salon.acrylic-set,nail-salon,Acrylic full set,,job,all,5,250,survey,,4
+spa-massage.massage-60,spa-massage,"Full-body massage, 60 minutes",مساج كامل، 60 دقيقة,job,all,10,400,survey,yes,1
+spa-massage.hammam,spa-massage,Hammam session,,job,all,5,300,survey,,2
+spa-massage.facial,spa-massage,Basic facial,,job,all,5,300,survey,,3
+mechanic.diagnosis,mechanic,Computer diagnosis (OBD),,visit,all,0,100,survey,,1
+mechanic.oil-change-labour,mechanic,Oil and filter change (oil and filter separate),,job,labour,0,60,survey,,2
+mechanic.front-brake-pads,mechanic,"Front brake pads, common sedan, standard pads, fitted",فحمات فرام قدّام مع التركيب,job,all,10,400,survey,yes,3
+mechanic.timing-belt,mechanic,"Timing belt, common sedan (kit separate)",,job,labour,20,600,survey,,4
+car-electrician.diagnosis,car-electrician,Electrical diagnosis,,visit,all,0,100,survey,,1
+car-electrician.battery-70ah,car-electrician,"Car battery ~70 Ah, fitted",بطارية سيارة 70 أمبير مع التركيب,item,all,30,400,survey,yes,2
+car-electrician.alternator,car-electrician,"Alternator repair, common sedan",,job,all,10,500,survey,,3
+car-electrician.ac-gas,car-electrician,Car AC gas refill,,job,all,10,200,survey,,4
+car-wash.exterior,car-wash,"Exterior wash, sedan",,job,all,1,50,survey,,1
+car-wash.full,car-wash,"Inside and outside wash, sedan",غسيل سيارة جوّا وبرّا,job,all,2,80,survey,yes,2
+car-wash.detailing,car-wash,"Interior detailing, sedan",,job,all,10,500,survey,,3
+tyres.tyre-205-55-r16,tyres,"One tyre 205/55 R16, mid-range brand, fitted",,item,all,20,400,survey,,1
+tyres.puncture,tyres,Puncture repair,تصليح بنشر,job,all,0.5,30,survey,yes,2
+tyres.balancing-4,tyres,"Balancing, 4 wheels",,job,all,2,80,survey,,3
+tyres.alignment,tyres,Wheel alignment,,job,all,3,100,survey,,4
+towing.in-city,towing,Tow within the same city,ونش ضمن نفس المدينة,job,all,10,300,survey,yes,1
+towing.per-km,towing,"Tow, per km on longer trips",,km,all,0.5,15,survey,,2
+car-rental.economy-day,car-rental,"Economy car, per day (insurance as offered)",إيجار سيارة اقتصادية، باليوم,day,all,10,300,survey,yes,1
+car-rental.economy-month,car-rental,"Economy car, per month",,month,all,150,3000,survey,,2
+tailor.hem-trousers,tailor,Shorten trousers,تقصير بنطلون,item,all,1,40,survey,yes,1
+tailor.take-in,tailor,Take in a shirt or dress,,item,all,2,80,survey,,2
+tailor.zip,tailor,Replace a zip,,item,all,1,40,survey,,3
+tailor.suit-made,tailor,"Made-to-measure suit, fabric included",,item,all,50,3000,survey,,4
+shoe-repair.resole,shoe-repair,Resole men's shoes,تبديل نعل صبّاط رجّالي,item,all,3,150,survey,yes,1
+shoe-repair.heel-tips,shoe-repair,Replace heel tips,,item,all,1,40,survey,,2
+shoe-repair.boot-zip,shoe-repair,Replace a boot zip,,item,all,2,60,survey,,3
+photographer.passport-photos,photographer,Passport / ID photos (one set),صور باسبور أو هوية,item,all,1,30,survey,yes,1
+photographer.portrait-1h,photographer,"Portrait session, 1 hour, edited photos",,job,all,10,800,survey,,2
+photographer.wedding-day,photographer,"Wedding, full day",,job,all,100,15000,survey,,3
+videographer.event-half-day,videographer,"Event video, half day, edited",تصوير فيديو مناسبة، نص نهار، مع المونتاج,job,all,50,5000,survey,yes,1
+videographer.wedding-day,videographer,"Wedding video, full day, edited",,job,all,100,15000,survey,,2
+laundry.wash-fold-kg,laundry,"Wash and fold, per kg",غسيل وطوي، بالكيلو,kg,all,0.3,10,survey,yes,1
+laundry.dry-clean-suit,laundry,Dry-clean a two-piece suit,,item,all,2,50,survey,,2
+laundry.iron-shirt,laundry,Iron one shirt,,item,all,0.2,10,survey,,3
+laundry.duvet,laundry,Wash a duvet,,item,all,2,60,survey,,4
+printing.bw-a4,printing,"Black and white copy, A4, one page",نسخة أبيض وأسود A4، صفحة,item,all,0.01,1,survey,yes,1
+printing.colour-a4,printing,"Colour print, A4, one page",,item,all,0.05,3,survey,,2
+printing.spiral-binding,printing,"Spiral binding, one document",,item,all,0.3,15,survey,,3
+printing.business-cards-500,printing,"500 business cards, standard",,job,all,3,200,survey,,4
+pet-grooming.small-dog,pet-grooming,"Full groom, small dog",حلاقة وتنظيف كلب صغير,job,all,5,200,survey,yes,1
+pet-grooming.cat-bath,pet-grooming,Cat bath,,job,all,5,150,survey,,2
+pet-grooming.nail-trim,pet-grooming,Nail trim,,job,all,1,40,survey,,3
+general-practitioner.consultation,general-practitioner,Clinic consultation,كشفية بالعيادة,visit,all,3,300,survey,yes,1
+general-practitioner.home-visit,general-practitioner,Home visit,,visit,all,5,400,survey,,2
+pediatrician.consultation,pediatrician,Clinic consultation,كشفية بالعيادة,visit,all,3,300,survey,yes,1
+dermatologist.consultation,dermatologist,Clinic consultation,كشفية بالعيادة,visit,all,3,300,survey,yes,1
+dermatologist.laser-underarms,dermatologist,"Laser hair removal, underarms, one session",,job,all,5,300,survey,,2
+dentist.checkup,dentist,Check-up,,visit,all,0,150,survey,,1
+dentist.cleaning,dentist,Cleaning and scaling,تنظيف أسنان وإزالة كلس,job,all,5,300,survey,yes,2
+dentist.filling,dentist,"Composite (white) filling, one tooth",,job,all,5,300,survey,,3
+dentist.extraction,dentist,"Simple extraction, one tooth",,job,all,5,300,survey,,4
+dentist.root-canal-molar,dentist,"Root canal, one molar (crown separate)",,job,all,30,1500,survey,,5
+dentist.zirconia-crown,dentist,"Zirconia crown, one tooth",,item,all,50,2000,survey,,6
+optician.eye-exam,optician,Eye test,فحص نظر,visit,all,0,100,survey,yes,1
+optician.single-vision-lenses,optician,Pair of standard single-vision lenses,,item,all,5,500,survey,,2
+optician.contact-lenses-month,optician,"Monthly contact lenses, one box",,item,all,5,150,survey,,3
+medical-lab.cbc,medical-lab,Complete blood count (CBC),فحص دم كامل (CBC),item,all,1,50,survey,yes,1
+medical-lab.lipid-profile,medical-lab,Lipid profile,,item,all,2,100,survey,,2
+medical-lab.vitamin-d,medical-lab,Vitamin D test,,item,all,3,150,survey,,3
+medical-lab.hba1c,medical-lab,HbA1c,,item,all,2,80,survey,,4
+medical-lab.home-draw,medical-lab,Blood draw at home (fee on top of tests),,visit,all,0,50,survey,,5
+physiotherapist.session,physiotherapist,Clinic session,جلسة علاج فيزيائي,visit,all,3,150,survey,yes,1
+physiotherapist.home-session,physiotherapist,Home session,,visit,all,5,200,survey,,2
+vet.consultation,vet,Clinic consultation,كشفية بيطري بالعيادة,visit,all,3,200,survey,yes,1
+vet.rabies-vaccine,vet,"Rabies vaccine, cat or dog",,item,all,3,100,survey,,2
+vet.cat-spay,vet,Spay a female cat,,job,all,15,600,survey,,3
+vet.dog-neuter,vet,"Neuter a male dog, medium size",,job,all,15,800,survey,,4
+lawyer.consultation,lawyer,"First consultation, about 1 hour",استشارة أولى، حوالي ساعة,visit,all,0,1000,survey,yes,1
+lawyer.lease-contract,lawyer,Draft a residential lease,,job,all,10,2000,survey,,2
+accountant.consultation,accountant,"Consultation, about 1 hour",استشارة، حوالي ساعة,visit,all,0,300,survey,yes,1
+accountant.bookkeeping-month,accountant,"Monthly bookkeeping, small shop",,month,all,20,2000,survey,,2
+accountant.tax-filing-small,accountant,"Yearly tax filing, small business",,job,all,20,3000,survey,,3
+saxophone-lessons.hour,saxophone-lessons,"Private lesson, 1 hour",درس ساكسفون خصوصي، ساعة,hour,all,3,150,survey,yes,1
+piano-lessons.hour,piano-lessons,"Private lesson, 1 hour",درس بيانو خصوصي، ساعة,hour,all,3,150,survey,yes,1
+guitar-lessons.hour,guitar-lessons,"Private lesson, 1 hour",درس غيتار خصوصي، ساعة,hour,all,3,150,survey,yes,1
+oud-lessons.hour,oud-lessons,"Private lesson, 1 hour",درس عود خصوصي، ساعة,hour,all,3,150,survey,yes,1
+piano-lessons.month-4,piano-lessons,4 lessons a month,,month,all,10,600,survey,,2
+guitar-lessons.month-4,guitar-lessons,4 lessons a month,,month,all,10,600,survey,,2
+math-tutoring.hour-school,math-tutoring,"Private lesson, school level, 1 hour",درس رياضيات خصوصي (مدرسة)، ساعة,hour,all,2,100,survey,yes,1
+math-tutoring.hour-official-exams,math-tutoring,"Brevet / Bac exam preparation, 1 hour",,hour,all,3,150,survey,,2
+physics-tutoring.hour-school,physics-tutoring,"Private lesson, school level, 1 hour",درس فيزياء خصوصي (مدرسة)، ساعة,hour,all,2,100,survey,yes,1
+physics-tutoring.hour-official-exams,physics-tutoring,"Brevet / Bac exam preparation, 1 hour",,hour,all,3,150,survey,,2
+english-tutoring.hour,english-tutoring,"Private lesson, 1 hour",درس إنكليزي خصوصي، ساعة,hour,all,2,100,survey,yes,1
+french-tutoring.hour,french-tutoring,"Private lesson, 1 hour",درس فرنساوي خصوصي، ساعة,hour,all,2,100,survey,yes,1
+nursery.full-day-month,nursery,"Full day, per month",حضانة نهار كامل، بالشهر,month,all,30,2000,survey,yes,1
+nursery.half-day-month,nursery,"Half day, per month",,month,all,20,1500,survey,,2
+nursery.registration,nursery,"Registration fee, once",,item,all,0,1000,survey,,3
+language-school.group-month,language-school,"Group course, per month",دورة لغة جماعية، بالشهر,month,all,10,800,survey,yes,1
+language-school.private-hour,language-school,"Private lesson, 1 hour",,hour,all,3,150,survey,,2
+drawing-lessons.hour,drawing-lessons,"Private lesson, 1 hour",درس رسم خصوصي، ساعة,hour,all,3,150,survey,yes,1
+painting-lessons.hour,painting-lessons,"Private lesson, 1 hour",درس رسم بالألوان خصوصي، ساعة,hour,all,3,150,survey,yes,1
+calligraphy-lessons.hour,calligraphy-lessons,"Private lesson, 1 hour",درس خط عربي خصوصي، ساعة,hour,all,3,150,survey,yes,1
+drawing-lessons.group-month,drawing-lessons,"Group class, per month",,month,all,10,500,survey,,2
+personal-trainer.session,personal-trainer,"One session, 1 hour",جلسة تمرين خاص، ساعة,hour,all,3,200,survey,yes,1
+personal-trainer.month-12,personal-trainer,12 sessions a month,,month,all,30,2000,survey,,2
+yoga.drop-in,yoga,One class,صف يوغا واحد,item,all,2,80,survey,yes,1
+yoga.month,yoga,Monthly membership,,month,all,10,500,survey,,2
+martial-arts.month-kids,martial-arts,"Kids, per month",فنون قتالية للولاد، بالشهر,month,all,5,300,survey,yes,1
+martial-arts.month-adult,martial-arts,"Adults, per month",,month,all,5,400,survey,,2
+driving-school.hour,driving-school,"Driving lesson, 1 hour",درس سواقة، ساعة,hour,all,5,80,survey,yes,1
+driving-school.course,driving-school,Full course to the test (state fees separate),,job,all,50,1500,survey,,2
+shawarma-manakish.manousheh-zaatar,shawarma-manakish,Manousheh zaatar,منقوشة زعتر,item,all,0.2,15,survey,yes,1
+shawarma-manakish.manousheh-cheese,shawarma-manakish,Manousheh cheese (akkawi or mixed),,item,all,0.3,20,survey,,2
+shawarma-manakish.chicken-shawarma,shawarma-manakish,"Chicken shawarma sandwich, regular",,item,all,0.5,25,survey,,3
+shawarma-manakish.falafel-sandwich,shawarma-manakish,Falafel sandwich,,item,all,0.3,15,survey,,4
+fast-food.burger-meal,fast-food,"Classic burger meal (burger, fries, soft drink)",وجبة برغر (برغر، بطاطا، مشروب),item,all,2,40,survey,yes,1
+fast-food.pizza-medium,fast-food,Medium margherita pizza,,item,all,2,40,survey,,2
+fast-food.crispy-chicken-sandwich,fast-food,Crispy chicken sandwich,,item,all,1,25,survey,,3
+restaurant.hummus,restaurant,Hummus plate,صحن حمّص,item,all,1,30,survey,yes,1
+restaurant.fattoush,restaurant,Fattoush,,item,all,1,30,survey,,2
+restaurant.mixed-grill,restaurant,"Mixed grill plate, one person",,item,all,4,80,survey,,3
+cafe.espresso,cafe,"Espresso, single",إسبرسو,item,all,0.3,10,survey,yes,1
+cafe.cappuccino,cafe,"Cappuccino, regular",,item,all,0.5,12,survey,,2
+cafe.croissant,cafe,Plain croissant,,item,all,0.3,10,survey,,3
+bakery.croissant,bakery,Plain croissant,كرواسون سادة,item,all,0.2,8,survey,yes,1
+bakery.kaak,bakery,Ka'ak (street sesame bread),,item,all,0.2,8,survey,,2
+juice-ice-cream.orange-juice-small,juice-ice-cream,"Fresh orange juice, small (~250–350 ml)",كاسة عصير ليمون طازة، صغيرة,item,all,0.5,12,survey,yes,1
+juice-ice-cream.ice-cream-2-scoops,juice-ice-cream,"Ice cream, 2 scoops",,item,all,0.5,15,survey,,2
+juice-ice-cream.fruit-cocktail,juice-ice-cream,"Fruit cocktail, medium",,item,all,1,20,survey,,3
+catering.buffet-person,catering,"Buffet, per person (lunch or dinner)",بوفيه، للشخص,person,all,3,200,survey,yes,1
+catering.mezze-tray-person,catering,"Mezze tray, per person",,person,all,1,80,survey,,2
+arabic-sweets.knefeh,arabic-sweets,Knefeh in ka'ak (one),كنافة بالكعكة,item,all,0.5,20,survey,yes,1
+arabic-sweets.baklava-kg,arabic-sweets,"Mixed baklava, 1 kg",,kg,all,5,150,survey,,2
+candy-shop.mixed-candy-kg,candy-shop,"Mixed candy, 1 kg",سكاكر مشكّلة، كيلو,kg,all,2,80,survey,yes,1
+cake-shop.birthday-cake-kg,cake-shop,"Birthday cake, per kg",قالب عيد ميلاد، بالكيلو,kg,all,5,150,survey,yes,1
+cake-shop.slice,cake-shop,One slice of cake,,item,all,1,20,survey,,2
+supermarket.tomatoes-kg,supermarket,"Tomatoes, 1 kg",بندورة، كيلو,kg,all,0.1,10,survey,yes,1
+supermarket.potatoes-kg,supermarket,"Potatoes, 1 kg",,kg,all,0.1,8,survey,,2
+supermarket.beef-kg,supermarket,"Beef (local cut for stew), 1 kg",,kg,all,3,60,survey,,3
+supermarket.chicken-kg,supermarket,"Whole chicken, 1 kg",,kg,all,1,25,survey,,4
+supermarket.milk-1l,supermarket,"Fresh milk, 1 L",,litre,all,0.3,8,survey,,5
+supermarket.eggs-12,supermarket,"Eggs, 12",,item,all,0.5,15,survey,,6
+supermarket.water-gallon-20l,supermarket,"Drinking water, 20 L gallon refill",,item,all,0.3,15,survey,,7
+supermarket.mixed-nuts-kg,supermarket,"Mixed nuts, 1 kg",,kg,all,3,80,survey,,8
+mini-market.milk-1l,mini-market,"Fresh milk, 1 L",حليب طازة، ليتر,litre,all,0.3,8,survey,yes,1
+mini-market.eggs-12,mini-market,"Eggs, 12",,item,all,0.5,15,survey,,2
+mini-market.water-gallon-20l,mini-market,"Drinking water, 20 L gallon refill",,item,all,0.3,15,survey,,3
+greengrocer.tomatoes-kg,greengrocer,"Tomatoes, 1 kg",بندورة، كيلو,kg,all,0.1,10,survey,yes,1
+greengrocer.potatoes-kg,greengrocer,"Potatoes, 1 kg",,kg,all,0.1,8,survey,,2
+greengrocer.lemons-kg,greengrocer,"Lemons, 1 kg",,kg,all,0.1,10,survey,,3
+butcher.beef-kg,butcher,"Beef (local cut for stew), 1 kg",لحمة بقر للطبخ، كيلو,kg,all,3,60,survey,yes,1
+butcher.minced-beef-kg,butcher,"Minced beef, 1 kg",,kg,all,3,60,survey,,2
+butcher.chicken-kg,butcher,"Whole chicken, 1 kg",,kg,all,1,25,survey,,3
+roastery.mixed-nuts-kg,roastery,"Mixed nuts, 1 kg",مكسرات مشكّلة، كيلو,kg,all,3,80,survey,yes,1
+roastery.arabic-coffee-kg,roastery,"Arabic coffee with cardamom, 1 kg",,kg,all,3,80,survey,,2
+water-delivery.gallon-20l,water-delivery,"20 L gallon refill, delivered",تعباية غالون مي 20 ليتر مع التوصيل,item,all,0.3,15,survey,yes,1
+water-delivery.bottles-6x1-5l,water-delivery,Pack of 6 × 1.5 L bottles,,item,all,0.5,15,survey,,2
+clothes.jeans,clothes,"Adult jeans, everyday, mid-range",بنطلون جينز عادي,item,all,3,300,survey,yes,1
+clothes.basic-tshirt,clothes,Basic plain T-shirt,,item,all,1,100,survey,,2
+clothes.mens-shirt,clothes,Men's everyday shirt,,item,all,3,200,survey,,3
+kids-clothes.tshirt,kids-clothes,Kids' T-shirt,تيشيرت ولادي,item,all,1,60,survey,yes,1
+kids-clothes.pyjamas,kids-clothes,Kids' pyjamas,,item,all,2,80,survey,,2
+kids-clothes.jeans,kids-clothes,Kids' jeans,,item,all,2,100,survey,,3
+shoes.sneakers,shoes,"Everyday sneakers, non-designer",صبّاط سبور عادي (مش ماركة),item,all,5,300,survey,yes,1
+shoes.mens-leather,shoes,Men's leather shoes,,item,all,10,400,survey,,2
+shoes.kids-school,shoes,Kids' school shoes,,item,all,5,150,survey,,3
+bags-accessories.school-backpack,bags-accessories,School backpack,شنطة مدرسة,item,all,3,150,survey,yes,1
+bags-accessories.handbag,bags-accessories,Women's everyday handbag,,item,all,5,500,survey,,2
+bags-accessories.wallet,bags-accessories,Leather wallet,,item,all,2,200,survey,,3
+jewellery.making-charge-gram,jewellery,"Making charge on 21K gold, per gram, on top of the day's gold price",مصنعية دهب عيار 21، للغرام,item,all,0.5,50,survey,yes,1
+jewellery.silver-ring,jewellery,Simple silver ring,,item,all,2,200,survey,,2
+jewellery.ear-piercing,jewellery,Ear piercing with studs,,job,all,1,80,survey,,3
+perfume-cosmetics.refill-perfume-50ml,perfume-cosmetics,"Refill (copy) perfume, 50 ml",تعباية عطر 50 مل,item,all,1,80,survey,yes,1
+perfume-cosmetics.lipstick,perfume-cosmetics,"Lipstick, mid-range",,item,all,1,80,survey,,2
+perfume-cosmetics.sunscreen-50ml,perfume-cosmetics,"Sunscreen SPF 50, 50 ml",,item,all,2,80,survey,,3
+hardware.cement-50kg,hardware,"Cement, 50 kg bag",كيس ترابة 50 كيلو,item,all,2,30,survey,yes,1
+hardware.silicone-tube,hardware,"Silicone sealant, one tube",,item,all,0.5,20,survey,,2
+hardware.padlock-50mm,hardware,"Padlock, 50 mm",,item,all,1,60,survey,,3
+furniture.sofa-3-seat,furniture,"3-seat sofa, mid-range",كنباية 3 مقاعد، نوع وسط,item,all,100,5000,survey,yes,1
+furniture.double-bed,furniture,"Double bed frame, mid-range",,item,all,80,4000,survey,,2
+furniture.dining-table-6,furniture,Dining table for 6,,item,all,80,5000,survey,,3
+appliance-store.washer-7kg,appliance-store,"Front-load washing machine, 7 kg",غسالة 7 كيلو,item,all,150,2000,survey,yes,1
+appliance-store.fridge-400l,appliance-store,"Fridge, about 400 L",,item,all,200,3000,survey,,2
+appliance-store.split-ac-12000,appliance-store,"Split AC 12,000 BTU inverter, unit only",,item,all,150,2000,survey,,3
+appliance-store.water-heater-80l,appliance-store,"Electric water heater, 80 L",,item,all,50,800,survey,,4
+electrical-supplies.led-bulb-12w,electrical-supplies,"LED bulb, 12 W",لمبة LED 12 واط,item,all,0.3,15,survey,yes,1
+electrical-supplies.socket,electrical-supplies,"Wall socket, single",,item,all,0.3,20,survey,,2
+electrical-supplies.breaker-16a,electrical-supplies,"Circuit breaker, 16 A",,item,all,1,40,survey,,3
+paint-shop.interior-gallon,paint-shop,"Interior emulsion, one gallon (~3.6–4 L), mid-range local brand",غالون دهان داخلي، نوع وسط,item,all,3,100,survey,yes,1
+paint-shop.waterproofing-20kg,paint-shop,"Roof waterproofing coating, 20 kg",,item,all,10,300,survey,,2
+paint-shop.roller-set,paint-shop,Roller and tray set,,item,all,1,40,survey,,3
+lighting.rechargeable-lamp,lighting,Rechargeable LED lamp,لمبة شحن LED,item,all,2,80,survey,yes,1
+lighting.led-panel-60,lighting,LED ceiling panel 60×60,,item,all,3,100,survey,,2
+lighting.led-strip-5m,lighting,"LED strip, 5 m",,item,all,2,80,survey,,3
+curtains.per-metre,curtains,"Curtain, fabric and sewing, per metre of width",برداية، قماش وخياطة، للمتر,metre,all,3,200,survey,yes,1
+curtains.roller-blind-m2,curtains,"Roller blind, per m²",,m2,all,5,200,survey,,2
+curtains.install-window,curtains,"Fit rail and curtains, one window",,job,all,2,80,survey,,3
+pet-shop.cat-litter-10l,pet-shop,"Cat litter, 10 L",رمل قطط 10 ليتر,item,all,2,60,survey,yes,1
+pet-shop.dry-dog-food-3kg,pet-shop,"Dry dog food, 3 kg, mid-range",,item,all,3,100,survey,,2
+pet-shop.dry-cat-food-2kg,pet-shop,"Dry cat food, 2 kg, mid-range",,item,all,3,80,survey,,3
+phone-shop.screen-protector,phone-shop,"Glass screen protector, fitted",لزقة شاشة قزاز مع التركيب,item,all,0.5,40,survey,yes,1
+phone-shop.usb-c-cable,phone-shop,"USB-C charging cable, 1 m",,item,all,0.5,40,survey,,2
+phone-shop.earbuds,phone-shop,Basic wireless earbuds,,item,all,3,300,survey,,3
+computer-shop.wireless-mouse,computer-shop,Basic wireless mouse,ماوس لاسلكي عادي,item,all,2,100,survey,yes,1
+computer-shop.ssd-500gb,computer-shop,SSD 500 GB,,item,all,15,300,survey,,2
+computer-shop.entry-laptop,computer-shop,"Entry-level laptop (Core i3/Ryzen 3 class, 8 GB)",,item,all,150,2000,survey,,3
+electronics-shop.hdmi-2m,electronics-shop,"HDMI cable, 2 m",شريط HDMI، 2 متر,item,all,1,40,survey,yes,1
+electronics-shop.power-bank-20000,electronics-shop,"Power bank, 20,000 mAh",,item,all,5,150,survey,,2
+electronics-shop.extension-4,electronics-shop,"Extension lead, 4 sockets",,item,all,1,50,survey,,3
+car-parts.oil-filter,car-parts,"Oil filter, common sedan",فلتر زيت لسيارة عادية,item,all,1,60,survey,yes,1
+car-parts.front-pads-part,car-parts,"Front brake pads, part only, common sedan",,item,all,5,200,survey,,2
+car-parts.engine-oil-4l,car-parts,"Engine oil 5W-30, 4 L",,item,all,5,150,survey,,3
+sports-shop.football,sports-shop,"Football, size 5",طابة فوتبول قياس 5,item,all,3,150,survey,yes,1
+sports-shop.yoga-mat,sports-shop,Yoga mat,,item,all,3,100,survey,,2
+sports-shop.dumbbell-kg,sports-shop,"Dumbbells, per kg",,kg,all,0.5,20,survey,,3
+florist.single-rose,florist,One red rose,وردة حمرا وحدة,item,all,0.2,20,survey,yes,1
+florist.bouquet-12-roses,florist,Bouquet of 12 red roses,,item,all,5,300,survey,,2
+florist.table-arrangement,florist,Table flower arrangement,,item,all,5,500,survey,,3
+party-supplies.helium-balloon,party-supplies,One helium balloon,بالون هيليوم,item,all,0.2,30,survey,yes,1
+party-supplies.birthday-decor-set,party-supplies,Birthday decoration set,,item,all,2,200,survey,,2
+party-supplies.candles-number,party-supplies,Number candle,,item,all,0.2,15,survey,,3
+bookshop.paperback-novel,bookshop,New paperback novel,رواية جديدة,item,all,2,80,survey,yes,1
+bookshop.kids-picture-book,bookshop,Children's picture book,,item,all,1,60,survey,,2
+stationery.notebook-100,stationery,"Notebook, 100 pages",دفتر 100 صفحة,item,all,0.3,20,survey,yes,1
+stationery.ballpoint-pen,stationery,Blue ballpoint pen,,item,all,0.05,10,survey,,2
+stationery.a4-paper-ream,stationery,"A4 paper, 500 sheets",,item,all,2,40,survey,,3
+gift-shop.printed-mug,gift-shop,Printed mug,كوب مطبوع,item,all,1,50,survey,yes,1
+gift-shop.gift-wrap,gift-shop,"Gift wrapping, one gift",,job,all,0,20,survey,,2
+gift-shop.photo-frame,gift-shop,"Photo frame, 13×18",,item,all,1,60,survey,,3
+toy-shop.rc-car,toy-shop,Basic remote-control car,سيارة ريموت عادية,item,all,3,200,survey,yes,1
+toy-shop.doll,toy-shop,Basic doll,,item,all,1,100,survey,,2
+toy-shop.puzzle-500,toy-shop,"Jigsaw puzzle, 500 pieces",,item,all,2,80,survey,,3
+generator.kwh-tariff,generator,Price per kWh for metered generator subscriptions,,kwh,all,,,official,,1
+generator.fixed-fee-5a,generator,Monthly fixed fee for a 5 A metered subscription,,month,all,,,official,,2
+fuel-station.gasoline-95-20l,fuel-station,20 L of 95-octane gasoline,,item,all,,,official,,1
+fuel-station.gasoline-98-20l,fuel-station,20 L of 98-octane gasoline,,item,all,,,official,,2
+fuel-station.diesel-20l,fuel-station,20 L of diesel,,item,all,,,official,,3
+gas-cylinders.cylinder-10kg,gas-cylinders,10 kg cooking gas cylinder refill,,item,all,,,official,,1
+bakery.arabic-bread-bundle,bakery,Arabic bread bundle (the official size),,item,all,,,official,,3
+generator.flat-5a-month,generator,"Unmetered flat subscription, 5 A, per month",اشتراك موتير مقطوع 5 أمبير، بالشهر,month,all,10,500,survey,yes,3
+generator.service,generator,"Service a home or building generator (oil, filters)",,job,all,10,500,survey,,4
+generator.repair-visit,generator,Repair visit,,visit,all,0,150,survey,,5
+gas-cylinders.delivery-fee,gas-cylinders,Delivery fee for one cylinder,توصيل جرّة غاز,item,all,0,10,survey,yes,2
+movers.apartment-in-city,movers,Move a 2-bedroom apartment within the same city,نقل شقة غرفتين ضمن نفس المدينة,job,all,50,2000,quote,yes,1
+movers.between-regions,movers,Move a 2-bedroom apartment to another region,,job,all,80,3000,quote,,2
+movers.truck-trip,movers,"One truck with 2 workers, one trip",,job,all,20,500,quote,,3
+wedding-planner.planning-fee,wedding-planner,Full wedding planning fee (flat),تنظيم عرس كامل,job,all,200,20000,quote,yes,1
+wedding-planner.percent,wedding-planner,Planning fee as a percent of the wedding budget,,percent,all,1,30,quote,,2
+event-venue.wedding-per-person,event-venue,"Wedding dinner, per guest",عشا عرس، للشخص,person,all,10,300,quote,yes,1
+event-venue.hall-evening,event-venue,"Hall rental, one evening, no food",,job,all,50,10000,quote,,2
+real-estate.sale-commission,real-estate,"Commission on a sale, per side",,percent,all,0.5,10,quote,,1
+real-estate.rent-commission,real-estate,"Commission on a yearly rental, in months of rent (record as a number of months in notes and the amount for one month)",,job,all,20,5000,quote,,2
+travel-agency.ticket-fee,travel-agency,Service fee per ticket on top of the fare,رسم خدمة على تذكرة السفر,item,all,0,100,quote,yes,1
+travel-agency.visa-service,travel-agency,Visa application service fee (not the embassy fee),,job,all,5,500,quote,,2
+money-transfer.send-100-local,money-transfer,Fee to send $100 inside Lebanon,رسم تحويل 100$ داخل لبنان,item,all,0,20,quote,yes,1
+money-transfer.receive-100-abroad,money-transfer,"Fee to receive $100 from abroad (paid by the receiver, if any)",,item,all,0,20,quote,,2
+insurance.car-compulsory,insurance,"Compulsory car insurance, one year, sedan (verify whether a set tariff applies)",تأمين إلزامي للسيارة، سنة,item,all,10,300,quote,yes,1
+insurance.car-all-risk-percent,insurance,"All-risk car insurance, percent of car value per year",,percent,all,0.5,15,quote,,2
+hospital.er-visit,hospital,"Emergency visit fee, before tests",,visit,all,0,500,sensitive,,1
+hospital.clinic-consultation,hospital,Outpatient specialist consultation,,visit,all,3,500,sensitive,,2

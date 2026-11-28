@@ -140,6 +140,11 @@ export interface ProviderDetail extends ProviderSummary {
   is_following: boolean;
   /** "Yes, I hired them" answers in the last 90 days. */
   confirmed_hires: number;
+  /**
+   * The owner's own price description (up to 140 characters), shown under their prices.
+   * Optional: older backends do not send it.
+   */
+  price_note?: string | null;
 }
 
 /** `unverified`: no proof sent yet; `pending`: proof waiting for the founder. */
@@ -185,6 +190,48 @@ export interface HireCheck {
 export interface Page<T> {
   items: T[];
   total: number;
+}
+
+// ---------------------------------------------------------------------------
+// Fair price, phase 1 (GET /prices/usual, docs/API.md)
+// ---------------------------------------------------------------------------
+
+export type PriceRegion = 'beirut' | 'mount-lebanon' | 'north' | 'south' | 'bekaa';
+
+/** What people usually pay for one job in one region. About the area, never one business. */
+export interface UsualPrice {
+  job: {
+    slug: string;
+    category_id: number;
+    name_en: string;
+    /** Null until written; the app then uses the category's Arabic name. */
+    name_ar: string | null;
+    /** `percent` amounts are percentages, everything else US dollars. */
+    unit: string;
+    /** `labour`: the work only, parts paid separately. */
+    includes: 'all' | 'labour';
+  };
+  region: PriceRegion;
+  /** `estimate`: Haddak's desk estimate. `survey`: Haddak asked 5+ businesses. */
+  source: 'estimate' | 'survey';
+  typical: number;
+  low: number;
+  high: number;
+  /** Survey: how many businesses. Null for an estimate. */
+  count: number | null;
+  /** Estimate: its date (YYYY-MM-DD). Null for a survey. */
+  as_of: string | null;
+  first_date: string | null;
+  last_date: string | null;
+}
+
+/** Which job (a category or search text, as on the results screen) and where. */
+export interface UsualPriceParams {
+  lat: number;
+  lng: number;
+  category_id?: number;
+  /** 2 to 60 characters. */
+  q?: string;
 }
 
 export type ContactEventType = 'view' | 'whatsapp' | 'call';
@@ -342,6 +389,8 @@ export interface ProviderCreateInput {
   show_contact_count?: boolean;
   /** Null (the default) means "hours not given". */
   opening_hours?: OpeningHours | null;
+  /** The owner's price description, 1 to 140 characters. Null or "" clears it. */
+  price_note?: string | null;
 }
 
 export type ProviderUpdateInput = Partial<ProviderCreateInput> & {
@@ -450,6 +499,8 @@ export interface HaddakApi {
   health(): Promise<HealthResponse>;
   getCategories(): Promise<Category[]>;
   searchProviders(params: SearchParams): Promise<Page<ProviderSummary>>;
+  /** What people usually pay for the searched job here, or null when there is no number yet. */
+  getUsualPrice(params: UsualPriceParams): Promise<UsualPrice | null>;
   getProvider(id: string, from?: Coordinates): Promise<ProviderDetail>;
   getProviderBySlug(slug: string, from?: Coordinates): Promise<ProviderDetail>;
   getReviews(providerId: string, params?: ReviewListParams): Promise<Page<Review>>;

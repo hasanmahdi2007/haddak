@@ -63,6 +63,8 @@ CREATE TABLE providers (
     price_unit            TEXT CHECK (price_unit IN ('hour', 'visit', 'job', 'item', 'month')),
     price_currency        TEXT NOT NULL DEFAULT 'USD' CHECK (price_currency IN ('USD', 'LBP')),
     available_until       TIMESTAMPTZ,                                   -- "Available now" until this moment; NULL = off
+    price_note            TEXT CHECK (char_length(price_note) <= 140),   -- 0020: owner's own words under their prices
+                                                                         -- ("Includes original parts and a 6-month warranty")
     CONSTRAINT providers_price_amount_unit_together
         CHECK ((price_amount IS NULL) = (price_unit IS NULL)),
     CONSTRAINT providers_phone_required
@@ -227,7 +229,9 @@ CREATE TABLE places (
     kind        TEXT NOT NULL CHECK (kind IN ('city', 'town', 'neighbourhood')),
     district    TEXT NOT NULL,                      -- tells same-named places apart
     location    GEOGRAPHY(Point, 4326) NOT NULL,    -- centre
-    radius_m    INTEGER NOT NULL CHECK (radius_m BETWEEN 100 AND 50000)   -- rough size
+    radius_m    INTEGER NOT NULL CHECK (radius_m BETWEEN 100 AND 50000),  -- rough size
+    region      TEXT NOT NULL                       -- 0020: fair-price region, from `district` (see "Fair price")
+                CHECK (region IN ('beirut', 'mount-lebanon', 'north', 'south', 'bekaa'))
 );
 CREATE INDEX places_name_en_trgm_idx ON places USING GIN (normalize_name(name_en) gin_trgm_ops);
 
@@ -257,9 +261,72 @@ CREATE TABLE assist_log (
     place_unknown       TEXT                        -- a place name the lookup could not find
 );
 CREATE INDEX assist_log_created_idx ON assist_log (created_at);
+
+-- Fair price (migration 0020, FAIR_PRICE.md). The jobs people pay for, one row
+-- per job of FAIR_PRICE.md section 5. Loaded (insert or update by slug) by
+-- scripts/import_price_estimates.py from backend/data/price_jobs.csv; a job
+-- missing from the file is set active = false, never deleted.
+CREATE TABLE price_jobs (
+    id           SERIAL PRIMARY KEY,
+    slug         TEXT NOT NULL UNIQUE,              -- 'plumber.unblock-sink'; never renamed
+    category_id  INTEGER NOT NULL REFERENCES categories(id),   -- the slug's prefix ('plumber')
+    name_en      TEXT NOT NULL,
+    name_ar      TEXT,                              -- NULL until written (every main job has one)
+    unit         TEXT NOT NULL CHECK (unit IN ('visit', 'job', 'hour', 'item', 'month', 'day', 'kg',
+                                               'litre', 'm2', 'metre', 'km', 'kwh', 'person', 'percent')),
+    includes     TEXT NOT NULL DEFAULT 'all' CHECK (includes IN ('all', 'labour')),  -- labour = parts extra
+    min_amount   NUMERIC(12,2) CHECK (min_amount >= 0),   -- sanity range (USD, or percent);
+    max_amount   NUMERIC(12,2),                           -- both NULL for official prices (5.G)
+    kind         TEXT NOT NULL DEFAULT 'survey'
+                 CHECK (kind IN ('survey', 'official', 'quote', 'sensitive')),
+    is_main      BOOLEAN NOT NULL DEFAULT FALSE,    -- the category's main job (search line)
+    window_days  INTEGER NOT NULL DEFAULT 182,      -- survey/customer answers older than this are not used
+    active       BOOLEAN NOT NULL DEFAULT TRUE,     -- retired jobs keep their data
+    sort_order   INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT price_jobs_range CHECK ((min_amount IS NULL) = (max_amount IS NULL)
+                                       AND (max_amount IS NULL OR max_amount > min_amount))
+);
+CREATE INDEX price_jobs_category_idx ON price_jobs (category_id);
+CREATE UNIQUE INDEX price_jobs_one_main_idx ON price_jobs (category_id) WHERE is_main;  -- at most one per category
+
+-- Approved Haddak desk estimates (FAIR_PRICE.md 3.0, 6.5), one row per job and
+-- region, from docs/price-survey/price_estimates_*.csv. The import loads only jobs
+-- whose Beirut row has approved = yes (regional rows follow it), so every row here
+-- is public. Amounts are USD (percent for unit 'percent').
+CREATE TABLE price_estimates (
+    price_job_id  INTEGER NOT NULL REFERENCES price_jobs(id) ON DELETE CASCADE,
+    region        TEXT NOT NULL CHECK (region IN ('beirut', 'mount-lebanon', 'north', 'south', 'bekaa')),
+    low           NUMERIC(12,2) NOT NULL CHECK (low >= 0),
+    typical       NUMERIC(12,2) NOT NULL,
+    high          NUMERIC(12,2) NOT NULL,
+    as_of         DATE NOT NULL,                    -- shown as "Haddak estimate, Nov 2026"
+    PRIMARY KEY (price_job_id, region),
+    CONSTRAINT price_estimates_order CHECK (low <= typical AND typical <= high)
+);
+
+-- The founder's survey (FAIR_PRICE.md section 6), one row per business per job.
+-- Private: business_name and source_link are never returned; only aggregates are.
+-- Its import script comes with the first real survey sheet.
+CREATE TABLE price_survey (
+    id             BIGSERIAL PRIMARY KEY,
+    price_job_id   INTEGER NOT NULL REFERENCES price_jobs(id) ON DELETE CASCADE,
+    region         TEXT NOT NULL CHECK (region IN ('beirut', 'mount-lebanon', 'north', 'south', 'bekaa')),
+    area           TEXT NOT NULL,
+    business_name  TEXT NOT NULL,
+    provider_id    UUID REFERENCES providers(id) ON DELETE SET NULL,   -- if listed on Haddak
+    source         TEXT NOT NULL CHECK (source IN ('instagram', 'whatsapp', 'phone', 'visit', 'website')),
+    source_link    TEXT,
+    amount         NUMERIC(14,2) NOT NULL CHECK (amount >= 0),          -- as quoted
+    currency       TEXT NOT NULL CHECK (currency IN ('USD', 'LBP')),
+    amount_usd     NUMERIC(12,2) NOT NULL CHECK (amount_usd >= 0),      -- converted when imported
+    surveyed_on    DATE NOT NULL,
+    notes          TEXT,
+    imported_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX price_survey_job_region_date_idx ON price_survey (price_job_id, region, surveyed_on);
 ```
 
-Migrations: `0001` created the first four tables; `0002` added `providers.show_contact_count`, `providers.opening_hours` and the `provider_suggestions` table; `0003` added the `unverified` status, made `providers.owner_user_id` nullable, and added `providers.source`, `provider_suggestions.lat` / `lng` and the `provider_reports` table; `0004` added `providers.sponsor_hook` and the `stories`, `banners` and `follows` tables; `0005` added `providers.price_amount`, `price_unit` and `price_currency`; `0006` added `pg_trgm`, `normalize_name()`, the `places` table with its first rows, and the `assist_cache` and `assist_log` tables; `0007` added the `hire_checks` table; `0008` added `providers.available_until`; `0009` added categories (power, appliance repair, pharmacy); `0010` added `source = 'osm'`, `providers.osm_ref`, made `providers.phone` nullable for `osm` rows only, added the `remove_my_business` report reason and the `claims` table; `0011` added the `assist_quota` table; `0012` turned on Row Level Security everywhere and took every privilege from Supabase's `anon` and `authenticated` roles; `0013` fixed the search path of `normalize_name()`; `0014` added the category tree (`categories.parent_id` groups); `0015` added indexes for `DELETE /me` and two foreign keys; `0016` added `categories.aliases` and trigram indexes on the category names; `0017` added 85 categories (tree v2, below) and aliases for all of them; `0018` added `contact_event_dedup` and `contact_events.counts_publicly`; `0019` added trigram indexes on `normalize_name(providers.name)` and `normalize_name(providers.area_name)`, an index on `stories (expires_at)` (all three built `CONCURRENTLY`) and the `contact_event_months` table.
+Migrations: `0001` created the first four tables; `0002` added `providers.show_contact_count`, `providers.opening_hours` and the `provider_suggestions` table; `0003` added the `unverified` status, made `providers.owner_user_id` nullable, and added `providers.source`, `provider_suggestions.lat` / `lng` and the `provider_reports` table; `0004` added `providers.sponsor_hook` and the `stories`, `banners` and `follows` tables; `0005` added `providers.price_amount`, `price_unit` and `price_currency`; `0006` added `pg_trgm`, `normalize_name()`, the `places` table with its first rows, and the `assist_cache` and `assist_log` tables; `0007` added the `hire_checks` table; `0008` added `providers.available_until`; `0009` added categories (power, appliance repair, pharmacy); `0010` added `source = 'osm'`, `providers.osm_ref`, made `providers.phone` nullable for `osm` rows only, added the `remove_my_business` report reason and the `claims` table; `0011` added the `assist_quota` table; `0012` turned on Row Level Security everywhere and took every privilege from Supabase's `anon` and `authenticated` roles; `0013` fixed the search path of `normalize_name()`; `0014` added the category tree (`categories.parent_id` groups); `0015` added indexes for `DELETE /me` and two foreign keys; `0016` added `categories.aliases` and trigram indexes on the category names; `0017` added 85 categories (tree v2, below) and aliases for all of them; `0018` added `contact_event_dedup` and `contact_events.counts_publicly`; `0019` added trigram indexes on `normalize_name(providers.name)` and `normalize_name(providers.area_name)`, an index on `stories (expires_at)` (all three built `CONCURRENTLY`) and the `contact_event_months` table; `0020` added fair price phase 1: the `price_jobs`, `price_estimates` and `price_survey` tables, `places.region` (filled from `district`) and `providers.price_note`.
 
 ### `providers.status`
 
@@ -463,6 +530,29 @@ Inputs: `lat`, `lng`, `radius_m`, optional `category_id` (matches the category o
    5. `id`, so paging is stable.
 
    `sort=distance`: with `q`, name matches first; then verified first; among non-verified, those with a phone or WhatsApp first; then `distance_m`, then `id`. `sort=price`: `price_amount` ascending (NULL last), then the order above.
+
+## Fair price (migration 0020, 2026-11-28)
+
+Phase 1 of `FAIR_PRICE.md` (founder decisions 3.0). Neutral numbers only: no "expensive", "unfair" or "above" anywhere, and never a judgement of one business.
+
+**Regions.** `places.region` comes from `places.district` with the table in `FAIR_PRICE.md` section 4 (26 districts; Nabatieh joins the South, Baalbek-Hermel the Bekaa). The migration fills it and makes it `NOT NULL`, so a new place must bring its region; `tests/test_fair_price.py` fails if a district in `places` has no region. The region of any point (a search position, a business) is the region of the **nearest `places` row** (`ORDER BY ST_Distance LIMIT 1`; about 100 rows, so no index is needed). Businesses get no stored region column: phase 1 only needs the search point's region; the region of a survey row is written in the sheet.
+
+**Jobs.** `backend/data/price_jobs.csv` is the machine copy of section 5 (342 jobs: the 340 in the tables plus the two hospital jobs of 5.I). The category is the slug's prefix; all 116 prefixes match a category of tree v2. `kind`: `official` for the state-set prices of 5.G, `quote` for 5.H, `sensitive` for the hospital, `survey` for the rest. Every category with jobs has one **main job** (`is_main`, used when a search names a category but no job), except `hospital` (sensitive), `fuel-station` (official only) and `real-estate` (quote jobs that are commissions); the choice: the first job of that category in the survey waves (6.3), else the first job in section 5 that is not a visit fee, a percent or an official price (overrides: `solar.system-5kw`, `laptop-repair.windows-reinstall`). Group rows have no jobs and no main job. Arabic names exist for the 113 main jobs; the others are NULL until written.
+
+**Usual price for a job in a region** (`app/services/prices.py`), sources in this order, never mixed:
+
+1. Customers (5+): phase 2 (`price_reports`, not built yet).
+2. Survey: `price_survey` rows of that job and region with `surveyed_on` in the last `window_days` days, from **5 or more different businesses** (`count(DISTINCT normalize_name(business_name))`). Typical = median, range = 25th to 75th percentile (`percentile_cont`), plus the count and the first and last date.
+3. Haddak estimate: the `price_estimates` row (typical, low-high, `as_of`).
+4. Nothing: `null`. (The business's own price is already on its card and profile.)
+
+Jobs of kind `official` and `sensitive` get no usual price in phase 1 (official prices get their own card later; the hospital needs its own wording). Amounts are rounded when sent: whole dollars from $10 up, to $0.50 from $1 to $10, to $0.05 under $1 (half up).
+
+**What the search line uses.** With `category_id` and/or `q`: first an active job of a matching category (or of any category when there is only `q`) whose `normalize_name(name_en)` or `name_ar` contains `q` as whole words (`q` of 3+ characters), the main job first; otherwise the main job of `category_id`; otherwise, with `q` only, the main job of the one leaf category `q` matches (two or more matching categories: none). No `category_id` and no `q`: none.
+
+**Import.** `scripts/import_price_estimates.py` (logic in `app/services/price_import.py`): upserts every job by slug (missing ones become `active = false`), then makes `price_estimates` match the approved jobs of the sheet (upsert their 5 rows, delete every other row). `--include-unapproved` loads every row and is refused unless `DATABASE_URL` points at `localhost`, `127.0.0.1`, `::1` or `db`. Running it twice changes nothing.
+
+**`providers.price_note`**: optional, 1 to 140 characters, the owner's own words; set and cleared through `POST`/`PATCH /me/provider`; shown on the public profile (`ProviderDetail`) under the business's prices. Haddak adds no label to it.
 
 ## Seed data (development only)
 

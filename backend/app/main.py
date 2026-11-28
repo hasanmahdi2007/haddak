@@ -33,6 +33,7 @@ from app.routers import (
     hire_checks,
     me,
     posts,
+    prices,
     providers,
     reviews,
     suggestions,
@@ -228,6 +229,7 @@ def health(db: Session = Depends(get_db)) -> dict[str, str]:
 
 api.include_router(categories.router)
 api.include_router(providers.router)
+api.include_router(prices.router)
 api.include_router(reviews.router)
 api.include_router(me.router)
 api.include_router(suggestions.router)

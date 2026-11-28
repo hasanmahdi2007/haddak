@@ -152,6 +152,7 @@ def create_my_provider(
         price_amount=body.price_amount,
         price_unit=body.price_unit,
         price_currency=body.price_currency,
+        price_note=body.price_note,
     )
     for attempt in range(1, SLUG_ATTEMPTS + 1):
         provider = Provider(slug=generate_slug(db), **fields)

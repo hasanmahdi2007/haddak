@@ -877,6 +877,8 @@ Four weekends is the honest estimate. The North and Bekaa will be the hardest to
 
 To be moved into `SCHEMA.md`, with migrations, when phase 1 starts. Names and details may change then.
 
+**Phase 1 built (migration 0020, 2026-11-28); `SCHEMA.md` "Fair price" is now the source of truth.** Differences from the sketch below: `price_jobs` is loaded by `scripts/import_price_estimates.py` from `backend/data/price_jobs.csv` (not by a migration), has `is_main` (the category's main job, at most one per category), a nullable `name_ar` (written for the 113 main jobs only) and nullable sanity amounts (official prices have none); `price_estimates` uses `price_job_id` and the columns `low`, `typical`, `high` (USD, or percent for percent jobs) and holds only approved rows; `places.region` is `NOT NULL`. Businesses have no stored region (the nearest place gives it when needed). `price_reports`, `official_prices` and `price_mismatch_reports` are phase 2 or later and not built.
+
 ```sql
 -- The list of jobs from section 5. Reference data, inserted by a migration
 -- (like categories), so the hosted database has it too.

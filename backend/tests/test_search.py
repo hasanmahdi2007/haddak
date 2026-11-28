@@ -123,7 +123,7 @@ def test_unknown_category_gives_empty_result(client, db):
 
     result = search(client, category_id=99999)
 
-    assert result == {"items": [], "total": 0}
+    assert result == {"items": [], "total": 0, "usual_price": None}
 
 
 # ---------- ranking ----------

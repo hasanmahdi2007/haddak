@@ -34,6 +34,8 @@ import {
   type StoryGroup,
   type StoryInput,
   type SuggestionInput,
+  type UsualPrice,
+  type UsualPriceParams,
 } from './types';
 import { trackRequest } from './serverStatus';
 
@@ -217,6 +219,10 @@ export function createHttpApi(
           available_now: params.available_now ? true : undefined,
           sort: params.sort === 'best' ? undefined : params.sort,
         },
+      }),
+    getUsualPrice: (params: UsualPriceParams) =>
+      request<UsualPrice | null>('/prices/usual', {
+        query: { ...params, q: params.q?.trim() || undefined },
       }),
     getProvider: (providerId: string, from?: Coordinates) =>
       request<ProviderDetail>(`/providers/${id(providerId)}`, { query: { ...from } }),

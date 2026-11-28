@@ -916,6 +916,12 @@ const OSM_SEEDS: ProviderSeed[] = OSM_FILL.map(([name, categoryId, area], i) => 
   joined: '2026-11-20T09:00:00Z',
 }));
 
+/** Owners' own price descriptions (fair price, phase 1), in their own words. */
+const PRICE_NOTES: Record<string, string> = {
+  a9h5pl: 'Includes original parts and a 6-month warranty',
+  k7m2xq: 'Free check if you go ahead with the repair',
+};
+
 /** Most mock providers are verified; a few are not. distance_m is filled in per request. */
 export const MOCK_PROVIDERS: ProviderDetail[] = [...SEEDS, ...OSM_SEEDS].map((seed, index) => {
   const { lat, lng } = offset(seed.at[0], seed.at[1]);
@@ -960,6 +966,7 @@ export const MOCK_PROVIDERS: ProviderDetail[] = [...SEEDS, ...OSM_SEEDS].map((se
     follower_count: FOLLOWER_COUNTS[index] ?? (index * 7) % 23,
     is_following: false,
     confirmed_hires: CONFIRMED_HIRES[index] ?? 0,
+    price_note: PRICE_NOTES[seed.slug] ?? null,
   };
 });
 

@@ -116,6 +116,8 @@ PriceUnit = Literal["hour", "visit", "job", "item", "month"]
 PriceCurrency = Literal["USD", "LBP"]
 # Upper bound only to catch typos (an extra zero or two); LBP prices are big.
 MAX_PRICE_AMOUNT = 100_000_000
+# The owner's price description (providers.price_note), like the database rule.
+PRICE_NOTE_MAX = 140
 
 
 def check_price_pair(amount: float | None, unit: str | None) -> None:
@@ -256,6 +258,8 @@ class ProviderDetail(ProviderSummary):
     is_following: bool  # False for anonymous callers
     # "Yes, I hired them" answers in the last 90 days (see services/hire_checks.py).
     confirmed_hires: int
+    # The owner's own price description (up to 140 characters), or None.
+    price_note: str | None
 
 
 class OwnProvider(ProviderDetail):
@@ -273,9 +277,48 @@ class OwnProvider(ProviderDetail):
     available_until: datetime | None  # when "Available now" turns itself off
 
 
+# ---------- Fair price (docs/FAIR_PRICE.md, phase 1) ----------
+
+PriceRegion = Literal["beirut", "mount-lebanon", "north", "south", "bekaa"]
+
+
+class UsualPriceJob(BaseModel):
+    slug: str
+    category_id: int
+    name_en: str
+    name_ar: str | None
+    unit: str
+    includes: str  # 'all' or 'labour' (the work only, parts extra)
+
+
+class UsualPrice(BaseModel):
+    """What people usually pay for one job in one region. Always about the
+    area, never about one business."""
+
+    job: UsualPriceJob
+    region: PriceRegion
+    source: Literal["survey", "estimate"]  # "customers" comes in phase 2
+    typical: float
+    low: float
+    high: float
+    count: int | None  # survey: how many businesses; None for an estimate
+    as_of: date | None  # estimate: its date; None for a survey
+    first_date: date | None  # survey: oldest answer used
+    last_date: date | None  # survey: newest answer used
+
+
 class ProviderSearchResult(BaseModel):
+    """A page of providers (search, following, the assistant's results)."""
+
     items: list[ProviderSummary]
     total: int
+
+
+class ProviderSearchPage(ProviderSearchResult):
+    """GET /providers/search: the page plus the fair-price line."""
+
+    # The usual price for the searched job or category here, or None.
+    usual_price: UsualPrice | None
 
 
 class AdminProvider(OwnProvider):
@@ -340,8 +383,11 @@ class ProviderCreate(BaseModel):
     price_amount: float | None = Field(default=None, gt=0, le=MAX_PRICE_AMOUNT)
     price_unit: PriceUnit | None = None
     price_currency: PriceCurrency = "USD"
+    # Optional price description in the owner's own words (FAIR_PRICE.md 3.6).
+    price_note: str | None = Field(default=None, max_length=PRICE_NOTE_MAX)
 
     _blank_hook = field_validator("sponsor_hook", mode="before")(blank_to_none)
+    _blank_note = field_validator("price_note", mode="before")(blank_to_none)
     _phones = field_validator("phone", "whatsapp")(check_phone)
     _photos = field_validator("photos")(check_photo_urls)
     _blank_proof = field_validator("verification_doc_url", mode="before")(blank_to_none)
@@ -379,8 +425,11 @@ class ProviderUpdate(BaseModel):
     price_amount: float | None = Field(default=None, gt=0, le=MAX_PRICE_AMOUNT)
     price_unit: PriceUnit | None = None
     price_currency: PriceCurrency | None = None
+    # null (or "") clears it.
+    price_note: str | None = Field(default=None, max_length=PRICE_NOTE_MAX)
 
     _blank_hook = field_validator("sponsor_hook", mode="before")(blank_to_none)
+    _blank_note = field_validator("price_note", mode="before")(blank_to_none)
     _phones = field_validator("phone", "whatsapp")(check_phone)
     _photos = field_validator("photos")(check_photo_urls)
     _blank_proof = field_validator("verification_doc_url", mode="before")(blank_to_none)
@@ -390,7 +439,7 @@ class ProviderUpdate(BaseModel):
     @model_validator(mode="after")
     def required_fields_not_null(self) -> "ProviderUpdate":
         # price_text, whatsapp, verification_doc_url, opening_hours,
-        # sponsor_hook, price_amount and price_unit may be cleared with null.
+        # sponsor_hook, price_amount, price_unit and price_note may be cleared with null.
         reject_nulls(
             self,
             {

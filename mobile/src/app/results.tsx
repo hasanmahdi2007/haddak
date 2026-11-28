@@ -12,6 +12,7 @@ import { RadiusChips } from '@/components/RadiusChips';
 import { ResultsMap } from '@/components/ResultsMap';
 import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
+import { UsualPriceLine } from '@/components/UsualPriceLine';
 import { Txt } from '@/components/Txt';
 import { VerifiedFilter } from '@/components/VerifiedFilter';
 import { useI18n } from '@/i18n';
@@ -295,6 +296,8 @@ export default function ResultsScreen() {
               </Pressable>
             ))}
           </View>
+          {/* Fair price: what people usually pay for this job here (FAIR_PRICE.md 3.3). */}
+          <UsualPriceLine params={locating || (!categoryId && !q) ? null : { ...coords, category_id: categoryId, q }} />
         </View>
       </View>
 
