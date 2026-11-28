@@ -56,6 +56,7 @@ import { StoryRing } from '@/components/StoryRing';
 import { Txt } from '@/components/Txt';
 import { useI18n } from '@/i18n';
 import { directionsUrl, telUrl, whatsappUrl } from '@/lib/links';
+import { phoneInText } from '@/lib/phone';
 import { useFavourites } from '@/lib/favourites';
 import { DAY_KEYS, dayKeyOf, to12Hour } from '@/lib/hours';
 import { useLocation } from '@/lib/location';
@@ -285,7 +286,7 @@ export default function ProviderScreen() {
       setNotice(
         type === 'whatsapp'
           ? s.provider.whatsappFailed
-          : f(s.provider.callFailed, { phone }),
+          : f(s.provider.callFailed, { phone: phoneInText(phone) }),
       );
     }
   };

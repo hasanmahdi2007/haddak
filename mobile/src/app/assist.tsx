@@ -39,6 +39,7 @@ import { useI18n } from '@/i18n';
 import { useCategories } from '@/lib/categories';
 import { EMERGENCY_NUMBERS } from '@/lib/emergency';
 import { telUrl, whatsappUrl } from '@/lib/links';
+import { phoneInText } from '@/lib/phone';
 import { parseRadius, radiusPhrase, widerRadius } from '@/lib/radius';
 import {
   ASSIST_TEXT_MAX as TEXT_MAX,
@@ -177,7 +178,7 @@ export default function AssistScreen() {
     try {
       await Linking.openURL(url);
     } catch {
-      setNotice(type === 'whatsapp' ? s.provider.whatsappFailed : f(s.provider.callFailed, { phone }));
+      setNotice(type === 'whatsapp' ? s.provider.whatsappFailed : f(s.provider.callFailed, { phone: phoneInText(phone) }));
     }
   }
 
@@ -185,7 +186,7 @@ export default function AssistScreen() {
     try {
       await Linking.openURL(telUrl(number));
     } catch {
-      setNotice(f(s.provider.callFailed, { phone: number }));
+      setNotice(f(s.provider.callFailed, { phone: phoneInText(number) }));
     }
   }
 
