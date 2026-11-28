@@ -659,6 +659,18 @@ export default function ProviderScreen() {
               </View>
             </View>
 
+            {/* The owner's own words about their price (FAIR_PRICE.md 3.6), under their prices. */}
+            {provider.price_note ? (
+              <View style={styles.priceNote} accessible accessibilityLabel={`${s.fairPrice.noteOnProfile}: ${provider.price_note}`}>
+                <Txt role="caption" color="textMuted">
+                  {s.fairPrice.noteOnProfile}
+                </Txt>
+                <Txt role="label" content="block">
+                  {provider.price_note}
+                </Txt>
+              </View>
+            ) : null}
+
             {provider.opening_hours ? (
               <OpeningHoursSection hours={provider.opening_hours} open={provider.open_now} />
             ) : null}
@@ -1082,6 +1094,11 @@ const useStyles = makeStyles((c) => ({
   },
   factText: {
     flexShrink: 1,
+  },
+  // The owner's price description: plain words on the ground, under the facts card.
+  priceNote: {
+    paddingHorizontal: space.lg,
+    gap: space.xxs,
   },
   // Each section is a white card with the one soft shadow.
   section: {

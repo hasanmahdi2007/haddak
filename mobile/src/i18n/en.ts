@@ -936,6 +936,41 @@ export const en = {
     errorTitle: "Couldn't load this poster",
   },
 
+  // P1
+  /** Fair price, phase 1 (docs/FAIR_PRICE.md): the usual-price line and the owner's price description. */
+  fairPrice: {
+    /** The line at the top of results. Never a judgement of any business. */
+    line: '{job} in {region}: usually {typical} ({range})',
+    estimate: 'Haddak estimate',
+    survey: 'Haddak survey',
+    regionIn: {
+      beirut: 'Beirut',
+      'mount-lebanon': 'Mount Lebanon',
+      north: 'the North',
+      south: 'the South',
+      bekaa: 'the Bekaa',
+    },
+    percent: '{n}%',
+    openHint: 'Shows where this number comes from',
+    sheetTitle: 'Where this price comes from',
+    estimateLabel: 'Haddak estimate, {month}',
+    surveyLabel: 'Haddak survey, {month} · {n} businesses',
+    estimateBody:
+      'Haddak worked this out from prices published in Lebanon: shop websites, price lists, official tables and ads. It is what people usually pay in {region}, not a price anyone has to charge.',
+    surveyBody:
+      'Haddak asked {n} businesses in {region} and read their public price lists. Half of them charge between {range}; the middle one charges {typical}.',
+    laterBody:
+      'As Haddak collects its own survey and what customers say they paid, those prices replace this one.',
+    labourOnly: 'This is for the work only. Parts are paid separately.',
+    dependsBody: 'The real price can depend on the job, the brand and the parts. Ask before you agree.',
+    close: 'Close',
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    noteLabel: 'Price description',
+    noteHint: 'One line about your price, in your own words. Shown under your prices.',
+    notePlaceholder: 'Includes original parts and a 6-month warranty',
+    noteOnProfile: 'About the price',
+  },
+
   // B37: street capture, claim codes on posters, "Know their number?" (B38)
   capture: {
     title: 'Street capture',

@@ -111,7 +111,7 @@ def test_nothing_matches_an_unrelated_word(client, db):
     _, plumber, _, _ = home_repair_tree(db)
     make_provider(db, plumber, "Abu Hassan")
 
-    assert search(client, q="zzzz") == {"items": [], "total": 0}
+    assert search(client, q="zzzz") == {"items": [], "total": 0, "usual_price": None}
 
 
 def test_a_name_match_comes_before_a_better_category_match(client, db):

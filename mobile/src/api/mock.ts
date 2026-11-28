@@ -12,6 +12,7 @@ import {
 } from './mockData';
 import { baseUnderstood, buildDraft, buildSummary, understandText } from './mockAssist';
 import { applyOwnEdits, buildOwnProvider, mockStats } from './mockOwner';
+import { mockUsualPrice } from './mockPrices';
 import {
   ApiError,
   type AssistResponse,
@@ -534,6 +535,9 @@ export function createMockApi(
         }
         return search(params, category_id === undefined ? null : [category_id]);
       }),
+
+    // Fair price: each mock category's main job, Beirut figures (mockPrices.ts).
+    getUsualPrice: (params) => respond(() => mockUsualPrice(params)),
 
     // The fake assistant: keyword rules (mockAssist.ts) instead of an AI, then the same search.
     assist: (request) =>

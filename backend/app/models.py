@@ -115,6 +115,9 @@ class Provider(Base):
     # "Available now" runs until this moment; None = switched off. Nothing
     # clears it when the time passes: every read compares it with now.
     available_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The owner's optional price description, up to 140 characters (migration
+    # 0021, docs/FAIR_PRICE.md 3.6). Their own words; shown under their prices.
+    price_note: Mapped[str | None] = mapped_column(Text)
 
     # Not real columns: whenever a provider is loaded, the database also
     # computes latitude and longitude from `location`, so Python code can
@@ -295,6 +298,9 @@ class Place(Base):
         Geography(geometry_type="POINT", srid=4326, spatial_index=False), nullable=False
     )
     radius_m: Mapped[int] = mapped_column(Integer)  # roughly how wide the place is
+    # Fair-price region (migration 0021): 'beirut', 'mount-lebanon', 'north',
+    # 'south' or 'bekaa', from the district.
+    region: Mapped[str] = mapped_column(Text)
 
     lat: Mapped[float] = column_property(func.ST_Y(cast(location, Geometry)))
     lng: Mapped[float] = column_property(func.ST_X(cast(location, Geometry)))
@@ -466,3 +472,72 @@ class SearchLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"))
     place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))
+
+
+class PriceJob(Base):
+    """One job people pay for, e.g. 'plumber.unblock-sink' (docs/FAIR_PRICE.md
+    section 5). Loaded by scripts/import_price_estimates.py."""
+
+    __tablename__ = "price_jobs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    slug: Mapped[str] = mapped_column(Text, unique=True)
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+    name_en: Mapped[str] = mapped_column(Text)
+    name_ar: Mapped[str | None] = mapped_column(Text)  # None until written
+    unit: Mapped[str] = mapped_column(Text)  # visit, job, hour, ... percent
+    includes: Mapped[str] = mapped_column(Text, server_default=text("'all'"))  # 'all' or 'labour'
+    # Sanity range: anything outside is almost surely a typo. None for official prices.
+    min_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    max_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    kind: Mapped[str] = mapped_column(Text, server_default=text("'survey'"))
+    # The category's main job: used when a search names a category, not a job.
+    is_main: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    window_days: Mapped[int] = mapped_column(Integer, server_default=text("182"))
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    sort_order: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+
+
+class PriceEstimate(Base):
+    """An approved Haddak desk estimate for one job in one region ("Haddak
+    estimate, Nov 2026"). Only approved rows are imported, so all are public."""
+
+    __tablename__ = "price_estimates"
+
+    price_job_id: Mapped[int] = mapped_column(
+        ForeignKey("price_jobs.id", ondelete="CASCADE"), primary_key=True
+    )
+    region: Mapped[str] = mapped_column(Text, primary_key=True)
+    low: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    typical: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    high: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    as_of: Mapped[date] = mapped_column(Date)
+
+
+class PriceSurvey(Base):
+    """One price the founder collected from one business (FAIR_PRICE.md 6).
+
+    Private: business_name and source_link never leave the backend; only
+    medians and counts are shown.
+    """
+
+    __tablename__ = "price_survey"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    price_job_id: Mapped[int] = mapped_column(ForeignKey("price_jobs.id", ondelete="CASCADE"))
+    region: Mapped[str] = mapped_column(Text)
+    area: Mapped[str] = mapped_column(Text)
+    business_name: Mapped[str] = mapped_column(Text)
+    provider_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("providers.id", ondelete="SET NULL")
+    )
+    source: Mapped[str] = mapped_column(Text)
+    source_link: Mapped[str | None] = mapped_column(Text)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    currency: Mapped[str] = mapped_column(Text)
+    amount_usd: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    surveyed_on: Mapped[date] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(Text)
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

@@ -59,8 +59,21 @@ Street capture routes (`/capture...`, 2026-11-27) are used from the phone, so th
   "active_banner": null,                       // Banner (below) or null
   "follower_count": 14,
   "is_following": false,                       // true only when a valid token is sent and that user follows
-  "confirmed_hires": 3 }                       // "hired" answers to "Did you hire them?" in the last 90 days
+  "confirmed_hires": 3,                        // "hired" answers to "Did you hire them?" in the last 90 days
+  "price_note": "Includes original parts and a 6-month warranty" }   // owner's own words, up to 140 characters, or null
 // distance_m is null in ProviderDetail unless lat and lng are passed.
+
+// UsualPrice (fair price phase 1, FAIR_PRICE.md 3.1-3.2): what people usually pay for one job in one region.
+{ "job": { "slug": "plumber.unblock-sink", "category_id": 5,
+           "name_en": "Unblock a kitchen or bathroom sink", "name_ar": "تسليك مجلى أو مغسلة",  // name_ar may be null
+           "unit": "job",                      // visit, job, hour, item, month, day, kg, litre, m2, metre, km, kwh, person, percent
+           "includes": "all" },                // "labour": the work only, parts paid separately
+  "region": "beirut",                          // beirut | mount-lebanon | north | south | bekaa
+  "source": "estimate",                        // "estimate" (Haddak estimate) | "survey" (later also "customers")
+  "typical": 20, "low": 15, "high": 30,        // USD (percent when unit is "percent"), already rounded
+  "count": null,                               // survey: number of businesses; null for an estimate
+  "as_of": "2026-11-01",                       // estimate: its date ("Haddak estimate, Nov 2026"); null for a survey
+  "first_date": null, "last_date": null }      // survey: oldest and newest answer used; null for an estimate
 
 // OwnProvider (what the owner and the admin see) = ProviderDetail plus:
 { "status": "pending",                         // "unverified" | "pending" | "verified" | "rejected"
@@ -155,6 +168,7 @@ A provider can be listed without being verified.
 | `GET /health` | `{"status": "ok"}`. Also checks the database connection; 503 if it is down. For the uptime monitor and the app's warm-up ping. |
 | `GET /categories` | All categories, ordered by `sort_order`. Flat list; the app builds the tree from `parent_id`. Each item: `id`, `slug`, `name_en`, `name_ar`, `icon`, `parent_id`, `sort_order`, and `aliases` (list of extra search words, 2026-11-24) so the "All categories" screen can filter instantly on the phone. Sent with `Cache-Control: public, max-age=3600`: categories change only with a deploy, so the phone may keep the list for an hour. |
 | `GET /providers/search` | Radius search. See below. |
+| `GET /prices/usual` | What people usually pay for one job in one region (fair price). See below. |
 | `GET /providers/{id}` | `ProviderDetail`. Optional `lat`, `lng` to get `distance_m`. 404 if unknown or rejected. |
 | `GET /providers/by-slug/{slug}` | Same as above, by share code. |
 | `GET /providers/{id}/reviews` | `{"items": [Review], "total": n}`. Query: `limit` (default 20, max 50), `offset` (max 10000). Newest first. `is_mine` is set when a token is sent. |
@@ -186,6 +200,22 @@ A provider can be listed without being verified.
 | `offset` | int | default 0, max 10000 (422 above) |
 
 Response: `{"items": [ProviderSummary], "total": n}`. `total` counts every match, so the app can show "Showing 20 of 1,240" and knows when to stop loading. Order (`sort=best`): with `q`, providers whose **name** matches come first; then all verified providers before all non-verified ones; among non-verified ones, those with a phone or WhatsApp before those without; inside each group featured first, then weighted rating, then distance (see `SCHEMA.md`). Featured placement only counts for verified providers. `sort=price` compares the amount only (providers without a structured price last), so it is most useful together with `max_price`, which fixes the unit and currency.
+
+The response also has `"usual_price"`: a `UsualPrice` or `null` (fair price phase 1, 2026-11-28). It is for the job the search matched, or the main job of the searched category, in the region of the search point (`lat`, `lng`), chosen as in `SCHEMA.md` "Fair price"; it is `null` without `category_id` and `q`, when no job matches, and when there is no number for that job and region. It describes the area, never any provider in `items`.
+
+### `GET /prices/usual` (fair price phase 1)
+
+What people usually pay for one job in one region (`UsualPrice`, above), so the app can show "Unblocking a sink in Beirut: usually $20 ($15–30) · Haddak estimate".
+
+| Query | Type | Rules |
+|---|---|---|
+| `job` | string | a job slug (`plumber.unblock-sink`). 404 if no active job has it |
+| `category_id` | int | instead of `job`: the job is picked as for the search line (`q` may be sent too) |
+| `q` | string | instead of `job`: 2 to 60 characters, as in search |
+| `region` | string | `beirut`, `mount-lebanon`, `north`, `south` or `bekaa` |
+| `lat`, `lng` | float | instead of `region`: the region of the nearest place |
+
+One of `job`, `category_id`, `q` and one of `region`, `lat`+`lng` are required (422 otherwise). Answers `200` with a `UsualPrice`, or `200` with `null` when there is no number yet (the app then shows nothing). Order of sources: customers (5+, phase 2) → Haddak survey (5+ businesses in the last 6 months) → approved Haddak estimate → nothing; never mixed. Official and hospital jobs answer `null` in phase 1. Rate limited like other reads. No login.
 
 ### `POST /assist` (assistant, see `AI_ASSISTANT.md`)
 
@@ -367,6 +397,8 @@ Two optional fields can also be sent on create and on update:
 - `opening_hours` (object or `null`, default `null`): see below. `PATCH` with `null` clears the hours.
 
 - `price_amount` (number > 0, up to 100,000,000, or `null`), `price_unit` (`hour`, `visit`, `job`, `item`, `month`, or `null`) and `price_currency` (`USD` or `LBP`, default `USD`): the structured price that search filters and sorts on. `price_text` stays the free-text description. Amount and unit are set together or both `null`; one without the other is 422, also on `PATCH`, where the check is made against the stored values (sending only a new `price_amount` keeps the stored unit; clearing needs both set to `null`). `price_currency` cannot be `null`.
+
+- `price_note` (string or `null`, default `null`, 2026-11-28): the owner's optional price description, 1 to 140 characters ("Includes original parts and a 6-month warranty"). `null` (or an empty string) clears it. Shown on the public profile under the business's prices, in the owner's own words; Haddak adds no label. Changing it keeps the badge.
 
 - `sponsor_hook` (string or `null`, default `null`): a one-sentence pitch, 1 to 80 characters. `null` (or an empty string) clears it. The owner may set it at any time, but the public only receives it while the profile is sponsored (see "Sponsored" below).
 

@@ -115,6 +115,8 @@ def detail_fields(
         follower_count=follower_count(db, provider.id),
         is_following=is_following(db, viewer_id, provider.id),
         confirmed_hires=confirmed_hires(db, provider.id),
+        # The owner's own words about their price (shown under their prices).
+        price_note=provider.price_note,
     )
     return fields
 
@@ -205,6 +207,7 @@ def to_own_list(db: Session, providers: list[Provider]) -> list[OwnProvider]:
             follower_count=followers.get(provider.id, 0),
             is_following=False,  # the admin is not a user
             confirmed_hires=hires.get(provider.id, 0),
+            price_note=provider.price_note,
         )
         result.append(own_from_fields(provider, fields))
     return result

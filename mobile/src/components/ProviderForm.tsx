@@ -44,6 +44,8 @@ const NAME_MAX = 100;
 const AREA_MAX = 100;
 const DESCRIPTION_MAX = 2000;
 const PRICE_MAX = 100;
+/** The owner's price description (docs/API.md, price_note). */
+const PRICE_NOTE_MAX = 140;
 /** The structured price (docs/API.md): more than 0, up to 100,000,000. */
 const AMOUNT_MAX = 100_000_000;
 const PRICE_UNITS: PriceUnit[] = ['hour', 'visit', 'job', 'item', 'month'];
@@ -76,6 +78,8 @@ interface Values {
   priceAmount: string;
   priceUnit: PriceUnit | null;
   priceCurrency: PriceCurrency;
+  /** Optional price description in the owner's words; empty when not given. */
+  priceNote: string;
   phone: string;
   whatsapp: string;
   area: string;
@@ -107,6 +111,7 @@ function toBody(v: Values): ProviderCreateInput {
     price_amount: priced ? amount : null,
     price_unit: priced ? v.priceUnit : null,
     price_currency: v.priceCurrency,
+    price_note: v.priceNote.trim() || null,
     phone: cleanPhone(v.phone),
     // Empty means "same as my phone"; the backend then answers with the phone.
     whatsapp: v.whatsapp.trim() ? cleanPhone(v.whatsapp) : null,
@@ -131,6 +136,7 @@ function startValues(initial: OwnProvider | undefined): Omit<Values, 'pin'> & { 
       priceAmount: '',
       priceUnit: null,
       priceCurrency: 'USD',
+      priceNote: '',
       phone: '',
       whatsapp: '',
       area: '',
@@ -155,6 +161,7 @@ function startValues(initial: OwnProvider | undefined): Omit<Values, 'pin'> & { 
     priceAmount: initial.price_amount != null ? String(initial.price_amount) : '',
     priceUnit: initial.price_unit ?? null,
     priceCurrency: initial.price_currency ?? 'USD',
+    priceNote: initial.price_note ?? '',
     phone: showPhone(initial.phone),
     whatsapp: sameWhatsapp ? '' : showPhone(initial.whatsapp),
     area: initial.area_name,
@@ -244,6 +251,7 @@ export function ProviderForm({ mode, initial, header, onSaved }: Props) {
   const [priceAmount, setPriceAmount] = useState(start.priceAmount);
   const [priceUnit, setPriceUnit] = useState<PriceUnit | null>(start.priceUnit);
   const [priceCurrency, setPriceCurrency] = useState<PriceCurrency>(start.priceCurrency);
+  const [priceNote, setPriceNote] = useState(start.priceNote);
   const [phone, setPhone] = useState(start.phone);
   const [whatsapp, setWhatsapp] = useState(start.whatsapp);
   const [area, setArea] = useState(start.area);
@@ -282,6 +290,7 @@ export function ProviderForm({ mode, initial, header, onSaved }: Props) {
     priceAmount,
     priceUnit,
     priceCurrency,
+    priceNote,
     phone,
     whatsapp,
     area,
@@ -531,6 +540,23 @@ export function ProviderForm({ mode, initial, header, onSaved }: Props) {
                 onChange={setPriceUnit}
                 clearable
                 text={(unit) => s.join.priceUnits[unit]}
+              />
+            </Field>
+            {/* Fair price (FAIR_PRICE.md 3.6): one line about the price, in the owner's own words. */}
+            <Field
+              label={s.fairPrice.noteLabel}
+              optional
+              hint={s.fairPrice.noteHint}
+              aside={`${priceNote.length} / ${PRICE_NOTE_MAX}`}
+            >
+              <FormInput
+                onReveal={reveal}
+                value={priceNote}
+                onChangeText={setPriceNote}
+                placeholder={s.fairPrice.notePlaceholder}
+                accessibilityLabel={s.fairPrice.noteLabel}
+                accessibilityHint={s.fairPrice.noteHint}
+                maxLength={PRICE_NOTE_MAX}
               />
             </Field>
           </Section>

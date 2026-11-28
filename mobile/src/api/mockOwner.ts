@@ -62,6 +62,9 @@ function check(input: ProviderUpdateInput) {
     throw new ApiError(422, 'price_amount must be more than 0 and at most 100000000');
   }
   if (input.price_currency === null) throw new ApiError(422, 'price_currency cannot be null');
+  if (input.price_note != null && input.price_note.trim().length > 140) {
+    throw new ApiError(422, 'price_note must be at most 140 characters');
+  }
 }
 
 /** Amount and unit are set together or both null, checked against what is stored (docs/API.md). */
@@ -118,6 +121,7 @@ export function buildOwnProvider(input: ProviderCreateInput): OwnProvider {
     follower_count: 0,
     is_following: false,
     confirmed_hires: 0,
+    price_note: input.price_note?.trim() || null,
     status: proof ? 'pending' : 'unverified',
     source: 'owner',
     featured_until: null,
@@ -159,6 +163,7 @@ export function applyOwnEdits(own: OwnProvider, input: ProviderUpdateInput): Own
     next.contacts_this_month = input.show_contact_count ? (own.contacts_this_month ?? 0) : null;
   }
   if (input.sponsor_hook !== undefined) next.sponsor_hook = input.sponsor_hook?.trim() || null;
+  if (input.price_note !== undefined) next.price_note = input.price_note?.trim() || null;
   if (input.verification_doc_url !== undefined) {
     const proof = input.verification_doc_url || null;
     if (own.status === 'unverified' && proof && proof !== own.verification_doc_url) next.status = 'pending';

@@ -23,7 +23,7 @@ from app.schemas import (
     PriceCurrency,
     PriceUnit,
     ProviderDetail,
-    ProviderSearchResult,
+    ProviderSearchPage,
     ReportCreated,
     ReportIn,
 )
@@ -31,6 +31,7 @@ from app.services import provider_views
 from app.services.contact_stats import record_contact_event as store_contact_event
 from app.services.coverage import record_search_demand
 from app.services.hire_checks import maybe_create_check
+from app.services.prices import usual_price_for_search
 from app.services.provider_views import current_date, to_detail, to_summaries
 from app.services.search import distance_to_provider, search_providers
 
@@ -79,7 +80,7 @@ COUNTED_PAGE_LIMIT = 50
 
 @router.get(
     "/providers/search",
-    response_model=ProviderSearchResult,
+    response_model=ProviderSearchPage,
     dependencies=[Depends(limit_searches)],
 )
 def search(
@@ -130,7 +131,12 @@ def search(
         limit=limit,
         offset=offset,
     )
-    result = ProviderSearchResult(items=to_summaries(db, rows), total=total)
+    # The fair-price line for the top of the results: what people usually pay
+    # for this job here. About the area, never about one of these providers.
+    usual = usual_price_for_search(
+        db, lat=lat, lng=lng, category_id=category_id, q=q, today=current_date()
+    )
+    result = ProviderSearchPage(items=to_summaries(db, rows), total=total, usual_price=usual)
     # Area coverage (B39): count a category search once, on the list's first
     # page. The map asks for up to 100 at a time and next pages have an
     # offset; counting those too would count one search several times.

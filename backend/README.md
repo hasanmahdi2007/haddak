@@ -32,6 +32,7 @@ Run these in `backend/` with the virtualenv active.
 | Run the tests | `pytest` |
 | Check code style | `ruff check .` (and `ruff format .` to tidy) |
 | Get a login token for testing | `python scripts/dev_token.py` |
+| Load price jobs and approved Haddak estimates | `python scripts/import_price_estimates.py` (add `--include-unapproved` on your own machine to see every estimate) |
 
 With the server running:
 
@@ -156,6 +157,8 @@ alembic/             Migrations, as SQL matching SCHEMA.md:
 scripts/
   seed.py            Fake categories, providers, reviews, stories and banners
   dev_token.py       Prints a login token for testing
+  import_price_estimates.py  Fair price: loads data/price_jobs.csv and the approved
+                     rows of docs/price-survey/price_estimates_*.csv
 tests/               pytest; conftest.py has the database setup and helpers
 (CI)                 GitHub Actions workflow lives at ../.github/workflows/backend.yml
 ```
