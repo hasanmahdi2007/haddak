@@ -59,6 +59,13 @@ def docs_urls(current: Settings) -> dict[str, str | None]:
 
 app = FastAPI(title="Haddak API", version="1.0.0", **docs_urls(settings))
 
+# Middleware runs outside-in in the REVERSE order of adding: the last one added
+# sees the request first. The body limit is added first, so it sits inside the
+# others: its 413 still gets the X-Request-ID, the log line, nosniff and CORS
+# headers. It still refuses the body before any route reads it (none of the
+# middleware here reads the body).
+app.add_middleware(BodySizeLimit)
+
 app.middleware("http")(log_requests)
 
 
@@ -88,9 +95,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Added last, so it runs first: an oversized body is refused before anything else.
-app.add_middleware(BodySizeLimit)
 
 
 @app.exception_handler(RequestValidationError)

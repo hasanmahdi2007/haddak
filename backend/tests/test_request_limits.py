@@ -47,3 +47,38 @@ def test_api_docs_are_off_in_production():
     production = Settings(_env_file=None, environment="production")
 
     assert docs_urls(production) == {"docs_url": None, "redoc_url": None, "openapi_url": None}
+
+
+def test_a_413_carries_the_usual_headers(client):
+    """docs/API.md: every response has an X-Request-ID (and nosniff), the 413 too
+    (review r3, 2026-11-28: the body limit used to answer before those were added)."""
+    too_big = b'{"text": "' + b"a" * MAX_BODY_BYTES + b'"}'
+
+    response = client.post(URL, content=too_big, headers={"Content-Type": "application/json"})
+
+    assert response.status_code == 413
+    assert response.headers.get("X-Request-ID")
+    assert response.headers.get("X-Content-Type-Options") == "nosniff"
+
+
+def test_a_chunked_413_carries_the_request_id_and_nothing_crashes(caplog):
+    """The chunked case answers while the route is still reading."""
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    def chunks():
+        yield b'{"text": "'
+        for _ in range(MAX_BODY_BYTES // 1024 + 1):
+            yield b"a" * 1024
+        yield b'"}'
+
+    raw_client = TestClient(app, raise_server_exceptions=False)
+    with caplog.at_level("ERROR"):
+        response = raw_client.post(
+            URL, content=chunks(), headers={"Content-Type": "application/json"}
+        )
+
+    assert response.status_code == 413
+    assert response.headers.get("X-Request-ID")
+    assert [r for r in caplog.records if r.levelname == "ERROR"] == []
