@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from sqlalchemy import text
-from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from sqlalchemy.exc import DataError, OperationalError, SQLAlchemyError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.orm import Session
 
@@ -143,10 +143,26 @@ def error_response(request: Request, status_code: int, detail: str) -> JSONRespo
     return response
 
 
+NUL_IN_TEXT = "Text may not contain the character U+0000."
+
+
+def nul_in_text(error: Exception) -> bool:
+    """True when the database driver refused a string holding U+0000.
+
+    Postgres text cannot store that character, and JSON ("\\u0000") or a URL
+    ("%00") can carry it into any text field. It is the caller's mistake, not
+    ours: without this check every such request was a 500 and an error report,
+    so a script could fill the error tracker and hide real crashes."""
+    return isinstance(error, DataError) and "NUL (0x00)" in str(error.orig)
+
+
 @app.exception_handler(SQLAlchemyError)
 def database_error_handler(request: Request, error: SQLAlchemyError) -> JSONResponse:
     """Any database error a route did not handle itself: 503 when the
     database is unavailable (the app may retry), 500 otherwise."""
+    if nul_in_text(error):
+        errors_logger.warning("U+0000 in text on %s %s", request.method, request.url.path)
+        return error_response(request, 422, NUL_IN_TEXT)
     errors_logger.error("database error on %s %s", request.method, request.url.path, exc_info=error)
     if database_unavailable(error):
         return error_response(request, 503, DATABASE_BUSY)
