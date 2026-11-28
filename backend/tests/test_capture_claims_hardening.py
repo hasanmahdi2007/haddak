@@ -1,23 +1,28 @@
 """Security review (2026-11-28) of street capture, claim codes, phone
-suggestions and area coverage (B37-B39). Each test here failed before its fix.
+suggestions and area coverage (B37-B39). Each test here failed before its
+fix, except two guards (the admin key sweep and the claim code race) that
+check protections which already held.
 """
 
 import importlib.util
 import logging
 import re
+import threading
 import uuid
 from pathlib import Path
 
 import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.db import engine
 from app.main import app
-from app.models import CaptureUser, PhoneSuggestion, Place, SearchLog
+from app.models import CaptureUser, Claim, ClaimCode, PhoneSuggestion, Place, Provider, SearchLog
 from app.schemas import check_phone
+from app.services.claim_codes import create_claim_code
 from tests.conftest import (
     ADMIN_HEADERS,
     CENTER_LAT,
@@ -243,3 +248,40 @@ def test_every_admin_route_refuses_a_missing_wrong_or_empty_key(client):
             assert response.status_code == 401, (method, path, headers, response.status_code)
     # And the right key gets through (sanity check of the sweep itself).
     assert client.get("/api/v1/admin/capture-users", headers=ADMIN_HEADERS).status_code == 200
+
+
+# ---------- one claim code, two people at the same moment ----------
+
+
+def test_two_people_using_one_code_at_once_give_one_owner(db):
+    """Both requests run in parallel threads; the listing's row lock makes
+    them take turns, so exactly one becomes the owner."""
+    bakery = make_category(db, "bakery")
+    listing = make_provider(db, bakery, "Bakery", claimed=False, source="capture")
+    code, _ = create_claim_code(db, listing.id)
+    db.commit()
+
+    barrier = threading.Barrier(2)
+    statuses = []
+
+    def redeem():
+        user_client = TestClient(app)
+        barrier.wait()
+        response = user_client.post(
+            f"/api/v1/providers/{listing.id}/claim",
+            json={"claim_code": code},
+            headers=auth_headers(uuid.uuid4()),
+        )
+        statuses.append(response.status_code)
+
+    threads = [threading.Thread(target=redeem) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=30)
+
+    assert sorted(statuses) == [201, 409]
+    db.expire_all()
+    assert db.scalar(select(func.count()).select_from(Claim).where(Claim.status == "approved")) == 1
+    assert db.get(Provider, listing.id).owner_user_id is not None
+    assert db.scalar(select(ClaimCode.used_at)) is not None

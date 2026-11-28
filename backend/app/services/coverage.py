@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.models import PUBLIC_STATUSES, Category, Place
 from app.rate_limit import COUNTED_SEARCHES_PER_HOUR, ONE_HOUR, caller_has_room
+from app.services.search import category_children
 
 logger = logging.getLogger("haddak.coverage")
 
@@ -32,19 +33,16 @@ TARGET_LISTINGS = 3
 
 # One row per category, with the area found in the same statement: the place
 # whose circle (radius_m) holds the search centre, the nearest centre first.
-# Read from `categories`, so an unknown id (a search for it is simply empty)
-# writes nothing instead of failing on the foreign key.
 INSERT_SEARCH_SQL = text(
     """
     INSERT INTO search_log (category_id, place_id)
-    SELECT c.id, (
+    SELECT category_id, (
         SELECT p.id FROM places p
         WHERE ST_DWithin(p.location, ST_GeogFromText(:point), p.radius_m)
         ORDER BY ST_Distance(p.location, ST_GeogFromText(:point)), p.id
         LIMIT 1
     )
-    FROM categories c
-    WHERE c.id = ANY(CAST(:category_ids AS integer[]))
+    FROM unnest(CAST(:category_ids AS integer[])) AS category_id
     """
 )
 
@@ -85,6 +83,11 @@ def record_search_demand(db: Session, category_ids: list[int], lat: float, lng: 
     Best effort, like assist_log: the search answer is already made, and a
     user must get it even when this row cannot be written.
     """
+    # An unknown id (a search for it is simply empty) would fail on the
+    # foreign key and log an error on every such request: left out. The
+    # category tree is already in memory (services/search.py).
+    known = category_children(db)
+    category_ids = [category_id for category_id in category_ids if category_id in known]
     if not category_ids or not caller_may_be_counted():
         return
     try:
