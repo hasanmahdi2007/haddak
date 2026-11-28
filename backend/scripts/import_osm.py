@@ -32,11 +32,22 @@ from pathlib import Path
 # Allow `python scripts/import_osm.py` to import the `app` package.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from sqlalchemy import delete, exists, insert, literal_column, null, select, update  # noqa: E402
+from sqlalchemy import delete, exists, insert, literal_column, null, or_, select, update  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db import SessionLocal  # noqa: E402
-from app.models import Category, Claim, Follow, Place, Provider, Review  # noqa: E402
+from app.models import (  # noqa: E402
+    Category,
+    Claim,
+    ClaimCode,
+    Follow,
+    HireCheck,
+    PhoneSuggestion,
+    Place,
+    Provider,
+    Review,
+    StreetCapture,
+)
 from app.routers.me import random_slug  # noqa: E402
 from app.services.geo import point_for_storage  # noqa: E402
 from app.services.osm_import import (  # noqa: E402
@@ -61,6 +72,8 @@ RETRY_WAIT_S = 60
 # Written into a --lebanon --save-file, so a later --from-file run knows the
 # answer covers the whole country (which is what makes --prune safe).
 WHOLE_COUNTRY_MARK = "haddak_whole_lebanon"
+# A listing that any of these tables points at is never pruned (see prune_missing).
+IN_USE_TABLES = (Claim, ClaimCode, Review, Follow, HireCheck, StreetCapture, PhoneSuggestion)
 
 
 def parse_bbox(text: str) -> tuple[float, float, float, float]:
@@ -165,6 +178,12 @@ def save_listings(db: Session, listings: list[OsmListing], category_ids: dict[st
             # The owner keeps their own edits.
             outcome["skipped_claimed"] += 1
         else:
+            if listing.phone is None:
+                # OpenStreetMap has no number, but the row may have one that a
+                # person added since (street capture, or an applied "Know their
+                # number?" suggestion). Never wipe it.
+                fields.pop("phone")
+                fields.pop("whatsapp")
             for name, value in fields.items():
                 setattr(provider, name, value)
             outcome["updated"] += 1
@@ -196,15 +215,19 @@ def prune_missing(db: Session, kept_refs: set[str]) -> Counter:
     """Delete OSM listings a whole-country run did not return (outside
     Lebanon, gone from OpenStreetMap, or no longer matching a rule).
 
-    Only unclaimed, not-rejected rows with no claim, review or follow go:
-    deleting a provider also deletes those (ON DELETE CASCADE), and they are
-    people's data. Such rows are counted and kept."""
+    Only unclaimed rows still 'unverified' go: a rejected one keeps the
+    founder's decision, a verified or pending one was looked at by a person.
+    And only rows nothing points at: deleting a provider also deletes its
+    claims, reviews, follows, hire checks, street captures, claim codes (a
+    printed poster would stop working) and phone suggestions (ON DELETE
+    CASCADE), and those are people's data or work. Such rows are counted
+    and kept."""
     outcome: Counter = Counter()
     candidates = db.execute(
         select(Provider.id, Provider.osm_ref).where(
             Provider.source == "osm",
             Provider.owner_user_id.is_(None),
-            Provider.status != "rejected",
+            Provider.status == "unverified",
         )
     ).all()
     stale_ids = [pid for pid, ref in candidates if ref not in kept_refs]
@@ -214,9 +237,12 @@ def prune_missing(db: Session, kept_refs: set[str]) -> Counter:
             db.scalars(
                 select(Provider.id).where(
                     Provider.id.in_(stale_ids),
-                    exists().where(Claim.provider_id == Provider.id)
-                    | exists().where(Review.provider_id == Provider.id)
-                    | exists().where(Follow.provider_id == Provider.id),
+                    or_(
+                        *(
+                            exists().where(table.provider_id == Provider.id)
+                            for table in IN_USE_TABLES
+                        )
+                    ),
                 )
             )
         )

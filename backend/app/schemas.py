@@ -14,11 +14,15 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.config import settings
 
 # International format: a plus sign followed by 8 to 15 digits.
-PHONE_PATTERN = re.compile(r"^\+\d{8,15}$")
+# [0-9], not \d: in Python \d also matches Arabic-Indic digits (٠-٩), and a
+# number stored like that breaks the app's WhatsApp and Call links.
+# Always use PHONE_PATTERN.fullmatch(): with match(), "$" lets a trailing
+# newline through.
+PHONE_PATTERN = re.compile(r"\+[0-9]{8,15}")
 
 
 def check_phone(value: str | None) -> str | None:
-    if value is not None and not PHONE_PATTERN.match(value):
+    if value is not None and not PHONE_PATTERN.fullmatch(value):
         raise ValueError("must be in international format: + and 8 to 15 digits")
     return value
 
@@ -96,7 +100,9 @@ def check_capture_photo_url(url: str | None) -> str | None:
 #   - each day has at most 3 ranges,
 #   - each range is exactly two "HH:MM" texts between 00:00 and 23:59.
 DayName = Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-ClockTime = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+# [0-9], not \d: pydantic's \d also matches Arabic-Indic digits ("0٩:٣٠"),
+# which would be stored and then never compare right against real times.
+ClockTime = Annotated[str, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
 DayRanges = Annotated[list[tuple[ClockTime, ClockTime]], Field(max_length=3)]
 OpeningHours = dict[DayName, DayRanges]
 

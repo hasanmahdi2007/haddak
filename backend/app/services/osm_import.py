@@ -212,6 +212,12 @@ LEBANON_REGIONS: dict[str, tuple[float, float, float, float]] = {
 
 MAX_NAME_LENGTH = 100  # same limit as a profile's name
 
+# Arabic-Indic (٠-٩) and Persian (۰-۹) digits -> 0-9, for str.translate.
+DIGITS_TO_ASCII = {
+    **{0x0660 + i: str(i) for i in range(10)},
+    **{0x06F0 + i: str(i) for i in range(10)},
+}
+
 
 @dataclass
 class OsmListing:
@@ -300,9 +306,18 @@ def normalize_phone(raw: str | None) -> str | None:
     """
     if not raw:
         return None
+    # Arabic-Indic digits (٠٣ ١٢٣ ٤٥٦) become 0-9, and invisible direction
+    # marks go. Python's \d would otherwise keep ٣ as "a digit", and the
+    # stored number would break the app's WhatsApp and Call links.
+    raw = raw.translate(DIGITS_TO_ASCII)
+    raw = re.sub(r"[‎‏‪-‮⁦-⁩]", "", raw)
+    raw = re.sub(r"^\s*tel:", "", raw, flags=re.IGNORECASE)
     first = re.split(r"[;,]", raw)[0]
+    # Stop at the first letter or other odd character: '03 123 456 ext. 2'
+    # must not glue the extension onto the number.
+    first = re.split(r"[^0-9\s+\-./()]", first)[0]
     # Keep digits and a leading plus; spaces, dashes, dots, slashes go.
-    digits = re.sub(r"\D", "", first)
+    digits = re.sub(r"[^0-9]", "", first)
     if first.strip().startswith("+"):
         number = "+" + digits
     elif digits.startswith("00"):
@@ -323,7 +338,7 @@ def normalize_phone(raw: str | None) -> str | None:
         if len(national) not in (7, 8):
             return None
         number = "+961" + national
-    return number if PHONE_PATTERN.match(number) else None
+    return number if PHONE_PATTERN.fullmatch(number) else None
 
 
 # ----- Opening hours -----

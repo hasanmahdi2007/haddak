@@ -382,7 +382,7 @@ Create body:
   "photos": ["https://..."], "verification_doc_url": "…" }
 ```
 
-Phone numbers must be in international format (`+` and 8 to 15 digits).
+Phone numbers must be in international format (`+` and 8 to 15 digits, ASCII `0`-`9` only: Arabic-Indic digits such as `٣` are 422, because the app's WhatsApp and Call links keep only 0-9).
 
 `verification_doc_url` is optional. How `PATCH /me/provider` treats it:
 
@@ -443,7 +443,7 @@ For providers without fixed hours (a plumber who works when called). The owner s
 ```
 
 - Keys: any of `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`. Any other key is 422.
-- Each day: a list of at most 3 `[open, close]` pairs, 24-hour `"HH:MM"` from `00:00` to `23:59`, with open before close.
+- Each day: a list of at most 3 `[open, close]` pairs, 24-hour `"HH:MM"` (digits 0-9) from `00:00` to `23:59`, with open before close.
 - A missing day (or an empty list) means closed that day. `null` for the whole field means "hours not provided".
 - No overnight ranges in v1: a range cannot cross midnight (`["22:00", "02:00"]` is 422). `["00:00", "23:59"]` is the longest possible day.
 - Times are Lebanon local time. `open_now` is computed in the `Asia/Beirut` timezone: open from the opening minute up to, but not including, the closing minute. It is `null` when `opening_hours` is `null`.

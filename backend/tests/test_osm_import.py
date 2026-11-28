@@ -512,3 +512,131 @@ def test_missing_hours_are_stored_as_sql_null(db):
     ).all()
     # Only the pharmacy has hours; the clinic's are SQL NULL, not JSON 'null'.
     assert with_hours == ["node/1"]
+
+
+# ---------- review r3 (2026-11-28): people's work survives a re-run and a prune ----------
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        # Arabic-Indic digits, as typed on an Arabic keyboard.
+        ("٠٣ ١٢٣ ٤٥٦", "+9613123456"),
+        ("+٩٦١ ٧٠ ١٢٣ ٤٥٦", "+96170123456"),
+        # An extension or a name after the number is not part of it.
+        ("03 123 456 ext. 2", "+9613123456"),
+        ("01 345678 (Ahmad)", "+9611345678"),
+        ("tel:+961 3 123456", "+9613123456"),
+        # Invisible direction marks copied with the number.
+        ("‎+961 70 123 456‏", "+96170123456"),
+        ("‮03123456", "+9613123456"),
+    ],
+)
+def test_normalize_phone_reads_arabic_digits_and_drops_extras(raw, expected):
+    assert normalize_phone(raw) == expected
+
+
+def test_a_stored_phone_is_ascii_digits_only():
+    # Python's \d also matches ٠-٩; such a number would break wa.me and tel: links.
+    for raw in ["٠٣ ١٢٣ ٤٥٦", "+961٣١٢٣٤٥٦", "۰۳۱۲۳۴۵۶"]:
+        phone = normalize_phone(raw)
+        assert phone is None or phone.isascii(), (raw, phone)
+
+
+def osm_listing_without_phone(db, script):
+    """Import SAMPLE once and return the clinic (way/2), which has no number in OSM."""
+    ids = {slug: make_category(db, slug).id for slug in ("pharmacy", "dermatologist", "mechanic")}
+    script.save_listings(db, parse_overpass(SAMPLE, set(ids)), ids)
+    db.commit()
+    clinic = db.scalar(select(Provider).where(Provider.osm_ref == "way/2"))
+    assert clinic.phone is None
+    return ids, clinic
+
+
+def test_a_rerun_keeps_a_phone_a_person_added(db):
+    """Street capture (or an applied "Know their number?") put a number on an
+    OSM listing that had none. OSM still has none: the next import must not
+    wipe it."""
+    script = load_script()
+    ids, clinic = osm_listing_without_phone(db, script)
+    clinic.phone = "+96170999888"
+    db.commit()
+
+    script.save_listings(db, parse_overpass(SAMPLE, set(ids)), ids)
+    db.commit()
+    db.expire_all()
+
+    assert db.get(Provider, clinic.id).phone == "+96170999888"
+
+
+def test_a_rerun_is_idempotent(db):
+    script = load_script()
+    ids = {slug: make_category(db, slug).id for slug in ("pharmacy", "dermatologist", "mechanic")}
+
+    def snapshot():
+        db.expire_all()
+        return sorted(
+            (p.osm_ref, p.name, p.slug, p.phone, p.whatsapp, p.area_name, p.opening_hours, p.status)
+            for p in db.scalars(select(Provider))
+        )
+
+    script.save_listings(db, parse_overpass(SAMPLE, set(ids)), ids)
+    db.commit()
+    first = snapshot()
+    outcome = script.save_listings(db, parse_overpass(SAMPLE, set(ids)), ids)
+    db.commit()
+
+    assert outcome["inserted"] == 0
+    assert snapshot() == first
+
+
+def test_prune_keeps_listings_people_worked_on(db):
+    """A verified or pending listing, or one with a street capture, a poster
+    claim code, a hire check or a phone suggestion, is never pruned."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.models import ClaimCode, HireCheck, PhoneSuggestion, StreetCapture
+
+    script = load_script()
+    ids = {slug: make_category(db, slug).id for slug in ("pharmacy", "dermatologist", "mechanic")}
+    script.save_listings(db, parse_overpass(SAMPLE, set(ids)), ids)
+    db.commit()
+    pharmacy_category = db.get(Category, ids["pharmacy"])
+    stale_refs = iter(range(900, 999))
+
+    def stale(name: str, status: str = "unverified") -> Provider:
+        provider = make_provider(
+            db, pharmacy_category, name, source="osm", claimed=False, status=status
+        )
+        provider.osm_ref = f"node/{next(stale_refs)}"
+        db.commit()
+        return provider
+
+    gone = stale("Gone")
+    verified = stale("Verified by the founder", status="verified")
+    pending = stale("Pending", status="pending")
+    captured = stale("Captured on the street")
+    with_poster = stale("Poster printed")
+    with_hire_check = stale("Someone called them")
+    with_phone_tip = stale("Phone suggested")
+    db.add(StreetCapture(provider_id=captured.id, user_id=uuid.uuid4(), outcome="phone_added"))
+    db.add(
+        ClaimCode(
+            provider_id=with_poster.id,
+            code_hash=uuid.uuid4().hex,
+            expires_at=datetime.now(UTC) + timedelta(days=30),
+        )
+    )
+    db.add(HireCheck(provider_id=with_hire_check.id, user_id=uuid.uuid4(), contact_type="call"))
+    db.add(PhoneSuggestion(provider_id=with_phone_tip.id, phone="+96170123456"))
+    db.commit()
+
+    listings = parse_overpass(SAMPLE, set(ids))
+    outcome = script.prune_missing(db, {listing.osm_ref for listing in listings})
+    db.commit()
+    db.expire_all()
+
+    assert db.get(Provider, gone.id) is None
+    for kept in (verified, pending, captured, with_poster, with_hire_check, with_phone_tip):
+        assert db.get(Provider, kept.id) is not None, kept.name
+    assert (outcome["pruned"], outcome["kept_in_use"]) == (1, 4)
