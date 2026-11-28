@@ -13,6 +13,7 @@ import {
   HereDot,
   MapCappedNote,
   MapProviderCard,
+  MapWiderOffer,
   ProviderDot,
   ProviderPin,
   buildClusterIndex,
@@ -47,7 +48,7 @@ export function ResultsMap(props: ResultsMapProps) {
   return <NativeResultsMap {...props} />;
 }
 
-function NativeResultsMap({ center, radiusM, providers, total, loading, onOpenProvider }: ResultsMapProps) {
+function NativeResultsMap({ center, radiusM, providers, total, loading, onOpenProvider, widen }: ResultsMapProps) {
   const { colors, dark } = useTheme();
   const { s, language, plural } = useI18n();
   const insets = useSafeAreaInsets();
@@ -219,7 +220,8 @@ function NativeResultsMap({ center, radiusM, providers, total, loading, onOpenPr
         })}
       </MapView>
 
-      <MapCappedNote shown={providers.length} total={total} />
+      {/* Few pins: offer the next distance; many: say the map shows only the top 100. */}
+      {widen ? <MapWiderOffer {...widen} /> : <MapCappedNote shown={providers.length} total={total} />}
 
       {selected ? (
         <View style={[styles.dock, { paddingBottom: insets.bottom + space.lg }]} pointerEvents="box-none">

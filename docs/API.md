@@ -18,6 +18,8 @@ The app signs in with Supabase's email sign-in (PKCE flow). Email links open in 
 
 Admin routes use the header `X-Admin-Key: <ADMIN_API_KEY>` instead.
 
+Street capture routes (`/capture...`, 2026-11-27) are used from the phone, so they do **not** take the admin key: a key typed into or built into the app could be read out of the public app or a lost phone, and it would open every admin route. Instead they take the normal login token, and the user id must be in the `capture_users` table, which the founder fills from the admin page ("Capture" tab). Anyone else gets 403 `{"detail": "Street capture is not enabled for this account"}`. Taking someone off the list works at once. The same table also decides who may upload sign photos to the `street-captures` bucket (`supabase/storage_setup.sql`).
+
 ## Shared shapes
 
 ```jsonc
@@ -109,6 +111,8 @@ Admin routes use the header `X-Admin-Key: <ADMIN_API_KEY>` instead.
 
 // Claim (what the claimer gets back)
 { "id": "uuid", "provider_id": "uuid", "status": "pending",   // "pending" | "approved" | "rejected"
+  "method": null,                                              // how an approved claim was proven:
+                                                               // "code" | "call" | "proof", else null
   "created_at": "2026-11-17T10:00:00Z" }
 
 // AdminClaim (admin only) = Claim plus:
@@ -116,6 +120,18 @@ Admin routes use the header `X-Admin-Key: <ADMIN_API_KEY>` instead.
   "verification_doc_url": "https://…",                         // proof or null
   "decided_at": null,
   "provider": { "id": "uuid", "name": "Pharmacie Hamra", "status": "unverified" } }
+
+// PhoneSuggestion (admin only): "Know their number? Add it"
+{ "id": "uuid", "phone": "+96170123456", "note": "It's on their sign.",   // note or null
+  "created_at": "2026-11-27T10:00:00Z",
+  "provider": { "id": "uuid", "name": "Pharmacie Hamra", "status": "unverified",
+                "area_name": "Hamra", "slug": "k7m2xq" } }
+
+// CaptureResult (street capture, see "Street capture")
+{ "outcome": "created",                        // "created" | "phone_added" | "already_listed"
+  "provider": OwnProvider,                     // the listing that now holds the shop
+  "claim_code": "K7M2-XQ4P",                   // one-time code for the poster, or null (listing has an owner)
+  "claim_code_expires_at": "2027-01-26T10:00:00Z" }   // or null
 
 // Review
 { "id": "uuid", "author_name": "Rana", "rating": 5, "comment": "Fixed it in an hour.",
@@ -159,6 +175,7 @@ A provider can be listed without being verified.
 | `POST /providers/{id}/contact-events` | Body `{"type": "view" \| "whatsapp" \| "call"}`. Returns 204. No login needed; when a valid token is sent with `whatsapp` or `call`, a hire check is also created (see "Did you hire them?"). A bad token is treated as anonymous. |
 | `POST /providers/{id}/reports` | Flag a bad listing. Body below. Returns 201 `{"id": "uuid"}`. No login. 404 if unknown or rejected. |
 | `POST /suggestions` | Suggest a provider who is not on Haddak yet. Body below. Returns 201 `{"id": "uuid"}`. No login. |
+| `POST /providers/{id}/phone-suggestions` | "Know their number? Add it": a phone number for a listing that has none. Body `{"phone": "+96170123456", "note": "…"}` (`note` optional, up to 200). Returns 201 `{"id": "uuid"}`. No login; nothing about the sender is stored. 404 if unknown or rejected; 409 if the listing has an owner or already has a phone or WhatsApp number. The founder applies it in the admin page. |
 | `GET /providers/{id}/stories` | `{"items": [Story]}`: the provider's active stories, newest first. 404 if unknown or rejected. |
 | `GET /stories/nearby` | `{"items": [StoryGroup]}`. Query: `lat`, `lng`, `radius_m` (100 to 50000), all required. Active stories of verified providers inside the circle, grouped by provider; the provider with the newest story comes first; at most 30 providers. `distance_m` is set in each provider. |
 
@@ -275,12 +292,14 @@ Details settled in the backend build:
 
 ### `POST /providers/{id}/claim` ("Is this your business? Claim it")
 
-Auth. Body (both optional):
+Auth. Body (all optional):
 
 ```jsonc
-{ "message": "I am the pharmacist here.", "verification_doc_url": "https://…" }
+{ "message": "I am the pharmacist here.", "verification_doc_url": "https://…",
+  "claim_code": "K7M2-XQ4P" }
 ```
 
+- `claim_code` (2026-11-27): the one-time code from a claim poster (`LAUNCH_PLAYBOOK.md` F1, level 1). Upper or lower case, with or without the `-` and spaces. When it is valid for **this** listing, not used and not expired, the claim is approved at once: 201 `Claim` with `status: "approved"` and `method: "code"`, the user owns the listing, the code is used up, every other pending claim for the listing is rejected, and any proof sent along is handled as on the admin's approve. Otherwise 422 `{"detail": "This claim code is not valid for this listing"}` (also for a used, expired or another listing's code; nothing is stored, and the attempt counts against the claim rate limit). The other 409 rules below come first.
 - Only for a public listing with no owner (`claimed: false`); a claimed listing is 409, an unknown or rejected one 404.
 - `message` up to 500 characters; `verification_doc_url` up to 1000 (a signed link from `verification-docs`, like profile proof).
 - 409 when the user already owns a profile (one profile per user), or already has a `pending` claim for this listing.
@@ -305,7 +324,7 @@ Limits: `name` 1 to 100 characters, `area_name` up to 100, `note` up to 500; `ph
 | `GET /providers/{id}/reviews/mine` | My review of this provider as a `Review`, or `null` if I have not written one. 404 if the provider is unknown or rejected. |
 | `PUT /providers/{id}/reviews/mine` | Create or update my review. Body `{"rating": 1-5, "comment": "…", "author_name": "…"}`. Returns `Review`. 403 on own profile. |
 | `DELETE /providers/{id}/reviews/mine` | Remove my review. 204. |
-| `DELETE /me` | Delete my account and everything kept about me: my reviews (ratings recalculated), follows, hire checks, claims, my business profile with its stories, offer and contact counts, and my Supabase sign-in account. One transaction; 204, also when called again. The app deletes my files in Storage (my own folder in both buckets) with my session **before** calling this. Rate limited like other writes. Google Play requires in-app deletion. In production, if the server cannot delete the sign-in account (its database function is missing), it answers **503 and deletes nothing**, so the app can say "try again later" instead of claiming success. |
+| `DELETE /me` | Delete my account and everything kept about me: my reviews (ratings recalculated), follows, hire checks, claims, my street capture records and capture right (the listings I captured stay), my business profile with its stories, offer and contact counts, and my Supabase sign-in account. One transaction; 204, also when called again. The app deletes my files in Storage (my own folder in both buckets) with my session **before** calling this. Rate limited like other writes. Google Play requires in-app deletion. In production, if the server cannot delete the sign-in account (its database function is missing), it answers **503 and deletes nothing**, so the app can say "try again later" instead of claiming success. |
 | `GET /me/provider` | `OwnProvider`, or 404 if the user has no profile. |
 | `POST /me/provider` | Create my profile. Body below. Returns 201 `OwnProvider`. `status` is `"pending"` if a `verification_doc_url` was sent, otherwise `"unverified"`; the profile is listed publicly either way. 409 if one exists. |
 | `PATCH /me/provider` | Update any of the create fields. Returns `OwnProvider`. Status rules below. |
@@ -323,6 +342,35 @@ Limits: `name` 1 to 100 characters, `area_name` up to 100, `note` up to 500; `ph
 | `GET /me/hire-checks/pending` | `{"items": [HireCheck]}`: my unanswered hire checks made 12 hours to 14 days ago, newest first, at most 3. Rejected providers are left out. |
 | `POST /me/hire-checks/{id}` | Answer one. Body `{"answer": "hired" \| "not_yet" \| "no_answer"}`. 204. 404 if it is not mine or does not exist; 409 if already answered. |
 | `POST /providers/{id}/claim` | Claim a listing nobody owns. See above. Returns 201 `Claim`. |
+
+### Street capture (`LAUNCH_PLAYBOOK.md` F2.2, B37)
+
+The founder (or a student captain) walks a street: photo of the sign, the phone's GPS sets the pin, name, phone and category, about 30 seconds a shop. Login token plus `capture_users` (see "Authentication").
+
+| Method and path | Purpose |
+|---|---|
+| `GET /capture/access` | `{"allowed": true, "user_id": "uuid"}`. Auth (any signed-in user, never 403): the app shows the capture screen only when `allowed`, and otherwise shows the user id so the founder can add it. |
+| `POST /capture` | Capture one shop. Body below. Returns 201 `CaptureResult`. 403 for users not in `capture_users`. |
+
+```jsonc
+{ "name": "Pharmacie Hamra", "phone": "+9611345678", "category_id": 12,
+  "lat": 33.8963, "lng": 35.4823,
+  "photo_url": "https://…/storage/v1/object/sign/street-captures/…",   // optional
+  "area_name": "Hamra" }                                                // optional
+```
+
+- `name` 1 to 100 characters, `phone` required (international format, like profiles: the point of capturing is the number), `category_id` must exist (400 otherwise), `lat`/`lng` required. `photo_url` optional (the shop is still saved when the upload failed on a weak signal): a signed link into the private `street-captures` bucket, checked like proof links. `area_name` optional, up to 100; without it the nearest row of `places` gives the name.
+- **No duplicates.** The API first looks for a listing that is already there: public (not `rejected`), within **100 m** of the pin, with the same or a very similar name (rules below). The best match wins (highest score, then nearest).
+  - Match with no phone and no owner: the phone is stored on it (`outcome: "phone_added"`); nothing else changes, and `source` stays (an OpenStreetMap listing keeps its attribution).
+  - Match that already has a phone, or has an owner: nothing changes (`outcome: "already_listed"`); the app shows the listing so the capturer can check the number.
+  - No match: a new listing (`outcome: "created"`): `source: "capture"`, `status: "unverified"`, no owner, the given name, phone, category, pin and area.
+- **Similar names** (same script or Arabic against Latin letters), after the same clean-up as everywhere (`normalize_text`: case, accents, Arabic letter forms, punctuation), with filler words dropped (shop, store, co, sarl, sal, ets, محل, مؤسسة, شركة, محلات) and spaces removed: equal; or one contains the other, the shorter has at least 4 letters and is at least 60 % of the longer; or `difflib` similarity 0.85 or more. Across scripts: the names' consonant skeletons (Arabizi rules for Latin words, a letter-by-letter reading of Arabic words, `ال` read as `l`), 0.85 similar with at least 3 consonants, or exactly equal when shorter. So "Pharmacie Hamra" = "pharmacie hamra s.a.l", "Abou Ali" = "أبو علي", "Al Hamra" = "الحمرا", but "Hamra" is not "Hamra Pharmacy" (it may be another shop: a phone on the wrong shop is worse than a duplicate). Different words in two languages ("Pharmacy" / "صيدلية") are not matched; such a shop becomes a second listing that the founder removes by rejecting one.
+- **Claim poster.** When the listing has no owner, a new one-time claim code comes back (`claim_code`, 8 letters and digits as `XXXX-XXXX`, without 0, O, 1, I or L; valid 60 days; only its hash is stored, so it is shown this once). The app opens the poster screen with it. Older unused codes of the listing stay valid until used or expired. Codes are single use and tied to the listing.
+- Each capture is recorded in `street_captures` (who, when, the photo link, the outcome) for the admin's "Capture" tab.
+
+### Claim codes on the poster
+
+The business poster (`app/poster/[slug].tsx`) shows the code on a dashed **owner's strip** at the bottom, with a small QR code of `https://haddak.app/p/<slug>?claim=<code>` (inside the app: `haddak://p/<slug>?claim=<code>`). The big public QR code never carries the code, because the poster goes on the door: the strip says to cut it off (or the owner scans it from the capturer's screen on the spot). Opening that link opens the profile with the claim sheet and the code filled in; after sign-in, Send approves the claim at once.
 
 Create body:
 
@@ -418,9 +466,37 @@ For providers without fixed hours (a plumber who works when called). The owner s
 | `GET /admin/banners` | `{"items": [AdminBanner]}`: active banners, soonest expiry first, max 200. `AdminBanner` = `provider_id`, `provider_name`, `title`, `text`, `discount_percent`, `starts_at`, `expires_at`. A banner has no id: `provider_id` is what `DELETE /admin/providers/{id}/banner` takes. |
 | `DELETE /admin/stories/{story_id}` | Remove any story. 204; 404 if there is no such story. |
 | `DELETE /admin/providers/{id}/banner` | Remove a provider's banner. 204; 404 if the provider has no banner. |
+| `GET /admin/phone-suggestions` | `{"items": [PhoneSuggestion], "total": n}`, newest first. Query: `limit` (default 50, max 100), `offset` (max 10000). |
+| `POST /admin/phone-suggestions/{id}/apply` | Put the number on the listing. Optional body `{"phone": "+961…"}` to correct it first. In one transaction: the listing's `phone` is set and **every** phone suggestion for that listing is deleted. Returns `OwnProvider`. 404 if there is no such suggestion; 409 if the listing has an owner or a phone or WhatsApp number by now (nothing changes; delete the suggestion instead). The status does not change. |
+| `DELETE /admin/phone-suggestions/{id}` | Drop one. 204; 404 if there is none. |
+| `GET /admin/capture-users` | `{"items": [{"user_id": "uuid", "note": "Founder", "created_at": "…"}]}`, oldest first. |
+| `PUT /admin/capture-users/{user_id}` | Allow street capture for this Supabase user id. Body `{"note": "…"}` (optional, up to 100). Returns the item; sending it again updates the note. |
+| `DELETE /admin/capture-users/{user_id}` | Take the right away. 204, also when the id was not on the list. |
+| `GET /admin/captures` | `{"items": [AdminCapture], "total": n}`, newest first. Query: `limit` (default 50, max 200), `offset` (max 10000). `AdminCapture` = `id`, `created_at`, `user_id`, `outcome`, `photo_url`, `provider` (`id`, `name`, `status`, `area_name`, `slug`). |
+| `GET /admin/coverage` | Area coverage (B39, `LAUNCH_PLAYBOOK.md` F2). Query: `place` (a `places` slug, optional), `days` (1 to 365, default 90). Body below. |
 | `GET /admin/assist/wanted` | What people asked the assistant for and did not find. `{"month": "2026-11", "month_spend_usd": 0.42, "month_budget_usd": 10, "month_ai_requests": 812, "items": [{"text": "badde 7akim 7ayawanet", "count": 6, "last_seen": "…"}], "unknown_places": [{"name": "Atlantis", "count": 2}]}`. `items`: normalised sentences whose search found nothing in the last 30 days, most asked first, max 50. `unknown_places`: place names the lookup could not find, same window, max 50. Spend and AI requests: current UTC month. |
 
 The list is `{"items": [AdminProvider], "total": n}`, oldest first, `status` defaulting to `pending`; `PATCH` returns `OwnProvider`.
+
+### `GET /admin/coverage`
+
+"Is this area full yet?": an area is full when each of its 20 most-searched categories has at least 3 listings with a phone within 1 km.
+
+```jsonc
+{ "days": 90, "radius_m": 1000, "target": 3,
+  "areas": [
+    { "place": { "slug": "hamra", "name_en": "Hamra", "name_ar": "الحمرا", "district": "Beirut" },
+      "searches": 412,                     // searches in this area in the window
+      "categories_full": 12,               // categories below with at least `target` listings
+      "full": false,                       // every category below is full (and there is at least one)
+      "categories": [
+        { "category": CategoryBrief, "searches": 40, "listings_with_phone": 2, "full": false } ] } ] }
+```
+
+- Searches come from `search_log` (`SCHEMA.md`): each category search (the list's first page, not the map's bigger request or the next pages) and each category the assistant searched, counted in the area whose circle (`places.radius_m`) holds the search centre, the nearest centre when several do. Text searches without a category are not counted.
+- `categories`: the area's 20 most-searched categories, most searched first (ties by category id).
+- `listings_with_phone`: public listings (not `rejected`) with a `phone` or `whatsapp`, in that category or one of its children (like search), within 1 km (`radius_m`) of the area's centre.
+- Without `place`: the 20 areas with the most searches in the window, most first. With `place`: only that area, also when it has no searches yet (`categories` is then empty); an unknown slug is 404.
 
 ### Status changes (`PATCH /admin/providers/{id}`)
 
@@ -487,7 +563,9 @@ Each limit below is **per caller**: per user id when a valid login token is sent
 - `PUT /providers/{id}/reviews/mine`, `POST` and `PATCH /me/provider`, `PUT` and `DELETE /me/provider/available`, `POST /me/provider/stories`, `DELETE /me/provider/stories/{story_id}`, `PUT` and `DELETE /me/provider/banner`, `PUT` and `DELETE /providers/{id}/follow`, `POST /me/hire-checks/{id}`, `DELETE /me`: 20 per minute per caller. One shared allowance across these routes. (`DELETE /providers/{id}/reviews/mine` is not limited.)
 - `POST /suggestions`: 5 per hour per caller (its own allowance). Requests refused for a validation error count too.
 - `POST /providers/{id}/reports`: 10 per hour per caller (its own allowance). Requests refused for a validation error or an unknown provider count too.
-- `POST /providers/{id}/claim`: 5 per hour per caller (its own allowance).
+- `POST /providers/{id}/claim`: 5 per hour per caller (its own allowance). A wrong claim code counts too.
+- `POST /providers/{id}/phone-suggestions`: 10 per hour per caller (its own allowance). Requests refused for a validation error, an unknown listing or a 409 count too.
+- `POST /capture`: 30 per minute per caller (its own allowance; one shop every 30 seconds needs 2).
 - `GET /providers/search` and `GET /stories/nearby`: 120 per minute per caller (one shared allowance; these are the costly queries).
 - `GET /providers/{id}`, `GET /providers/by-slug/{slug}`, `GET /providers/{id}/reviews`, `GET /providers/{id}/stories`, `GET /categories`: 300 per minute per caller (one shared allowance).
 - `POST /assist`: 20 requests per minute per caller, all requests (429 over it). Separately, the free daily AI allowance described under `POST /assist`, kept in the database (table `assist_quota`) so it survives restarts. Exact name matches, remembered sentences and the `understood` form do not count. Over the allowance the free keyword fallback answers instead (HTTP 200, kind `results`, or `unavailable` when it finds no category), never 429.
@@ -507,14 +585,15 @@ Static HTML from `backend/app/static/legal/`, no scripts. The contact address co
 
 ## Admin page
 
-`GET /admin` (outside `/api/v1`) serves one static HTML page for the founder: enter the admin key, see profiles by status (Pending, Unverified, Verified, Rejected) with their proof link and their "didn't answer" count for the last 90 days, approve, decline the proof, reject or restore, set founding member and featured-until. A "Suggestions" tab lists suggested providers with Publish (a small form for the fields that are still missing) and Delete. A "Reports" tab lists reported listings with Dismiss and Reject listing. A "Claims" tab lists pending claims (listing, message, proof link, user id) with Approve and Reject. A "Posts" tab lists active stories and banners with Delete (confirmed in the page, not with `window.confirm`). A "Wanted" tab shows `GET /admin/assist/wanted`: this month's assistant spending against the budget, the most asked unmatched requests and the place names that were not found. Each verified profile has Sponsor 7 / 30 / 90 days buttons (sets `featured_until` to today + N) and End sponsorship (sends `featured_until: null`); other statuses show a hint that only verified profiles count as sponsored. It only calls the admin endpoints above and the public `GET /categories`; the key is kept in the browser tab's memory, never stored.
+`GET /admin` (outside `/api/v1`) serves one static HTML page for the founder: enter the admin key, see profiles by status (Pending, Unverified, Verified, Rejected) with their proof link and their "didn't answer" count for the last 90 days, approve, decline the proof, reject or restore, set founding member and featured-until. A "Suggestions" tab lists suggested providers with Publish (a small form for the fields that are still missing) and Delete. A "Reports" tab lists reported listings with Dismiss and Reject listing. A "Claims" tab lists pending claims (listing, message, proof link, user id) with Approve and Reject. A "Posts" tab lists active stories and banners with Delete (confirmed in the page, not with `window.confirm`). A "Phones" tab lists "Know their number?" suggestions (listing, number, note) with Apply (the number can be corrected first) and Delete. A "Capture" tab lists the people allowed to use street capture (add by Supabase user id with a note, remove) and the latest captures with their outcome, listing and sign photo link. A "Coverage" tab shows `GET /admin/coverage`: the busiest areas, each with its 20 most-searched categories, searches, listings with a phone within 1 km and a full / missing mark against the target of 3, and a box to look up one area by slug. A "Wanted" tab shows `GET /admin/assist/wanted`: this month's assistant spending against the budget, the most asked unmatched requests and the place names that were not found. Each verified profile has Sponsor 7 / 30 / 90 days buttons (sets `featured_until` to today + N) and End sponsorship (sends `featured_until: null`); other statuses show a hint that only verified profiles count as sponsored. It only calls the admin endpoints above and the public `GET /categories`; the key is kept in the browser tab's memory, never stored.
 
 ## Photos and proof documents
 
 The app uploads files straight to Supabase Storage using the user's login, then sends the resulting URLs to the API:
 
 - bucket `provider-photos` (public read) for profile photos;
-- bucket `verification-docs` (private) for proof.
+- bucket `verification-docs` (private) for proof;
+- bucket `street-captures` (private, 2026-11-27) for street capture sign photos: only users in `capture_users` may upload, into their own folder, at most 5000 files each, 2 MB each. Stored as a signed link valid for one year, like proof; checked by the API to start with `<SUPABASE_URL>/storage/v1/object/sign/street-captures/` (at most 1000 characters).
 
 Details (app side in `mobile/src/lib/upload.ts`):
 
@@ -532,4 +611,4 @@ Details (app side in `mobile/src/lib/upload.ts`):
 - WhatsApp: `https://wa.me/<number without +>?text=<prefilled greeting>`
 - Call: `tel:<number>`
 - Share: `https://haddak.app/p/<slug>` (domain not registered yet; the QR code encodes this link)
-- Opening a share code inside the app: `haddak://p/<slug>` (the app's `scheme`) looks the code up with `GET /providers/by-slug/{slug}` and opens the profile. The https link will open the app the same way once the domain and Android app links exist.
+- Opening a share code inside the app: `haddak://p/<slug>` (the app's `scheme`) looks the code up with `GET /providers/by-slug/{slug}` and opens the profile. With `?claim=<code>` (the owner's strip of a claim poster) the profile opens its claim sheet with the code filled in. The https link will open the app the same way once the domain and Android app links exist.

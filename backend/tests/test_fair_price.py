@@ -33,7 +33,7 @@ from tests.conftest import (
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 JOBS_FILE = BACKEND_DIR / "data" / "price_jobs.csv"
 ESTIMATES_FILE = BACKEND_DIR.parent / "docs" / "price-survey" / "price_estimates_2026-11.csv"
-MIGRATION = BACKEND_DIR / "alembic" / "versions" / "0020_fair_price.py"
+MIGRATION = BACKEND_DIR / "alembic" / "versions" / "0021_fair_price.py"
 
 TODAY = date(2026, 11, 28)
 AS_OF = date(2026, 11, 1)

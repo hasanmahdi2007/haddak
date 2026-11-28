@@ -58,7 +58,7 @@ export default function AssistScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { s, f, plural, row, rtl, textAlign, writingDirection, language, distance } = useI18n();
+  const { s, f, plural, row, rtl, mirror, textAlign, writingDirection, language, distance } = useI18n();
   const styles = useStyles();
   const typeScale = useTypeScale();
   const params = useLocalSearchParams<{ text?: string; listen?: string }>();
@@ -293,7 +293,7 @@ export default function AssistScreen() {
    * end when there is something to read.
    */
   const summaryRow = (u: Understood, summary: string, spoken: string[] | null) => (
-    <View style={[styles.summary, { flexDirection: row }]}>
+    <View style={[mirror(styles.summary), { flexDirection: row }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={f(s.assist.summaryLabel, { summary })}
@@ -505,9 +505,9 @@ export default function AssistScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={[styles.column, styles.bar, { flexDirection: row }]}>
+      <View style={[styles.column, mirror(styles.bar), { flexDirection: row }]}>
         <IconButton icon={BackIcon} label={s.common.back} onPress={goBack} />
-        <JarakMark style={styles.barMark} />
+        <JarakMark style={mirror(styles.barMark)} />
         <Txt role="headline" accessibilityRole="header" numberOfLines={1} style={styles.barTitle}>
           {s.assist.title}
         </Txt>
@@ -520,7 +520,7 @@ export default function AssistScreen() {
         <View style={[styles.column, styles.page]}>
           {compact ? (
             // After an answer: the question as one white line, with the microphone and Edit.
-            <View style={[styles.askedBar, { flexDirection: row }]}>
+            <View style={[mirror(styles.askedBar), { flexDirection: row }]}>
               {/* Tapping the words also opens them; screen readers use the Edit button. */}
               <Pressable
                 onPress={edit}
@@ -623,6 +623,7 @@ export default function AssistScreen() {
                   label={s.assist.send}
                   accessibilityHint={canSend ? undefined : s.assist.sendHint}
                   icon={Send}
+                  directional
                   large
                   disabled={!canSend || phase.status === 'loading'}
                   onPress={() => send()}

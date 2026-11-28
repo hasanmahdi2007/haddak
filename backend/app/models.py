@@ -116,7 +116,7 @@ class Provider(Base):
     # clears it when the time passes: every read compares it with now.
     available_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The owner's optional price description, up to 140 characters (migration
-    # 0020, docs/FAIR_PRICE.md 3.6). Their own words; shown under their prices.
+    # 0021, docs/FAIR_PRICE.md 3.6). Their own words; shown under their prices.
     price_note: Mapped[str | None] = mapped_column(Text)
 
     # Not real columns: whenever a provider is loaded, the database also
@@ -298,7 +298,7 @@ class Place(Base):
         Geography(geometry_type="POINT", srid=4326, spatial_index=False), nullable=False
     )
     radius_m: Mapped[int] = mapped_column(Integer)  # roughly how wide the place is
-    # Fair-price region (migration 0020): 'beirut', 'mount-lebanon', 'north',
+    # Fair-price region (migration 0021): 'beirut', 'mount-lebanon', 'north',
     # 'south' or 'bekaa', from the district.
     region: Mapped[str] = mapped_column(Text)
 
@@ -381,9 +381,97 @@ class Claim(Base):
     status: Mapped[str] = mapped_column(Text, server_default=text("'pending'"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # How an approved claim was proven: 'code' (a poster's one-time code),
+    # 'call' or 'proof'. None while pending or rejected (migration 0020).
+    method: Mapped[str | None] = mapped_column(Text)
 
     # Loaded in the same query: the admin list shows the listing's name and status.
     provider: Mapped[Provider] = relationship(lazy="joined", innerjoin=True)
+
+
+class ClaimCode(Base):
+    """A one-time claim code from a claim poster (migration 0020).
+
+    Only the SHA-256 hash of the code is stored (app/services/claim_codes.py),
+    like a password: the code itself is shown once, on the poster.
+    """
+
+    __tablename__ = "claim_codes"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    provider_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("providers.id", ondelete="CASCADE"))
+    code_hash: Mapped[str] = mapped_column(Text, unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    claim_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("claims.id", ondelete="SET NULL"))
+
+
+class PhoneSuggestion(Base):
+    """ "Know their number? Add it": a phone number for a listing without one.
+
+    Anonymous on purpose, like ProviderSuggestion: no user id and no IP.
+    """
+
+    __tablename__ = "phone_suggestions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    provider_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("providers.id", ondelete="CASCADE"))
+    phone: Mapped[str] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    # Loaded in the same query: the admin list shows which listing it is for.
+    provider: Mapped[Provider] = relationship(lazy="joined", innerjoin=True)
+
+
+class CaptureUser(Base):
+    """A Supabase user who may use street capture (the founder, captains)."""
+
+    __tablename__ = "capture_users"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StreetCapture(Base):
+    """One shop captured on the street: who, the private sign photo, and the outcome.
+
+    outcome is 'created' (a new listing), 'phone_added' (the phone went onto
+    a listing that was already there) or 'already_listed' (nothing changed).
+    """
+
+    __tablename__ = "street_captures"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    provider_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("providers.id", ondelete="CASCADE"))
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    photo_url: Mapped[str | None] = mapped_column(Text)
+    outcome: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    provider: Mapped[Provider] = relationship(lazy="joined", innerjoin=True)
+
+
+class SearchLog(Base):
+    """One category searched in one area (for the admin's area coverage).
+
+    No user id, no IP and no position: only the area (a `places` row) or None.
+    """
+
+    __tablename__ = "search_log"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"))
+    place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))
 
 
 class PriceJob(Base):

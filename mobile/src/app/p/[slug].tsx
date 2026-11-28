@@ -17,19 +17,23 @@ import { makeStyles, radius, size, space } from '@/theme';
  * https://haddak.app/p/<slug>, which will open here once the domain is set up).
  * It looks the share code up (GET /providers/by-slug/{slug}) and replaces
  * itself with the profile, so Back does not land on this in-between page.
+ * With `?claim=<code>` (a claim poster) the profile opens its claim sheet with the code.
  */
 export default function ShareLinkScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { s, rtl } = useI18n();
   const styles = useStyles();
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  // `claim`: the one-time code on a claim poster's owner strip (docs/API.md, "Claim codes on the poster").
+  const { slug, claim } = useLocalSearchParams<{ slug: string; claim?: string }>();
   const load = useAsync(() => api.getProviderBySlug(slug), [slug]);
   const foundId = load.data?.id;
 
   useEffect(() => {
-    if (foundId) router.replace({ pathname: '/provider/[id]', params: { id: foundId } });
-  }, [foundId, router]);
+    if (!foundId) return;
+    const params = claim ? { id: foundId, claim } : { id: foundId };
+    router.replace({ pathname: '/provider/[id]', params });
+  }, [foundId, claim, router]);
 
   const goHome = () => router.replace('/');
   const BackIcon = rtl ? ArrowRight : ArrowLeft;

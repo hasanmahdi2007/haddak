@@ -113,3 +113,79 @@ create policy "haddak: owners delete from their folder"
     bucket_id in ('provider-photos', 'verification-docs')
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
+
+-- ---------------------------------------------------------------------------
+-- Street capture sign photos (added 2026-11-27, B37; docs/API.md "Street capture").
+--
+-- A private bucket for the storefront photos the founder (or a student
+-- captain) takes while walking a street. A walk can mean 100+ photos an hour,
+-- far over the 10-file cap of verification-docs, so it gets its own bucket,
+-- and only users on the capture list (table public.capture_users, filled from
+-- the admin page) may upload to it. Any other signed-in user is refused, so
+-- the higher cap is not an opening for abuse.
+--
+-- public.capture_users belongs to haddak_api; migration 0020 lets `postgres`
+-- read it, and this function (owned by postgres, `security definer`) does the
+-- lookup for the rule below. It lives in haddak_private, which Supabase's
+-- Data API never exposes. Needs migration 0020 to have run first.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('street-captures', 'street-captures', false, 2097152, array['image/jpeg'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+create schema if not exists haddak_private;
+
+create or replace function haddak_private.is_capture_user()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.capture_users where user_id = auth.uid());
+$$;
+
+revoke all on function haddak_private.is_capture_user() from public, anon;
+grant usage on schema haddak_private to authenticated;
+grant execute on function haddak_private.is_capture_user() to authenticated;
+
+drop policy if exists "haddak: capture users upload sign photos" on storage.objects;
+drop policy if exists "haddak: capture users read their sign photos" on storage.objects;
+drop policy if exists "haddak: capture users delete their sign photos" on storage.objects;
+
+-- Upload: on the capture list, own folder only, at most 5000 files each.
+create policy "haddak: capture users upload sign photos"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'street-captures'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+    and (select haddak_private.is_capture_user())
+    and (
+      select count(*) from storage.objects existing
+      where existing.bucket_id = 'street-captures'
+        and existing.name like (select auth.uid())::text || '/%'
+    ) < 5000
+  );
+
+-- Read (needed to make the signed link right after upload) and delete
+-- (DELETE /me: the app empties the user's folders first): own folder only,
+-- also after the user was taken off the capture list.
+create policy "haddak: capture users read their sign photos"
+  on storage.objects for select
+  to authenticated
+  using (
+    bucket_id = 'street-captures'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+create policy "haddak: capture users delete their sign photos"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'street-captures'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );

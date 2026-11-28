@@ -29,6 +29,7 @@ from app.schemas import (
 )
 from app.services import provider_views
 from app.services.contact_stats import record_contact_event as store_contact_event
+from app.services.coverage import record_search_demand
 from app.services.hire_checks import maybe_create_check
 from app.services.prices import usual_price_for_search
 from app.services.provider_views import current_date, to_detail, to_summaries
@@ -72,6 +73,9 @@ def detail_response(
 # Deeper pages than this are refused (422): nobody scrolls 10,000 results,
 # and a huge offset makes the database sort every match for nothing.
 MAX_OFFSET = 10_000
+
+# A search with a bigger page than this is the map's request (see search()).
+COUNTED_PAGE_LIMIT = 50
 
 
 @router.get(
@@ -132,7 +136,13 @@ def search(
     usual = usual_price_for_search(
         db, lat=lat, lng=lng, category_id=category_id, q=q, today=current_date()
     )
-    return ProviderSearchPage(items=to_summaries(db, rows), total=total, usual_price=usual)
+    result = ProviderSearchPage(items=to_summaries(db, rows), total=total, usual_price=usual)
+    # Area coverage (B39): count a category search once, on the list's first
+    # page. The map asks for up to 100 at a time and next pages have an
+    # offset; counting those too would count one search several times.
+    if category_id is not None and offset == 0 and limit <= COUNTED_PAGE_LIMIT:
+        record_search_demand(db, [category_id], lat, lng)
+    return result
 
 
 @router.get(

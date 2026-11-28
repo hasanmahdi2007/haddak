@@ -22,7 +22,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -40,6 +40,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type ContactEventType, type OpeningHours, type ProviderDetail } from '@/api';
 import { AvailableTag, FeaturedTag, FoundingBadge, SponsoredTag } from '@/components/Badges';
 import { Button } from '@/components/Button';
+import { AddPhoneSheet } from '@/components/AddPhoneSheet';
 import { ClaimSheet } from '@/components/ClaimSheet';
 import { IconButton } from '@/components/IconButton';
 import { OfferBlock } from '@/components/OfferBlock';
@@ -67,15 +68,18 @@ function galleryHeightFor(width: number, hasPhotos: boolean): number {
 }
 
 function Gallery({ provider, width }: { provider: ProviderDetail; width: number }) {
-  const { s, f, start } = useI18n();
+  const { s, f, start, row, rtl } = useI18n();
   const styles = useStyles();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const [index, setIndex] = useState(0);
   const photos = provider.photos;
   // Without photos the header is shorter, so the page does not open on an empty block.
   const height = galleryHeightFor(width, photos.length > 0);
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = Math.round(event.nativeEvent.contentOffset.x / width);
+    const page = Math.round(event.nativeEvent.contentOffset.x / width);
+    // In Arabic the first photo is the rightmost page, so pages count from the end.
+    const next = rtl ? photos.length - 1 - page : page;
     if (next !== index) setIndex(next);
   };
 
@@ -94,11 +98,18 @@ function Gallery({ provider, width }: { provider: ProviderDetail; width: number 
   return (
     <View style={{ width, height }}>
       <ScrollView
+        ref={scroller}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={32}
+        // In Arabic the photos run from the right and you swipe right for the next one,
+        // so the gallery opens scrolled to that end (as the updates row on Home does).
+        contentContainerStyle={{ flexDirection: row }}
+        onContentSizeChange={() => {
+          if (rtl) scroller.current?.scrollToEnd({ animated: false });
+        }}
       >
         {photos.map((uri, i) => (
           <Photo
@@ -210,9 +221,10 @@ export default function ProviderScreen() {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const { colors, dark } = useTheme();
-  const { s, f, row, rtl, plural, categoryName, distance } = useI18n();
+  const { s, f, row, rtl, mirror, plural, categoryName, distance } = useI18n();
   const styles = useStyles();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `claim`: a code from a claim poster's link (haddak://p/<slug>?claim=<code>), see p/[slug].tsx.
+  const { id, claim: claimCodeParam } = useLocalSearchParams<{ id: string; claim?: string }>();
   const { coords, status: locationStatus } = useLocation();
   const [notice, setNotice] = useState<string | null>(null);
   const auth = useAuth();
@@ -232,7 +244,10 @@ export default function ProviderScreen() {
     review_count: number;
   } | null>(null);
   // 'remove': the report sheet with "This is my business and I want it removed" already chosen.
-  const [sheet, setSheet] = useState<'share' | 'report' | 'remove' | 'claim' | null>(null);
+  // 'phone': "Know their number? Add it" (B38).
+  const [sheet, setSheet] = useState<'share' | 'report' | 'remove' | 'claim' | 'phone' | null>(null);
+  // The poster's claim code opens the claim sheet once, by itself.
+  const [codeOffered, setCodeOffered] = useState(false);
   const favourites = useFavourites();
   const saved = favourites.isFavourite(id);
   // Scale of the heart; kept in state so the same value lives for the whole screen.
@@ -289,6 +304,12 @@ export default function ProviderScreen() {
   const claim = () => {
     if (requireSignIn(() => setSheet('claim'))) setSheet('claim');
   };
+
+  // Opened from a claim poster while signed in: the claim sheet is open at once,
+  // with the code filled in. Signed out, the claim card's button signs in first
+  // and the sheet still gets the code.
+  const codeSheetOpen =
+    Boolean(claimCodeParam) && !codeOffered && auth.status === 'signedIn' && provider?.claimed === false;
 
   // OpenStreetMap's licence asks for attribution; the line links to its copyright page.
   const openOsmCopyright = () => {
@@ -614,7 +635,7 @@ export default function ProviderScreen() {
               </View>
               {provider.distance_m !== null ? (
                 <>
-                  <View style={[styles.fact, styles.factDivided]} accessible>
+                  <View style={[styles.fact, mirror(styles.factDivided)]} accessible>
                     <View style={[styles.factValue, { flexDirection: row }]}>
                       <MapPin color={colors.primary} size={size.iconSmall} strokeWidth={size.stroke} />
                       <Txt role="title">{distance(provider.distance_m)}</Txt>
@@ -625,7 +646,7 @@ export default function ProviderScreen() {
                   </View>
                 </>
               ) : null}
-              <View style={[styles.fact, styles.factWide, styles.factDivided]} accessible>
+              <View style={[styles.fact, styles.factWide, mirror(styles.factDivided)]} accessible>
                 <View style={[styles.factValue, { flexDirection: row }]}>
                   <Banknote color={colors.primary} size={size.iconSmall} strokeWidth={size.stroke} />
                   <Txt role="title" numberOfLines={2} style={styles.factText} content>
@@ -790,6 +811,20 @@ export default function ProviderScreen() {
               {s.provider.noPhone}
             </Txt>
           )}
+          {/* B38: anyone may send the missing number; the founder checks it first. */}
+          {provider.phone || provider.claimed ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={s.addPhone.open}
+              onPress={() => setSheet('phone')}
+              hitSlop={{ top: space.sm, bottom: space.sm }}
+              style={({ pressed }) => [styles.claimLink, pressed ? styles.dim : null]}
+            >
+              <Txt role="label" center style={styles.reportText}>
+                {s.addPhone.open}
+              </Txt>
+            </Pressable>
+          )}
           <View style={[styles.actions, { flexDirection: row }]}>
             {provider.phone ? (
               <>
@@ -848,8 +883,21 @@ export default function ProviderScreen() {
           onClose={() => setSheet(null)}
         />
       ) : null}
-      {sheet === 'claim' ? (
-        <ClaimSheet providerId={provider.id} name={provider.name} onClose={() => setSheet(null)} />
+      {sheet === 'claim' || codeSheetOpen ? (
+        <ClaimSheet
+          providerId={provider.id}
+          name={provider.name}
+          initialCode={claimCodeParam}
+          onClose={() => {
+            setSheet(null);
+            setCodeOffered(true);
+            // After a claim with the code the listing is theirs: show it as owned.
+            load.reload();
+          }}
+        />
+      ) : null}
+      {sheet === 'phone' ? (
+        <AddPhoneSheet providerId={provider.id} name={provider.name} onClose={() => setSheet(null)} />
       ) : null}
     </View>
   );
@@ -1024,7 +1072,7 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
     gap: space.xxs,
   },
-  // borderStart follows the reading direction, so the hairline mirrors in Arabic.
+  // borderStart, through `mirror`, follows the reading direction: the hairline mirrors in Arabic.
   factDivided: {
     borderStartWidth: size.hairline,
     borderColor: c.divider,

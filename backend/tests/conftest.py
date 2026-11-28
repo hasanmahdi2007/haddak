@@ -85,7 +85,9 @@ def migrated_database():
         connection.execute(
             text(
                 "DROP TABLE IF EXISTS price_survey, price_estimates, price_jobs, "
-                "claims, hire_checks, assist_quota, assist_log, assist_cache, "
+                "claim_codes, phone_suggestions, capture_users, "
+                "street_captures, search_log, claims, hire_checks, assist_quota, assist_log, "
+                "assist_cache, "
                 "places, "
                 "follows, banners, stories, "
                 "provider_reports, provider_suggestions, contact_events, contact_event_months, "
@@ -118,7 +120,8 @@ def empty_tables(migrated_database):
         connection.execute(
             text(
                 "TRUNCATE price_survey, price_estimates, price_jobs, "
-                "claims, assist_quota, assist_log, assist_cache, hire_checks, follows, "
+                "claim_codes, phone_suggestions, capture_users, street_captures, "
+                "search_log, claims, assist_quota, assist_log, assist_cache, hire_checks, follows, "
                 "banners, "
                 "stories, "
                 "provider_reports, provider_suggestions, contact_events, contact_event_months, "

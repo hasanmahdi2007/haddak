@@ -14,15 +14,15 @@ See docs/FAIR_PRICE.md (founder decisions 3.0) and "Fair price" in docs/SCHEMA.m
 
 Every new table gets Row Level Security, like all the others (see 0012).
 
-Revision ID: 0020
-Revises: 0019
+Revision ID: 0021
+Revises: 0020
 """
 
 from alembic import op
 from sqlalchemy import text
 
-revision = "0020"
-down_revision = "0019"
+revision = "0021"
+down_revision = "0020"
 branch_labels = None
 depends_on = None
 

@@ -221,6 +221,10 @@ export function createMockApi(
   // Nobody approves them in mock mode: they stay pending.
   const claims: Claim[] = [];
   let claimTimes: number[] = [];
+  // Street capture in mock mode: the account may always capture; claim codes
+  // made in this session work in "Claim it" (by listing id), others are 422.
+  const mockClaimCodes = new Map<string, string>();
+  let phoneSuggestionTimes: number[] = [];
   // "Did you hire them?" questions. One starts ready to ask (a call to the
   // plumber yesterday), so the sheet can be seen without waiting 12 hours.
   const hireChecks: MockHireCheck[] = [
@@ -899,15 +903,68 @@ export function createMockApi(
           throw new ApiError(409, 'You already asked to claim this listing');
         }
         if ((input.message ?? '').length > 500) throw new ApiError(422, 'message is too long');
+        const code = input.claim_code?.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code && mockClaimCodes.get(providerId) !== code) {
+          throw new ApiError(422, 'This claim code is not valid for this listing');
+        }
         const claim: Claim = {
           id: `00000000-0000-4000-d000-${String(now).slice(-12).padStart(12, '0')}`,
           provider_id: providerId,
-          status: 'pending',
+          status: code ? 'approved' : 'pending',
+          method: code ? 'code' : null,
           created_at: new Date(now).toISOString(),
         };
+        if (code) mockClaimCodes.delete(providerId);
         claims.push(claim);
         if (__DEV__) console.log('[mock] claim:', providerId, input);
         return claim;
+      }),
+
+    getCaptureAccess: () =>
+      respondAuth(() => ({ allowed: true, user_id: '00000000-0000-4000-8000-000000000001' })),
+
+    captureShop: (input) =>
+      respondAuth(() => {
+        if (!/^\+\d{8,15}$/.test(input.phone)) throw new ApiError(422, 'phone must be in international format');
+        const name = input.name.trim();
+        if (name.length < 1 || name.length > 100) throw new ApiError(422, 'name must be 1 to 100 characters');
+        const listing = buildOwnProvider({
+          name,
+          category_id: input.category_id,
+          description: '',
+          price_text: null,
+          phone: input.phone,
+          whatsapp: null,
+          lat: input.lat,
+          lng: input.lng,
+          area_name: input.area_name || 'Haret Hreik',
+          photos: [],
+          verification_doc_url: null,
+        });
+        const raw = Array.from({ length: 8 }, () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 31)]).join('');
+        mockClaimCodes.set(listing.id, raw);
+        if (__DEV__) console.log('[mock] capture:', input);
+        return {
+          outcome: 'created' as const,
+          provider: { ...listing, claimed: false, status: 'unverified' as const, source: 'capture' as const },
+          claim_code: `${raw.slice(0, 4)}-${raw.slice(4)}`,
+          claim_code_expires_at: new Date(Date.now() + 60 * 24 * HOUR_MS).toISOString(),
+        };
+      }),
+
+    suggestPhone: (providerId, input) =>
+      respond(() => {
+        const now = Date.now();
+        phoneSuggestionTimes = phoneSuggestionTimes.filter((time) => now - time < HOUR_MS);
+        if (phoneSuggestionTimes.length >= 10) {
+          throw new ApiError(429, 'Too many requests', Math.ceil((phoneSuggestionTimes[0] + HOUR_MS - now) / 1000));
+        }
+        phoneSuggestionTimes.push(now);
+        const provider = find((p) => p.id === providerId);
+        if (provider.claimed || provider.phone) throw new ApiError(409, 'This listing already has a number or an owner');
+        if (!/^\+\d{8,15}$/.test(input.phone)) throw new ApiError(422, 'phone must be in international format');
+        if (__DEV__) console.log('[mock] phone suggestion:', providerId, input);
+        return { id: `00000000-0000-4000-e000-${String(now).slice(-12).padStart(12, '0')}` };
       }),
 
     controls: {

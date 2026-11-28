@@ -27,11 +27,14 @@ from app.request_logging import REQUEST_ID_HEADER, configure_logging, log_reques
 from app.routers import (
     admin,
     assist,
+    capture,
     categories,
     claims,
+    coverage,
     follows,
     hire_checks,
     me,
+    phone_suggestions,
     posts,
     prices,
     providers,
@@ -240,5 +243,10 @@ api.include_router(assist.router)
 api.include_router(admin.router)
 api.include_router(claims.router)
 api.include_router(claims.admin_router)
+api.include_router(phone_suggestions.router)
+api.include_router(phone_suggestions.admin_router)
+api.include_router(capture.router)
+api.include_router(capture.admin_router)
+api.include_router(coverage.router)
 
 app.include_router(api)

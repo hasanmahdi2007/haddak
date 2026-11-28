@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, TextInput, View } from 'react-native';
@@ -19,6 +20,8 @@ interface Props {
   providerId: string;
   name: string;
   onClose: () => void;
+  /** A claim code from a claim poster's link (`?claim=`), filled in for the owner. */
+  initialCode?: string;
 }
 
 /**
@@ -26,17 +29,22 @@ interface Props {
  * photo (private, through the same uploader as profile proof), then send. The
  * founder approves by hand; after that the listing shows in My business.
  * Opened only when signed in (the profile screen calls requireSignIn first).
+ *
+ * With a claim code from the poster Haddak left at the shop (B37), the claim
+ * is approved at once and the sheet says the listing is theirs.
  */
-export function ClaimSheet({ providerId, name, onClose }: Props) {
+export function ClaimSheet({ providerId, name, onClose, initialCode }: Props) {
+  const router = useRouter();
   const { colors } = useTheme();
   const { s, f } = useI18n();
   const styles = useStyles();
   const inputStyle = useInputStyle();
   const [message, setMessage] = useState('');
   const [proof, setProof] = useState<PickedImage | null>(null);
-  const [focused, setFocused] = useState(false);
+  const [focused, setFocused] = useState<'message' | 'code' | null>(null);
+  const [code, setCode] = useState(initialCode ?? '');
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<'pending' | 'approved' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const uploading = proof?.state === 'uploading';
@@ -46,13 +54,15 @@ export function ClaimSheet({ providerId, name, onClose }: Props) {
     setSending(true);
     setError(null);
     try {
-      await api.claimProvider(providerId, {
+      const claim = await api.claimProvider(providerId, {
         message: message.trim() || null,
         // A proof that failed to upload is simply not sent; the claim still works without it.
         verification_doc_url: proof?.state === 'done' ? proof.url : null,
+        claim_code: code.trim() || null,
       });
-      setSent(true);
-      AccessibilityInfo.announceForAccessibility(s.claim.thanksTitle);
+      const approved = claim.status === 'approved';
+      setSent(approved ? 'approved' : 'pending');
+      AccessibilityInfo.announceForAccessibility(approved ? s.claimCode.approvedTitle : s.claim.thanksTitle);
     } catch (cause) {
       setError(errorText(cause));
     } finally {
@@ -65,6 +75,7 @@ export function ClaimSheet({ providerId, name, onClose }: Props) {
     if (!(cause instanceof ApiError)) return s.claim.failed;
     if (cause.status === 429) return s.claim.rateLimited;
     if (cause.status === 404) return s.claim.gone;
+    if (cause.status === 422 && code.trim()) return s.claimCode.invalid;
     if (cause.status === 409) {
       if (/already asked/i.test(cause.message)) return s.claim.alreadyAsked;
       if (/provider profile/i.test(cause.message)) return s.claim.hasProfile;
@@ -72,6 +83,31 @@ export function ClaimSheet({ providerId, name, onClose }: Props) {
     }
     return s.claim.failed;
   };
+
+  if (sent === 'approved') {
+    return (
+      <Sheet title={f(s.claim.title, { name })} closeLabel={s.claim.close} onClose={onClose}>
+        <View style={styles.thanks} accessibilityLiveRegion="polite">
+          <View style={styles.thanksDisc}>
+            <Check color={colors.onSignature} size={size.iconLarge} strokeWidth={size.strokeBold} />
+          </View>
+          <Txt role="title" center>
+            {s.claimCode.approvedTitle}
+          </Txt>
+          <Txt color="textMuted" center>
+            {s.claimCode.approvedBody}
+          </Txt>
+        </View>
+        <Button
+          label={s.claimCode.openBusiness}
+          onPress={() => {
+            onClose();
+            router.push('/my-business');
+          }}
+        />
+      </Sheet>
+    );
+  }
 
   if (sent) {
     return (
@@ -100,15 +136,33 @@ export function ClaimSheet({ providerId, name, onClose }: Props) {
         <TextInput
           value={message}
           onChangeText={setMessage}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={() => setFocused('message')}
+          onBlur={() => setFocused(null)}
           placeholder={s.claim.messagePlaceholder}
           placeholderTextColor={colors.textSubtle}
           accessibilityLabel={s.claim.message}
           multiline
           maxLength={MESSAGE_MAX}
           selectionColor={colors.primary}
-          style={inputStyle(focused, null, true)}
+          style={inputStyle(focused === 'message', null, true)}
+        />
+      </Field>
+
+      <Field label={s.claimCode.field} optional hint={s.claimCode.fieldHint}>
+        <TextInput
+          value={code}
+          onChangeText={setCode}
+          onFocus={() => setFocused('code')}
+          onBlur={() => setFocused(null)}
+          placeholder={s.claimCode.placeholder}
+          placeholderTextColor={colors.textSubtle}
+          accessibilityLabel={s.claimCode.field}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={20}
+          selectionColor={colors.primary}
+          // Letters and digits from the poster read left to right in Arabic too.
+          style={[inputStyle(focused === 'code'), styles.ltr]}
         />
       </Field>
 
@@ -123,6 +177,10 @@ export function ClaimSheet({ providerId, name, onClose }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
+  ltr: {
+    writingDirection: 'ltr',
+    textAlign: 'left',
+  },
   thanks: {
     alignItems: 'center',
     gap: space.sm,

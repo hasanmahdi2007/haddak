@@ -56,14 +56,14 @@ CREATE TABLE providers (
     show_contact_count    BOOLEAN NOT NULL DEFAULT FALSE,   -- owner's choice: show "contacts this month" publicly
     opening_hours         JSONB,                    -- null means hours not provided; shape below
     source                TEXT NOT NULL DEFAULT 'owner'     -- who created the listing
-                          CHECK (source IN ('owner', 'suggestion', 'osm')),
+                          CHECK (source IN ('owner', 'suggestion', 'osm', 'capture')),  -- 'capture': 0020
     osm_ref               TEXT UNIQUE,              -- 'node/123' or 'way/456' for OpenStreetMap imports, else NULL
     sponsor_hook          TEXT CHECK (char_length(sponsor_hook) <= 80),  -- one-sentence pitch, shown only while sponsored
     price_amount          NUMERIC(12,2) CHECK (price_amount > 0),        -- structured price, e.g. 15.00
     price_unit            TEXT CHECK (price_unit IN ('hour', 'visit', 'job', 'item', 'month')),
     price_currency        TEXT NOT NULL DEFAULT 'USD' CHECK (price_currency IN ('USD', 'LBP')),
     available_until       TIMESTAMPTZ,                                   -- "Available now" until this moment; NULL = off
-    price_note            TEXT CHECK (char_length(price_note) <= 140),   -- 0020: owner's own words under their prices
+    price_note            TEXT CHECK (char_length(price_note) <= 140),   -- 0021: owner's own words under their prices
                                                                          -- ("Includes original parts and a 6-month warranty")
     CONSTRAINT providers_price_amount_unit_together
         CHECK ((price_amount IS NULL) = (price_unit IS NULL)),
@@ -137,6 +137,18 @@ CREATE TABLE provider_suggestions (
     CONSTRAINT provider_suggestions_lat_lng_together CHECK ((lat IS NULL) = (lng IS NULL))
 );
 
+-- "Know their number? Add it" (0020): a phone number for an unclaimed listing
+-- that has none, sent by anyone, applied or deleted by the admin.
+-- Anonymous like provider_suggestions: no user id and no IP address.
+CREATE TABLE phone_suggestions (
+    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    provider_id  UUID NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+    phone        TEXT NOT NULL,                      -- E.164, like providers.phone
+    note         TEXT CHECK (char_length(note) <= 200),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX phone_suggestions_provider_idx ON phone_suggestions (provider_id);
+
 -- "Something is wrong with this listing": sent by anyone, read by the admin.
 -- Deliberately no user id and no IP address.
 CREATE TABLE provider_reports (
@@ -161,11 +173,32 @@ CREATE TABLE claims (
     status                TEXT NOT NULL DEFAULT 'pending'
                           CHECK (status IN ('pending', 'approved', 'rejected')),
     created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
-    decided_at            TIMESTAMPTZ               -- set when approved or rejected
+    decided_at            TIMESTAMPTZ,              -- set when approved or rejected
+    -- 0020: how an approved claim was proven (LAUNCH_PLAYBOOK.md F1):
+    -- 'code' (a one-time claim code from a poster), 'call' or 'proof'
+    -- (both to be set by the admin's approve, B36). NULL while pending, when
+    -- rejected, and for claims approved by the admin until B36.
+    method                TEXT CHECK (method IN ('code', 'call', 'proof'))
 );
 -- One open claim per user and listing.
 CREATE UNIQUE INDEX claims_one_pending_idx ON claims (provider_id, user_id) WHERE status = 'pending';
 CREATE INDEX claims_status_created_idx ON claims (status, created_at);
+
+-- One-time claim codes (0020), printed on the owner's strip of a claim poster
+-- (street capture, LAUNCH_PLAYBOOK.md F1 level 1). Scanning or typing the code
+-- and signing in approves the claim at once. Only a hash is stored: the code
+-- itself is shown once, to the person making the poster, so a copy of the
+-- database hands out no claims. Single use, tied to one listing, 60 days.
+CREATE TABLE claim_codes (
+    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    provider_id  UUID NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+    code_hash    TEXT NOT NULL UNIQUE,            -- SHA-256 hex of the code, upper case, without '-'
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at   TIMESTAMPTZ NOT NULL,            -- created_at + 60 days
+    used_at      TIMESTAMPTZ,                     -- set once, when a claim used it
+    claim_id     UUID REFERENCES claims(id) ON DELETE SET NULL   -- the claim it approved
+);
+CREATE INDEX claim_codes_provider_idx ON claim_codes (provider_id);
 
 -- A short post by a verified provider. Shown for 24 hours, then simply
 -- filtered out by time (rows are not deleted by any background job).
@@ -217,6 +250,45 @@ CREATE TABLE hire_checks (
 CREATE INDEX hire_checks_user_contacted_idx ON hire_checks (user_id, contacted_at);
 CREATE INDEX hire_checks_provider_answer_idx ON hire_checks (provider_id, answer, answered_at);
 
+-- Street capture (0020, LAUNCH_PLAYBOOK.md F2.2). Who may use it: Supabase
+-- user ids the founder adds in the admin page (himself, later student area
+-- captains). The app's capture screen uses the normal sign-in; the API checks
+-- this table, and the Storage rules of the `street-captures` bucket check it
+-- too (supabase/storage_setup.sql), so no secret is ever in the app.
+CREATE TABLE capture_users (
+    user_id     UUID PRIMARY KEY,                    -- Supabase auth user id
+    note        TEXT CHECK (char_length(note) <= 100),   -- e.g. 'Founder', 'Captain Hamra'
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- One row per shop captured on the street: who captured it, the private sign
+-- photo, and what happened (a new listing, the phone added to a listing that
+-- was already there, or a listing that already had a number).
+CREATE TABLE street_captures (
+    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    provider_id  UUID NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+    user_id      UUID NOT NULL,                      -- the capture user
+    photo_url    TEXT,                               -- signed link into `street-captures`, or NULL
+    outcome      TEXT NOT NULL
+                 CHECK (outcome IN ('created', 'phone_added', 'already_listed')),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX street_captures_created_idx ON street_captures (created_at);
+CREATE INDEX street_captures_user_idx ON street_captures (user_id);   -- for DELETE /me
+
+-- What people search for, per area (0020), for the admin's area coverage
+-- (B39). One row per category searched: a category search (the list's first
+-- page) or each category the assistant searched. No user id, no IP and no
+-- position: only the area (the place whose circle holds the search centre,
+-- the one with the nearest centre if several do; NULL outside every place).
+CREATE TABLE search_log (
+    id           BIGSERIAL PRIMARY KEY,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    category_id  INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    place_id     INTEGER REFERENCES places(id) ON DELETE SET NULL
+);
+CREATE INDEX search_log_place_created_idx ON search_log (place_id, created_at);
+
 -- Towns and neighbourhoods the assistant can centre a search on. Reference
 -- data, inserted by migration 0006 (about 80 rows, APPROXIMATE hand-placed
 -- centres), to be replaced by a GeoNames import.
@@ -230,7 +302,7 @@ CREATE TABLE places (
     district    TEXT NOT NULL,                      -- tells same-named places apart
     location    GEOGRAPHY(Point, 4326) NOT NULL,    -- centre
     radius_m    INTEGER NOT NULL CHECK (radius_m BETWEEN 100 AND 50000),  -- rough size
-    region      TEXT NOT NULL                       -- 0020: fair-price region, from `district` (see "Fair price")
+    region      TEXT NOT NULL                       -- 0021: fair-price region, from `district` (see "Fair price")
                 CHECK (region IN ('beirut', 'mount-lebanon', 'north', 'south', 'bekaa'))
 );
 CREATE INDEX places_name_en_trgm_idx ON places USING GIN (normalize_name(name_en) gin_trgm_ops);
@@ -262,7 +334,7 @@ CREATE TABLE assist_log (
 );
 CREATE INDEX assist_log_created_idx ON assist_log (created_at);
 
--- Fair price (migration 0020, FAIR_PRICE.md). The jobs people pay for, one row
+-- Fair price (migration 0021, FAIR_PRICE.md). The jobs people pay for, one row
 -- per job of FAIR_PRICE.md section 5. Loaded (insert or update by slug) by
 -- scripts/import_price_estimates.py from backend/data/price_jobs.csv; a job
 -- missing from the file is set active = false, never deleted.
@@ -326,7 +398,7 @@ CREATE TABLE price_survey (
 CREATE INDEX price_survey_job_region_date_idx ON price_survey (price_job_id, region, surveyed_on);
 ```
 
-Migrations: `0001` created the first four tables; `0002` added `providers.show_contact_count`, `providers.opening_hours` and the `provider_suggestions` table; `0003` added the `unverified` status, made `providers.owner_user_id` nullable, and added `providers.source`, `provider_suggestions.lat` / `lng` and the `provider_reports` table; `0004` added `providers.sponsor_hook` and the `stories`, `banners` and `follows` tables; `0005` added `providers.price_amount`, `price_unit` and `price_currency`; `0006` added `pg_trgm`, `normalize_name()`, the `places` table with its first rows, and the `assist_cache` and `assist_log` tables; `0007` added the `hire_checks` table; `0008` added `providers.available_until`; `0009` added categories (power, appliance repair, pharmacy); `0010` added `source = 'osm'`, `providers.osm_ref`, made `providers.phone` nullable for `osm` rows only, added the `remove_my_business` report reason and the `claims` table; `0011` added the `assist_quota` table; `0012` turned on Row Level Security everywhere and took every privilege from Supabase's `anon` and `authenticated` roles; `0013` fixed the search path of `normalize_name()`; `0014` added the category tree (`categories.parent_id` groups); `0015` added indexes for `DELETE /me` and two foreign keys; `0016` added `categories.aliases` and trigram indexes on the category names; `0017` added 85 categories (tree v2, below) and aliases for all of them; `0018` added `contact_event_dedup` and `contact_events.counts_publicly`; `0019` added trigram indexes on `normalize_name(providers.name)` and `normalize_name(providers.area_name)`, an index on `stories (expires_at)` (all three built `CONCURRENTLY`) and the `contact_event_months` table; `0020` added fair price phase 1: the `price_jobs`, `price_estimates` and `price_survey` tables, `places.region` (filled from `district`) and `providers.price_note`.
+Migrations: `0001` created the first four tables; `0002` added `providers.show_contact_count`, `providers.opening_hours` and the `provider_suggestions` table; `0003` added the `unverified` status, made `providers.owner_user_id` nullable, and added `providers.source`, `provider_suggestions.lat` / `lng` and the `provider_reports` table; `0004` added `providers.sponsor_hook` and the `stories`, `banners` and `follows` tables; `0005` added `providers.price_amount`, `price_unit` and `price_currency`; `0006` added `pg_trgm`, `normalize_name()`, the `places` table with its first rows, and the `assist_cache` and `assist_log` tables; `0007` added the `hire_checks` table; `0008` added `providers.available_until`; `0009` added categories (power, appliance repair, pharmacy); `0010` added `source = 'osm'`, `providers.osm_ref`, made `providers.phone` nullable for `osm` rows only, added the `remove_my_business` report reason and the `claims` table; `0011` added the `assist_quota` table; `0012` turned on Row Level Security everywhere and took every privilege from Supabase's `anon` and `authenticated` roles; `0013` fixed the search path of `normalize_name()`; `0014` added the category tree (`categories.parent_id` groups); `0015` added indexes for `DELETE /me` and two foreign keys; `0016` added `categories.aliases` and trigram indexes on the category names; `0017` added 85 categories (tree v2, below) and aliases for all of them; `0018` added `contact_event_dedup` and `contact_events.counts_publicly`; `0019` added trigram indexes on `normalize_name(providers.name)` and `normalize_name(providers.area_name)`, an index on `stories (expires_at)` (all three built `CONCURRENTLY`) and the `contact_event_months` table; `0020` added `source = 'capture'`, `claims.method` and the `claim_codes`, `phone_suggestions`, `capture_users`, `street_captures` and `search_log` tables (street capture, "Know their number?", area coverage); `0021` added fair price phase 1: the `price_jobs`, `price_estimates` and `price_survey` tables, `places.region` (filled from `district`) and `providers.price_note`.
 
 ### `providers.status`
 
@@ -345,13 +417,17 @@ Who moves a profile between statuses:
 
 ### `providers.source` and unclaimed listings
 
-`source = 'owner'`: the provider created the profile in the app. `source = 'suggestion'`: the admin published it from a row in `provider_suggestions`; it starts `unverified` with `owner_user_id = NULL` ("listed by the community"). `source = 'osm'`: imported from OpenStreetMap by `backend/scripts/import_osm.py` (below); also `unverified` with no owner.
+`source = 'owner'`: the provider created the profile in the app. `source = 'suggestion'`: the admin published it from a row in `provider_suggestions`; it starts `unverified` with `owner_user_id = NULL` ("listed by the community"). `source = 'osm'`: imported from OpenStreetMap by `backend/scripts/import_osm.py` (below); also `unverified` with no owner. `source = 'capture'`: created on the street by a capture user (`POST /capture`, `API.md`); `unverified`, no owner, always with a phone. A shop that was already listed nearby under the same or a similar name gets the phone added instead (its `source` stays, so an OpenStreetMap listing keeps its attribution).
 
-Claiming: a signed-in user sends a claim (`claims` row, `pending`). When the founder approves, `owner_user_id` is set to the claimer, the other pending claims for that listing are rejected, and, if the claim carried proof, the proof is copied to `verification_doc_url` and an `unverified` listing becomes `pending` (the owner's proof rule). `source` does not change on a claim, so an OpenStreetMap listing keeps its attribution.
+Claiming: a signed-in user sends a claim (`claims` row, `pending`). With a valid one-time claim code (`claim_codes`) the claim is approved at once instead (`method = 'code'`, the same effects as the admin's approve below; the code is marked used). When the founder approves, `owner_user_id` is set to the claimer, the other pending claims for that listing are rejected, and, if the claim carried proof, the proof is copied to `verification_doc_url` and an `unverified` listing becomes `pending` (the owner's proof rule). `source` does not change on a claim, so an OpenStreetMap listing keeps its attribution.
 
 ### OpenStreetMap import (`source = 'osm'`)
 
-`backend/scripts/import_osm.py` asks the public Overpass API once for a bounding box (default Greater Beirut) and maps OSM tags to existing category slugs; tags that map to nothing are skipped and no category is ever created. Only named places are kept. It stores the name, the point (a way's centre), phone and WhatsApp from `phone` / `contact:phone` / `contact:whatsapp` (normalised to `+961…`; NULL when missing or unreadable), simple `opening_hours` (anything complex is left NULL) and the area from `addr:*` tags (else the nearest row in `places`). Rows are `unverified`, `owner_user_id = NULL`, `photos = '{}'`, keyed by `osm_ref` so a re-run updates instead of duplicating. A re-run never touches a claimed listing, nor a listing's status (a rejected one stays rejected).
+`backend/scripts/import_osm.py` asks the public Overpass API for a bounding box (default Greater Beirut) and maps OSM tags to existing category slugs; tags that map to nothing are skipped and no category is ever created. Only named places are kept. It stores the name, the point (a way's centre), phone and WhatsApp from `phone` / `contact:phone` / `contact:whatsapp` (normalised to `+961…`; NULL when missing or unreadable), simple `opening_hours` (anything complex is left NULL) and the area from `addr:*` tags (else the nearest row in `places`). Rows are `unverified`, `owner_user_id = NULL`, `photos = '{}'`, keyed by `osm_ref` so a re-run updates instead of duplicating. A re-run never touches a claimed listing, nor a listing's status (a rejected one stays rejected). Missing hours are stored as SQL NULL (not JSON `null`).
+
+Every query is clipped to Lebanon's national boundary (the OSM area of relation 184843, `ISO3166-1 = LB`), not only to the box: a box around Lebanon also holds Damascus and the Syrian border towns, and the first production import (2026-11-21) took about 1,000 Syrian shops that way. `--lebanon` imports the whole country as four regions (South; Beirut and Mount Lebanon; North; Bekaa), one Overpass request after the other with a pause between them, because one request for the whole country times out. An Overpass answer that reports a runtime error (it can come back as HTTP 200 with partial data) stops the run before anything is written.
+
+`--lebanon --prune` also deletes the OSM listings that this full run did not return: places outside Lebanon, places deleted from OpenStreetMap, or ones that lost their name or tag. It only deletes rows with `source = 'osm'`, `owner_user_id = NULL`, a status other than `rejected` (the founder's decision is kept), and no claim, review or follow pointing at them; those are counted and kept. Pruning is refused for a partial run (one box, `--limit`).
 
 Licence: OpenStreetMap data is under the ODbL. Haddak shows it with attribution ("Data © OpenStreetMap contributors", via `data_source` in the API). If the database itself (or an extract of it) is ever shared, the OSM-derived part must stay under the ODbL. Owners who did not ask to be listed can claim the listing or report it with "This is my business and I want it removed" (`remove_my_business`); the founder then rejects it. `UNIQUE (owner_user_id)` still means one profile per user: Postgres lets any number of rows have NULL there.
 
@@ -396,6 +472,9 @@ A missing day (or an empty list) means closed that day. `NULL` for the whole col
 - On Supabase the tables are owned by the role `haddak_api` that the backend logs in as (see `DEPLOY.md`); locally they are owned by `haddak`.
 - Place lookup: exact match on `normalize_name()` of `name_en`, `name_ar` or an alias first; otherwise the best `similarity()` of 0.35 or more. Several rows are returned only when they share the English name (same name, different districts).
 - Publishing a suggestion creates the provider and deletes the suggestion in one transaction.
+- Phone suggestions are only for public listings with no owner and neither `phone` nor `whatsapp`. Applying one sets `providers.phone` and deletes every phone suggestion of that listing, in one transaction; a listing that got a phone or an owner meanwhile is 409.
+- Street capture is open only to user ids in `capture_users`. Matching an existing listing, claim codes and the poster are described in `API.md` ("Street capture").
+- `search_log` and `phone_suggestions` hold no user id, no IP and no position. `street_captures.user_id` and `capture_users` do: `DELETE /me` deletes that user's rows in both (the listings they captured stay).
 - Hire checks ("Did you hire them?"): a `whatsapp` or `call` contact event sent with a valid login token creates a `hire_checks` row, unless the same user already has one for that provider with `contacted_at` in the last 7 days (answered or not), or the user owns the provider. Only that user may answer, and only once. A review is "hired through Haddak" when its author has a `hired` answer for that provider (computed when read, so a review written later also counts). `confirmed_hires` = `hired` answers with `answered_at` in the last 90 days. `no_answer` answers are shown to the admin only. Search ranking does not use hire checks yet.
 
 ## Retention
@@ -407,6 +486,7 @@ Some tables only ever grow. `backend/scripts/retention.py` (a dry run by default
 | `stories` | Rows that expired more than 30 days ago are deleted. | Nothing shows an expired story; the feed and the profile filter on `expires_at > now`. |
 | `assist_log` | Rows older than 180 days are deleted. | The spending caps read only the current day and month; the "most wanted" list is about recent searches. |
 | `contact_events` | **Monthly roll-up** (the choice, 2026-11-25): rows older than the current month plus the 3 full months before it are added up into `contact_event_months` (one row per provider, month and type) and then deleted. | The owner's stats and the public count read only the current month. The roll-up keeps the history (the evidence for selling featured placement later) at a few rows per provider per month instead of one row per tap. A plain prune was rejected because it would lose that history. |
+| `search_log` | Rows older than 180 days are deleted. | Area coverage reads the last 90 days. |
 | `assist_quota`, `contact_event_dedup` | Already cleaned by the API itself (rows older than two days; expired keys). | |
 
 At about 10 contact events per daily user, raw rows are kept for at most four months, which keeps `contact_events` well under the free plan's 500 MB (`SYSTEM_DESIGN.md` §6, "Free-plan limits").
@@ -531,7 +611,7 @@ Inputs: `lat`, `lng`, `radius_m`, optional `category_id` (matches the category o
 
    `sort=distance`: with `q`, name matches first; then verified first; among non-verified, those with a phone or WhatsApp first; then `distance_m`, then `id`. `sort=price`: `price_amount` ascending (NULL last), then the order above.
 
-## Fair price (migration 0020, 2026-11-28)
+## Fair price (migration 0021, 2026-11-28)
 
 Phase 1 of `FAIR_PRICE.md` (founder decisions 3.0). Neutral numbers only: no "expensive", "unfair" or "above" anywhere, and never a judgement of one business.
 

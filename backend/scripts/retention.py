@@ -35,6 +35,8 @@ from app.db import SessionLocal  # noqa: E402
 
 STORY_DAYS = 30
 ASSIST_LOG_DAYS = 180
+# search_log (area coverage) reads the last 90 days; keep twice that.
+SEARCH_LOG_DAYS = 180
 # Raw contact events are kept for the current month plus this many full
 # months before it; older ones become monthly totals.
 CONTACT_MONTHS_KEPT = 3
@@ -51,6 +53,7 @@ class RetentionReport:
     contact_events_rolled_up: int
     contact_event_months_written: int
     contact_cutoff: date
+    search_log_deleted: int = 0
 
 
 def contact_cutoff_month(now: datetime) -> date:
@@ -77,6 +80,10 @@ def run_retention(db: Session, now: datetime, *, apply: bool) -> RetentionReport
     ).rowcount
     logs = db.execute(
         text("DELETE FROM assist_log WHERE created_at < :cutoff"), {"cutoff": log_cutoff}
+    ).rowcount
+    searches = db.execute(
+        text("DELETE FROM search_log WHERE created_at < :cutoff"),
+        {"cutoff": now - timedelta(days=SEARCH_LOG_DAYS)},
     ).rowcount
 
     # Add the old events to the monthly totals (adding to a total that an
@@ -114,6 +121,7 @@ def run_retention(db: Session, now: datetime, *, apply: bool) -> RetentionReport
         contact_events_rolled_up=rolled_up,
         contact_event_months_written=months_written,
         contact_cutoff=contact_cutoff,
+        search_log_deleted=searches,
     )
 
 
@@ -131,6 +139,7 @@ def main() -> None:
     print(mode)
     print(f"  stories expired > {STORY_DAYS} days ago deleted: {report.stories_deleted}")
     print(f"  assist_log rows > {ASSIST_LOG_DAYS} days old deleted: {report.assist_log_deleted}")
+    print(f"  search_log rows > {SEARCH_LOG_DAYS} days old deleted: {report.search_log_deleted}")
     print(
         f"  contact_events before {report.contact_cutoff} summed into "
         f"{report.contact_event_months_written} monthly rows, then deleted: "

@@ -12,6 +12,9 @@
   GET and DELETE /api/v1/admin/reports,
   GET /api/v1/admin/claims and POST .../approve and .../reject,
   GET /api/v1/admin/stories and /banners, DELETE /admin/stories/{id} and /admin/providers/{id}/banner,
+  GET /api/v1/admin/phone-suggestions, POST .../apply and DELETE (Phones tab),
+  GET, PUT and DELETE /api/v1/admin/capture-users and GET /admin/captures (Capture tab),
+  GET /api/v1/admin/coverage (Coverage tab),
   plus the public GET /api/v1/categories (for the category list when publishing).
   The admin key lives in a JavaScript variable: it is gone when the tab is
   closed or reloaded, and is never written to storage or cookies.
@@ -112,6 +115,9 @@
       <button type="button" data-status="suggestions">Suggestions</button>
       <button type="button" data-status="reports">Reports</button>
       <button type="button" data-status="claims">Claims</button>
+      <button type="button" data-status="phones">Phones</button>
+      <button type="button" data-status="capture">Capture</button>
+      <button type="button" data-status="coverage">Coverage</button>
       <button type="button" data-status="posts">Posts</button>
       <button type="button" data-status="wanted">Wanted</button>
     </div>
@@ -124,7 +130,8 @@
 
 // The admin key. Memory only: never saved to browser storage or cookies.
 let adminKey = "";
-// Which tab is open: a profile status, "suggestions", "reports", "claims", "posts" or "wanted".
+// Which tab is open: a profile status, "suggestions", "reports", "claims",
+// "phones", "capture", "coverage", "posts" or "wanted".
 let currentStatus = "pending";
 // The category list for the Publish form. Loaded once, the first time the
 // Suggestions tab is opened.
@@ -247,6 +254,20 @@ async function loadList() {
       data = await callApi("GET", "/claims?status=pending");
       renderItem = renderClaim;
       doneText = data.total === 0 ? "No pending claims." : data.total + " pending claims.";
+    } else if (currentStatus === "phones") {
+      data = await callApi("GET", "/phone-suggestions?limit=100");
+      renderItem = renderPhoneSuggestion;
+      doneText = countMessage(data, "phone numbers to check");
+    } else if (currentStatus === "capture") {
+      const users = await callApi("GET", "/capture-users");
+      const captures = await callApi("GET", "/captures?limit=100");
+      showPanels();
+      renderCapture(users.items, captures);
+      showMessage(users.items.length + " people may capture; " + captures.total + " shops captured.", false);
+      return;
+    } else if (currentStatus === "coverage") {
+      await showCoverage("");
+      return;
     } else if (currentStatus === "wanted") {
       // What people asked the assistant for and did not find, plus AI spending.
       const wanted = await callApi("GET", "/assist/wanted");
@@ -875,6 +896,203 @@ function renderList(items, renderItem) {
   tabButtons.forEach(function (button) {
     button.setAttribute("aria-pressed", String(button.dataset.status === currentStatus));
   });
+}
+
+// ---------- Phones, Capture and Coverage tabs ----------
+
+function showPanels() {
+  keyPanel.hidden = true;
+  listPanel.hidden = false;
+  lockButton.hidden = false;
+}
+
+function markTab() {
+  tabButtons.forEach(function (button) {
+    button.setAttribute("aria-pressed", String(button.dataset.status === currentStatus));
+  });
+}
+
+// "Know their number? Add it": typed by anonymous visitors, so text only.
+function renderPhoneSuggestion(suggestion) {
+  const card = element("article", null, "card");
+  const provider = suggestion.provider;
+  const head = element("div", null, "card-head");
+  head.appendChild(element("h2", provider.name));
+  head.appendChild(element("span", provider.status, "badge"));
+  card.appendChild(head);
+
+  const table = element("dl");
+  addRow(table, "Area", element("span", provider.area_name));
+  addRow(table, "Number sent", element("span", suggestion.phone));
+  addRow(table, "Date", element("span", formatDate(suggestion.created_at)));
+  card.appendChild(table);
+  if (suggestion.note) card.appendChild(element("p", suggestion.note, "description"));
+
+  // The number can be corrected before applying (a missing digit, a space).
+  const form = element("form", null, "actions");
+  const phone = textInput("tel", suggestion.phone);
+  phone.setAttribute("aria-label", "Number to store");
+  form.appendChild(phone);
+  const apply = element("button", "Apply", "primary");
+  apply.type = "submit";
+  form.appendChild(apply);
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    try {
+      await callApi("POST", "/phone-suggestions/" + encodeURIComponent(suggestion.id) + "/apply", { phone: phone.value.trim() });
+      await loadList();
+      showMessage("Added the number to " + provider.name + ".", false);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  });
+  const remove = element("button", "Delete", "danger");
+  remove.type = "button";
+  remove.addEventListener("click", async function () {
+    try {
+      await callApi("DELETE", "/phone-suggestions/" + encodeURIComponent(suggestion.id));
+      await loadList();
+      showMessage("Deleted the number for " + provider.name + ".", false);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  });
+  form.appendChild(remove);
+  card.appendChild(form);
+  return card;
+}
+
+const OUTCOME_LABELS = {
+  created: "New listing",
+  phone_added: "Phone added to an existing listing",
+  already_listed: "Already listed (nothing changed)"
+};
+
+function renderCapture(users, captures) {
+  list.replaceChildren();
+
+  // Who may use street capture in the app (signed in with their own account).
+  const people = element("div", null, "card");
+  people.appendChild(element("h3", "Who may capture"));
+  people.appendChild(element("p", "Add a Supabase user id (the app's capture screen shows it, or Supabase → Authentication → Users). Removing someone works at once.", "muted"));
+  users.forEach(function (user) {
+    const row = element("div", null, "actions");
+    row.appendChild(element("span", (user.note ? user.note + " · " : "") + user.user_id));
+    const remove = element("button", "Remove", "danger");
+    remove.type = "button";
+    remove.addEventListener("click", async function () {
+      try {
+        await callApi("DELETE", "/capture-users/" + encodeURIComponent(user.user_id));
+        await loadList();
+      } catch (error) {
+        showMessage(error.message, true);
+      }
+    });
+    row.appendChild(remove);
+    people.appendChild(row);
+  });
+  const form = element("form", null, "publish-form");
+  const idInput = textInput("text", "");
+  const noteInput = textInput("text", "");
+  noteInput.required = false;  // the note is optional
+  formField(form, "User id", idInput);
+  formField(form, "Note (who is this?)", noteInput);
+  const add = element("button", "Allow street capture", "primary");
+  add.type = "submit";
+  form.appendChild(add);
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const userId = idInput.value.trim();
+    if (!/^[0-9a-fA-F-]{36}$/.test(userId)) {
+      showMessage("That is not a user id (36 characters, like 1b4e28ba-2fa1-11d2-883f-0016d3cca427).", true);
+      return;
+    }
+    try {
+      await callApi("PUT", "/capture-users/" + encodeURIComponent(userId), { note: noteInput.value.trim() || null });
+      await loadList();
+      showMessage("Street capture allowed for " + userId + ".", false);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  });
+  people.appendChild(form);
+  list.appendChild(people);
+
+  list.appendChild(element("h3", "Latest captures"));
+  if (captures.items.length === 0) list.appendChild(element("p", "Nothing captured yet.", "muted"));
+  captures.items.forEach(function (capture) {
+    const card = element("article", null, "card");
+    const head = element("div", null, "card-head");
+    head.appendChild(element("h2", capture.provider.name));
+    head.appendChild(element("span", OUTCOME_LABELS[capture.outcome] || capture.outcome, "badge"));
+    card.appendChild(head);
+    const table = element("dl");
+    addRow(table, "Area", element("span", capture.provider.area_name));
+    addRow(table, "Listing status", element("span", capture.provider.status));
+    addRow(table, "Sign photo", capture.photo_url ? link("Open photo", capture.photo_url) : element("span", "None"));
+    addRow(table, "By", element("span", capture.user_id));
+    addRow(table, "Date", element("span", new Date(capture.created_at).toLocaleString()));
+    card.appendChild(table);
+    list.appendChild(card);
+  });
+  markTab();
+}
+
+// Area coverage: is each area's top-20 covered by 3 listings with a phone?
+async function showCoverage(placeSlug) {
+  showMessage("Loading…", false);
+  try {
+    const path = "/coverage" + (placeSlug ? "?place=" + encodeURIComponent(placeSlug) : "");
+    const data = await callApi("GET", path);
+    showPanels();
+    renderCoverage(data, placeSlug);
+    showMessage(data.areas.length === 0 ? "No searches with a category in the last " + data.days + " days yet." : "Last " + data.days + " days. Full = at least " + data.target + " listings with a phone within " + data.radius_m / 1000 + " km of the area's centre.", false);
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+}
+
+function renderCoverage(data, placeSlug) {
+  list.replaceChildren();
+
+  const form = element("form", null, "actions");
+  const slugInput = textInput("text", placeSlug);
+  slugInput.placeholder = "Area slug, e.g. hamra";
+  slugInput.setAttribute("aria-label", "Area slug");
+  form.appendChild(slugInput);
+  const look = element("button", "Show this area", "primary");
+  look.type = "submit";
+  form.appendChild(look);
+  const all = element("button", "Busiest areas");
+  all.type = "button";
+  all.addEventListener("click", function () { showCoverage(""); });
+  form.appendChild(all);
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    showCoverage(slugInput.value.trim().toLowerCase());
+  });
+  list.appendChild(form);
+
+  data.areas.forEach(function (area) {
+    const card = element("article", null, "card");
+    const head = element("div", null, "card-head");
+    head.appendChild(element("h2", area.place.name_en + " · " + area.place.name_ar));
+    head.appendChild(element("span", area.full ? "Full" : area.categories_full + " of " + area.categories.length + " categories full", "badge"));
+    card.appendChild(head);
+    card.appendChild(element("p", area.place.district + " · " + area.searches + " searches", "muted"));
+    if (area.categories.length === 0) {
+      card.appendChild(element("p", "No category searches here yet.", "muted"));
+    }
+    const table = element("dl");
+    area.categories.forEach(function (row) {
+      const missing = Math.max(0, data.target - row.listings_with_phone);
+      const text = row.listings_with_phone + " with a phone" + (row.full ? " ✓" : " (" + missing + " more needed)") + " · " + row.searches + " searches";
+      addRow(table, row.category.name_en, element("span", text, row.full ? null : "muted"));
+    });
+    card.appendChild(table);
+    list.appendChild(card);
+  });
+  markTab();
 }
 
 // ---------- locking and events ----------
