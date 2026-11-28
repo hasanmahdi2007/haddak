@@ -25,13 +25,14 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from collections import Counter
 from pathlib import Path
 
 # Allow `python scripts/import_osm.py` to import the `app` package.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from sqlalchemy import delete, exists, null, select  # noqa: E402
+from sqlalchemy import delete, exists, insert, literal_column, null, select, update  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db import SessionLocal  # noqa: E402
@@ -131,6 +132,7 @@ def save_listings(db: Session, listings: list[OsmListing], category_ids: dict[st
     existing = {
         p.osm_ref: p for p in db.scalars(select(Provider).where(Provider.osm_ref.in_(refs)))
     }
+    new_rows: list[dict] = []
 
     for listing in listings:
         area = listing.area_name or nearest_place_name(listing.lat, listing.lng, places)
@@ -141,22 +143,23 @@ def save_listings(db: Session, listings: list[OsmListing], category_ids: dict[st
             "whatsapp": listing.whatsapp,
             "location": point_for_storage(listing.lat, listing.lng),
             "area_name": area or FALLBACK_AREA,
-            # null() = SQL NULL. A plain None would be stored as JSON 'null'
-            # in a JSONB column, which a count of "has hours" would include.
-            "opening_hours": listing.opening_hours if listing.opening_hours else null(),
+            # None is stored as JSON 'null' here; fixed in one UPDATE below.
+            "opening_hours": listing.opening_hours or None,
         }
         provider = existing.get(listing.osm_ref)
         if provider is None:
-            provider = Provider(
-                owner_user_id=None,
-                source="osm",
-                status="unverified",
-                osm_ref=listing.osm_ref,
-                slug=unused_slug(),
-                photos=[],
-                **fields,
+            new_rows.append(
+                {
+                    "id": uuid.uuid4(),
+                    "owner_user_id": None,
+                    "source": "osm",
+                    "status": "unverified",
+                    "osm_ref": listing.osm_ref,
+                    "slug": unused_slug(),
+                    "photos": [],
+                    **fields,
+                }
             )
-            db.add(provider)
             outcome["inserted"] += 1
         elif provider.owner_user_id is not None:
             # The owner keeps their own edits.
@@ -166,6 +169,26 @@ def save_listings(db: Session, listings: list[OsmListing], category_ids: dict[st
                 setattr(provider, name, value)
             outcome["updated"] += 1
     db.flush()
+    # New rows as one INSERT on the table (plain dicts, not Provider objects),
+    # which SQLAlchemy sends in batches of many rows. With objects it asks the
+    # database for each row's defaults back and sends one row per round trip:
+    # thousands of trips to the hosted database. The id is made here (uuid4)
+    # so nothing has to come back.
+    if new_rows:
+        db.execute(insert(Provider.__table__), new_rows)
+    # A None in a JSONB column is written as JSON 'null', not SQL NULL. One
+    # UPDATE turns those into real NULLs. (Assigning sql null() per row
+    # instead would also force one statement per row.)
+    db.execute(
+        update(Provider)
+        .where(
+            Provider.source == "osm",
+            Provider.owner_user_id.is_(None),
+            Provider.opening_hours == literal_column("'null'::jsonb"),
+        )
+        .values(opening_hours=null())
+        .execution_options(synchronize_session=False)
+    )
     return outcome
 
 
