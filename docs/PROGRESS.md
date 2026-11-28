@@ -8,8 +8,8 @@ What has been built, how it was checked, and what is still open. Newest entry fi
 |---|---|
 | Project docs | Written: PROJECT, V1_SCOPE, SCHEMA, API, SYSTEM_DESIGN, TASKS, this log |
 | GitHub | Public repo https://github.com/hasanmahdi2007/haddak; CI (backend, mobile), weekly encrypted backup, uptime check, Dependabot |
-| Database | Local: Postgres + PostGIS in Docker, seeded. Production: Supabase (Frankfurt), migrations up to 0019, 143 categories, 3,002 OpenStreetMap listings |
-| Backend | All version 1 endpoints plus assistant, claims, account deletion and policy pages (693 tests); production image checked against the live database |
+| Database | Local: Postgres + PostGIS in Docker, seeded. Production: Supabase (Frankfurt), migrations up to 0019 (0020 and 0021 wait for the next deploy), 143 categories, 7,875 OpenStreetMap listings |
+| Backend | All version 1 endpoints plus assistant, claims, account deletion and policy pages plus street capture and fair price (986 tests); production image checked against the live database |
 | Mobile app | All version 1 screens built ("Pastel" design: ghost white, alice blue, vanilla and black, Urbanist; English and Arabic), plus sign-in, sign-up, stats, reviews, report, share/QR, stories, Jarak AI, hire checks, "Available now" and the poster. Checked in mock web builds; phone tests pending. Microphone needs a development build (in progress) |
 | Hosting | Database live in Frankfurt; API live on Render (`haddak-api.onrender.com`); still to do: Gmail sender and email template, backup secrets, first APK (`DEPLOY.md`) |
 
@@ -24,6 +24,13 @@ The app is judged in the first area by this, not by code:
 Current: 0 real providers (app not released). Seed data only.
 
 ## Log
+
+### 2026-11-28 — Fair price phase 1 (P1): the usual price at the top of search results
+
+- Migration 0021 adds `price_jobs` (342 jobs from `backend/data/price_jobs.csv`, 113 main jobs, at most one per category), `price_estimates`, `price_survey` (RLS on all three), `places.region` (from the 26-district table) and `providers.price_note` (optional, 140 characters).
+- `scripts/import_price_estimates.py` loads a job's 5 regional rows only when its Beirut row is approved; `--include-unapproved` is refused unless the database is local. `GET /prices/usual` and the new `usual_price` field of `/providers/search` follow survey (5+ businesses in the window, median and middle half) > approved Haddak estimate > nothing, with display rounding. The number always describes the area; nothing says "expensive" or "above".
+- App: "Unblock a kitchen or bathroom sink in Beirut: usually $30 ($15–80) · Haddak estimate" line at the top of results (English and Arabic) with an explainer sheet; price description field in the business form, shown on the profile.
+- Verified: 986 backend tests pass on main after the merge; tsc clean; on the local database (all 1,710 estimates loaded with `--include-unapproved` for testing) the endpoint answers plumber in Beirut $30 ($15–80), barber in the south $11 ($7–18), and nothing for a search without a job. Production has 0 estimates until the founder approves the Beirut rows. Open: phone test, Arabic names for the other 229 jobs, survey import script, generator tariff card and MOPH link.
 
 ### 2026-11-28 — OpenStreetMap re-import (B32): whole Lebanon, Syrian and Israeli shops removed
 
