@@ -527,9 +527,13 @@ def test_missing_hours_are_stored_as_sql_null(db):
         ("03 123 456 ext. 2", "+9613123456"),
         ("01 345678 (Ahmad)", "+9611345678"),
         ("tel:+961 3 123456", "+9613123456"),
+        # A label in front still works, as before.
+        ("Tel: 01 234567", "+9611234567"),
+        ("Phone: +961 3 123456", "+9613123456"),
+        ("هاتف: ٠١ ٢٣٤٥٦٧", "+9611234567"),
         # Invisible direction marks copied with the number.
-        ("‎+961 70 123 456‏", "+96170123456"),
-        ("‮03123456", "+9613123456"),
+        ("\u200e+961 70 123 456\u200f", "+96170123456"),
+        ("\u202e03123456", "+9613123456"),
     ],
 )
 def test_normalize_phone_reads_arabic_digits_and_drops_extras(raw, expected):

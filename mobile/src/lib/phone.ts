@@ -17,7 +17,7 @@ export const PHONE_EXAMPLE = '⁦+961 70 123 456⁩';
 export function cleanPhone(typed: string): string {
   // A number pasted from an Arabic contact or chat can hold Arabic-Indic digits
   // (٠٣ ١٢٣ ٤٥٦); the backend takes only 0-9, so they are turned into those first.
-  const compact = asciiDigits(typed).replace(/[\s\-().‎‏⁦-⁩]/g, '');
+  const compact = asciiDigits(typed).replace(/[\s\-().\u200e\u200f\u2066-\u2069]/g, '');
   if (compact.startsWith('00')) return `+${compact.slice(2)}`;
   if (compact.startsWith('+')) return compact;
   const local = compact.startsWith('0') ? compact.slice(1) : compact;
@@ -39,7 +39,7 @@ export function asciiDigits(text: string): string {
  * otherwise jump to the other end of the digits.
  */
 export function phoneInText(stored: string): string {
-  return `⁦${showPhone(stored)}⁩`;
+  return `\u2066${showPhone(stored)}\u2069`;
 }
 
 /** "+96170123456" -> "+961 70 123 456", for showing a stored Lebanese number in a field. */
