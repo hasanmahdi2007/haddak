@@ -40,6 +40,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type ContactEventType, type OpeningHours, type ProviderDetail } from '@/api';
 import { AvailableTag, FeaturedTag, FoundingBadge, SponsoredTag } from '@/components/Badges';
 import { Button } from '@/components/Button';
+import { AddPhoneSheet } from '@/components/AddPhoneSheet';
 import { ClaimSheet } from '@/components/ClaimSheet';
 import { IconButton } from '@/components/IconButton';
 import { OfferBlock } from '@/components/OfferBlock';
@@ -212,7 +213,8 @@ export default function ProviderScreen() {
   const { colors, dark } = useTheme();
   const { s, f, row, rtl, plural, categoryName, distance } = useI18n();
   const styles = useStyles();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `claim`: a code from a claim poster's link (haddak://p/<slug>?claim=<code>), see p/[slug].tsx.
+  const { id, claim: claimCodeParam } = useLocalSearchParams<{ id: string; claim?: string }>();
   const { coords, status: locationStatus } = useLocation();
   const [notice, setNotice] = useState<string | null>(null);
   const auth = useAuth();
@@ -232,7 +234,10 @@ export default function ProviderScreen() {
     review_count: number;
   } | null>(null);
   // 'remove': the report sheet with "This is my business and I want it removed" already chosen.
-  const [sheet, setSheet] = useState<'share' | 'report' | 'remove' | 'claim' | null>(null);
+  // 'phone': "Know their number? Add it" (B38).
+  const [sheet, setSheet] = useState<'share' | 'report' | 'remove' | 'claim' | 'phone' | null>(null);
+  // The poster's claim code opens the claim sheet once, by itself.
+  const [codeOffered, setCodeOffered] = useState(false);
   const favourites = useFavourites();
   const saved = favourites.isFavourite(id);
   // Scale of the heart; kept in state so the same value lives for the whole screen.
@@ -289,6 +294,12 @@ export default function ProviderScreen() {
   const claim = () => {
     if (requireSignIn(() => setSheet('claim'))) setSheet('claim');
   };
+
+  // Opened from a claim poster while signed in: the claim sheet is open at once,
+  // with the code filled in. Signed out, the claim card's button signs in first
+  // and the sheet still gets the code.
+  const codeSheetOpen =
+    Boolean(claimCodeParam) && !codeOffered && auth.status === 'signedIn' && provider?.claimed === false;
 
   // OpenStreetMap's licence asks for attribution; the line links to its copyright page.
   const openOsmCopyright = () => {
@@ -778,6 +789,20 @@ export default function ProviderScreen() {
               {s.provider.noPhone}
             </Txt>
           )}
+          {/* B38: anyone may send the missing number; the founder checks it first. */}
+          {provider.phone || provider.claimed ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={s.addPhone.open}
+              onPress={() => setSheet('phone')}
+              hitSlop={{ top: space.sm, bottom: space.sm }}
+              style={({ pressed }) => [styles.claimLink, pressed ? styles.dim : null]}
+            >
+              <Txt role="label" center style={styles.reportText}>
+                {s.addPhone.open}
+              </Txt>
+            </Pressable>
+          )}
           <View style={[styles.actions, { flexDirection: row }]}>
             {provider.phone ? (
               <>
@@ -836,8 +861,21 @@ export default function ProviderScreen() {
           onClose={() => setSheet(null)}
         />
       ) : null}
-      {sheet === 'claim' ? (
-        <ClaimSheet providerId={provider.id} name={provider.name} onClose={() => setSheet(null)} />
+      {sheet === 'claim' || codeSheetOpen ? (
+        <ClaimSheet
+          providerId={provider.id}
+          name={provider.name}
+          initialCode={claimCodeParam}
+          onClose={() => {
+            setSheet(null);
+            setCodeOffered(true);
+            // After a claim with the code the listing is theirs: show it as owned.
+            load.reload();
+          }}
+        />
+      ) : null}
+      {sheet === 'phone' ? (
+        <AddPhoneSheet providerId={provider.id} name={provider.name} onClose={() => setSheet(null)} />
       ) : null}
     </View>
   );

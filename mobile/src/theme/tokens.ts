@@ -467,6 +467,10 @@ export const size = {
    *  the QR code's width as a share of the poster's width. */
   posterRatio: 1.414,
   posterQrShare: 0.46,
+  /** The small QR code on a claim poster's owner strip (B37), as a share of the poster's width. */
+  posterQrClaim: 0.24,
+  /** The street capture sign photo preview: its height as a share of its width. */
+  capturePhotoRatio: 0.56,
   /** The grab handle at the top of a bottom sheet. */
   sheetHandleW: 36,
   sheetHandleH: 4,

@@ -14,12 +14,14 @@ import { supabase } from './supabase';
  * - `photo`: bucket `provider-photos` (public). The result is the public URL.
  * - `proof`: bucket `verification-docs` (private). The result is a signed URL
  *   that works for a year, so the founder can open it from the admin page.
+ * - `capture`: bucket `street-captures` (private, street capture's sign photos;
+ *   only accounts on the capture list may upload). Signed URL, like `proof`.
  *
  * Files go under a folder named after the user's id (`<user id>/<file>.jpg`):
  * the storage rules in `supabase/storage_setup.sql` only allow writing there.
  */
 
-export type UploadKind = 'photo' | 'proof';
+export type UploadKind = 'photo' | 'proof' | 'capture';
 
 /**
  * - mock: no backend; uploads return placeholder links at once.
@@ -48,11 +50,13 @@ export class UploadError extends Error {
 export const BUCKETS: Record<UploadKind, string> = {
   photo: 'provider-photos',
   proof: 'verification-docs',
+  capture: 'street-captures',
 };
 
 /** Long side of an uploaded photo, in pixels, and its JPEG quality. */
 const LONG_SIDE = 1600;
 const JPEG_QUALITY = 0.8;
+const CAPTURE_JPEG_QUALITY = 0.6;
 /** How long the link to a proof document keeps working: one year. */
 const PROOF_LINK_SECONDS = 365 * 24 * 60 * 60;
 
@@ -78,7 +82,7 @@ function shrinkTo(width: number, height: number) {
  * opens it, so the full-size picture (about 190 MB for a 48 MP photo) is not kept
  * around for a second step.
  */
-async function toJpeg(uri: string, known?: ImageSize): Promise<ArrayBuffer> {
+async function toJpeg(uri: string, known?: ImageSize, quality = JPEG_QUALITY): Promise<ArrayBuffer> {
   const refs: ImageRef[] = [];
   try {
     const large = known !== undefined && Math.max(known.width, known.height) > LONG_SIDE;
@@ -92,7 +96,7 @@ async function toJpeg(uri: string, known?: ImageSize): Promise<ArrayBuffer> {
       image = await ImageManipulator.manipulate(original).resize(shrinkTo(original.width, original.height)).renderAsync();
       refs.push(image);
     }
-    const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: JPEG_QUALITY, base64: true });
+    const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: quality, base64: true });
     if (!saved.base64) throw new Error('No image data');
     return base64ToBytes(saved.base64);
   } finally {
@@ -162,7 +166,8 @@ async function uploadNow(kind: UploadKind, uri: string, size?: ImageSize): Promi
 
   let bytes: ArrayBuffer;
   try {
-    bytes = await toJpeg(uri, size);
+    // A sign photo only has to be readable: a lower quality uploads faster on a street's weak signal.
+    bytes = await toJpeg(uri, size, kind === 'capture' ? CAPTURE_JPEG_QUALITY : JPEG_QUALITY);
   } catch (cause) {
     throw new UploadError('failed', `Could not read the image: ${String(cause)}`);
   }

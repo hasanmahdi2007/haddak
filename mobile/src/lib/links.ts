@@ -24,6 +24,14 @@ export function shareUrl(slug: string): string {
   return `https://haddak.app/p/${encodeURIComponent(slug)}`;
 }
 
+/**
+ * https://haddak.app/p/<slug>?claim=<code>: the owner's strip on a claim poster.
+ * Never on the poster's big public code, which hangs on the door for everyone.
+ */
+export function claimUrl(slug: string, code: string): string {
+  return `${shareUrl(slug)}?claim=${encodeURIComponent(code)}`;
+}
+
 /** The live API, which also serves the privacy policy and terms. */
 const PRODUCTION_API = 'https://haddak-api-ub67.onrender.com';
 

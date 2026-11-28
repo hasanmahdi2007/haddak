@@ -7,6 +7,9 @@ import {
   type AvailableHours,
   type Banner,
   type BannerInput,
+  type CaptureAccess,
+  type CaptureInput,
+  type CaptureResult,
   type Category,
   type Claim,
   type ClaimInput,
@@ -20,6 +23,7 @@ import {
   type NearbyStoriesParams,
   type OwnProvider,
   type Page,
+  type PhoneSuggestionInput,
   type ProviderCreateInput,
   type ProviderDetail,
   type ProviderStats,
@@ -286,5 +290,10 @@ export function createHttpApi(
       }),
     claimProvider: (providerId: string, input: ClaimInput) =>
       request<Claim>(`/providers/${id(providerId)}/claim`, { method: 'POST', body: input, auth: true }),
+    getCaptureAccess: () => request<CaptureAccess>('/capture/access', { auth: true }),
+    captureShop: (input: CaptureInput) =>
+      request<CaptureResult>('/capture', { method: 'POST', body: input, auth: true }),
+    suggestPhone: (providerId: string, input: PhoneSuggestionInput) =>
+      request<{ id: string }>(`/providers/${id(providerId)}/phone-suggestions`, { method: 'POST', body: input }),
   };
 }

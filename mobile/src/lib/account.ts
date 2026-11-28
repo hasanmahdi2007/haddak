@@ -29,9 +29,14 @@ async function deleteMyFiles(): Promise<void> {
 
   for (const bucketName of Object.values(BUCKETS)) {
     const bucket = supabase.storage.from(bucketName);
+    // The street capture bucket is only made once the founder runs the newer
+    // supabase/storage_setup.sql, and only the team ever writes to it: an
+    // error there (no such bucket) must not block deleting an account.
+    const optional = bucketName === BUCKETS.capture;
     // Delete a page at a time until the folder is empty.
     for (;;) {
       const listed = await bucket.list(userId, { limit: PAGE });
+      if (listed.error && optional) break;
       if (listed.error) throw listed.error;
       if (listed.data.length === 0) break;
       const removed = await bucket.remove(listed.data.map((file) => `${userId}/${file.name}`));

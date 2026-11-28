@@ -15,7 +15,7 @@ import { Txt } from '@/components/Txt';
 import { useI18n } from '@/i18n';
 import { ar } from '@/i18n/ar';
 import { en } from '@/i18n/en';
-import { shareUrl } from '@/lib/links';
+import { claimUrl, shareUrl } from '@/lib/links';
 import { useAsync } from '@/lib/useAsync';
 import { makeStyles, radius, size, space, useTheme, type TypeRole } from '@/theme';
 
@@ -36,6 +36,12 @@ type Kind = 'business' | 'building';
  * for now the owner takes a screenshot (or prints the page from a browser).
  * The poster is always white with dark ink, in the dark theme too, so it
  * prints cleanly and the code always scans.
+ *
+ * Claim poster (street capture, B37): opened with `code` (a one-time claim
+ * code), the business poster gets a dashed owner's strip at the bottom with
+ * the code and a small QR code of the claim link. The big public QR code never
+ * carries the code: the poster hangs on the door, the strip is cut off first
+ * (or the owner scans it from the capturer's screen on the spot).
  */
 export default function PosterScreen() {
   const router = useRouter();
@@ -44,7 +50,7 @@ export default function PosterScreen() {
   const { dark, colors } = useTheme();
   const { s, f, row, rtl } = useI18n();
   const styles = useStyles();
-  const params = useLocalSearchParams<{ slug: string; kind?: string }>();
+  const params = useLocalSearchParams<{ slug: string; kind?: string; code?: string }>();
   const [kind, setKind] = useState<Kind>(params.kind === 'building' ? 'building' : 'business');
   const load = useAsync(() => api.getProviderBySlug(params.slug), [params.slug]);
 
@@ -91,7 +97,7 @@ export default function PosterScreen() {
     body = (
       <>
         {kind === 'business' && load.data ? (
-          <BusinessPoster provider={load.data} url={url} width={paperWidth} />
+          <BusinessPoster provider={load.data} url={url} width={paperWidth} claimCode={params.code} />
         ) : (
           <BuildingPoster url={url} width={paperWidth} />
         )}
@@ -211,9 +217,22 @@ function Link({ url }: { url: string }) {
   );
 }
 
-function BusinessPoster({ provider, url, width }: { provider: ProviderDetail; url: string; width: number }) {
+function BusinessPoster({
+  provider,
+  url,
+  width,
+  claimCode,
+}: {
+  provider: ProviderDetail;
+  url: string;
+  width: number;
+  claimCode?: string;
+}) {
   const { f } = useI18n();
+  const { colors } = useTheme();
   const styles = useStyles();
+  // Only while nobody owns the listing: an owned one cannot be claimed.
+  const showStrip = Boolean(claimCode) && !provider.claimed;
   return (
     <View style={[styles.paper, { minHeight: width * size.posterRatio }]}>
       <View style={styles.top}>
@@ -233,6 +252,27 @@ function BusinessPoster({ provider, url, width }: { provider: ProviderDetail; ur
         <View style={styles.rule} />
         <Bilingual en={en.poster.tagline} ar={ar.poster.tagline} role="title" />
       </View>
+      {showStrip && claimCode ? (
+        <View style={styles.claimStrip}>
+          <View style={styles.claimText}>
+            <Bilingual en={en.claimCode.stripTitle} ar={ar.claimCode.stripTitle} />
+            <Bilingual en={en.claimCode.stripBody} ar={ar.claimCode.stripBody} role="label" />
+            <Txt role="headline" color="qrInk" center ltr selectable>
+              {f(en.claimCode.stripCode, { code: claimCode })}
+            </Txt>
+          </View>
+          <View accessible accessibilityRole="image" accessibilityLabel={f(en.claimCode.qrClaim, { name: provider.name })}>
+            <QRCode
+              value={claimUrl(provider.slug, claimCode)}
+              size={Math.round(width * size.posterQrClaim)}
+              color={colors.qrInk}
+              backgroundColor={colors.qrPaper}
+              quietZone={space.sm}
+              ecl="M"
+            />
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -357,6 +397,20 @@ const useStyles = makeStyles((c) => ({
     alignSelf: 'stretch',
     width: size.hairline,
     backgroundColor: c.qrInk,
+  },
+  // The owner's strip of a claim poster: dashed like a cut line, the code and a small QR code.
+  claimStrip: {
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.md,
+    borderWidth: size.lineBold,
+    borderStyle: 'dashed',
+    borderColor: c.qrInk,
+    borderRadius: radius.md,
+  },
+  claimText: {
+    alignSelf: 'stretch',
+    gap: space.sm,
   },
   // An empty box the natour can write a code in later.
   natour: {

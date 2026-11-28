@@ -151,7 +151,7 @@ export type AvailableHours = 2 | 4 | 8;
 export interface OwnProvider extends ProviderDetail {
   status: ProviderStatus;
   /** How the listing came to Haddak. Optional: older backends do not send it. */
-  source?: 'owner' | 'suggestion' | 'osm';
+  source?: 'owner' | 'suggestion' | 'osm' | 'capture';
   featured_until: string | null;
   verification_doc_url: string | null;
   /** The owner's choice to show `contacts_this_month` publicly. */
@@ -422,6 +422,8 @@ export interface ClaimInput {
   message?: string | null;
   /** Signed link to a proof photo in the private `verification-docs` bucket. */
   verification_doc_url?: string | null;
+  /** The one-time code from a claim poster. Valid: the claim is approved at once. Wrong: 422. */
+  claim_code?: string | null;
 }
 
 /** A claim as the claimer sees it. The founder approves or rejects it. */
@@ -429,7 +431,48 @@ export interface Claim {
   id: string;
   provider_id: string;
   status: 'pending' | 'approved' | 'rejected';
+  /** How an approved claim was proven ("code" for a poster's claim code); null otherwise. */
+  method?: 'code' | 'call' | 'proof' | null;
   created_at: string;
+}
+
+/** GET /capture/access: may this account use street capture? */
+export interface CaptureAccess {
+  allowed: boolean;
+  /** Shown when not allowed, so the founder can add it in the admin page. */
+  user_id: string;
+}
+
+/** Body of POST /capture (street capture). */
+export interface CaptureInput {
+  /** 1 to 100 characters. */
+  name: string;
+  /** International format, required. */
+  phone: string;
+  category_id: number;
+  lat: number;
+  lng: number;
+  /** Signed link into the private `street-captures` bucket, or null when the upload failed. */
+  photo_url?: string | null;
+  area_name?: string | null;
+}
+
+export type CaptureOutcome = 'created' | 'phone_added' | 'already_listed';
+
+/** What POST /capture answers. */
+export interface CaptureResult {
+  outcome: CaptureOutcome;
+  provider: OwnProvider;
+  /** One-time code for the claim poster; null when the listing has an owner. Shown only this once. */
+  claim_code: string | null;
+  claim_code_expires_at: string | null;
+}
+
+/** Body of POST /providers/{id}/phone-suggestions ("Know their number? Add it"). */
+export interface PhoneSuggestionInput {
+  phone: string;
+  /** Up to 200 characters. */
+  note?: string | null;
 }
 
 /** Error body: {"detail": "human-readable message"}. */
@@ -502,4 +545,10 @@ export interface HaddakApi {
    * profile, or if I already asked. 429 after 5 in an hour.
    */
   claimProvider(providerId: string, input: ClaimInput): Promise<Claim>;
+  /** Street capture: may this signed-in account use it? Never 403. */
+  getCaptureAccess(): Promise<CaptureAccess>;
+  /** Street capture: one shop. 403 unless the account is on the capture list. */
+  captureShop(input: CaptureInput): Promise<CaptureResult>;
+  /** "Know their number? Add it". No login. 409 when the listing has a number or an owner; 429 after 10 an hour. */
+  suggestPhone(providerId: string, input: PhoneSuggestionInput): Promise<{ id: string }>;
 }
