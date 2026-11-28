@@ -44,7 +44,8 @@ def test_signed_in_user_can_claim_an_unowned_listing(client, db):
 
     assert response.status_code == 201, response.text
     body = response.json()
-    assert set(body) == {"id", "provider_id", "status", "created_at"}
+    assert set(body) == {"id", "provider_id", "status", "method", "created_at"}
+    assert body["method"] is None
     assert body["status"] == "pending"
     claim = db.get(Claim, uuid.UUID(body["id"]))
     assert claim.user_id == user

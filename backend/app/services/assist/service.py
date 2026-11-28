@@ -63,6 +63,7 @@ from app.services.assist.places import find_place, place_by_slug
 from app.services.assist.prompt import build_system_prompt
 from app.services.assist.quota import Caller, forget_old_days, take_ai_allowance
 from app.services.assist.summary import fixed_summary, results_summary
+from app.services.coverage import record_search_demand
 from app.services.search import search_providers
 
 logger = logging.getLogger("haddak.assist")
@@ -300,6 +301,9 @@ def run_search(
 
     final = understood.model_copy(update={"radius_m": radius})
     results = ProviderSearchResult(items=provider_views.to_summaries(db, rows), total=total)
+    # Area coverage (B39): each category the assistant searched, at the
+    # search centre (the place, or the phone). Best effort, commits.
+    record_search_demand(db, category_ids, lat, lng)
     return SearchOutcome(final, results, widened)
 
 

@@ -24,7 +24,8 @@
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
       ],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -54,7 +55,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Haddak opens your photos so you can add pictures of your business.",
-          "cameraPermission": false,
+          "cameraPermission": "Haddak uses the camera for street capture: a photo of a shop's sign, taken by the Haddak team.",
           "microphonePermission": "Haddak uses the microphone when you tap the Speak button, so you can say what you need instead of typing."
         }
       ],

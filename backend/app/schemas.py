@@ -36,6 +36,8 @@ CategoryId = Annotated[int, Field(ge=1, le=MAX_INT32)]
 # sees the photo, or be swapped for something offensive after review.
 PUBLIC_PHOTO_PATH = "/storage/v1/object/public/provider-photos/"
 PROOF_PATH = "/storage/v1/object/sign/verification-docs/"
+# Street capture sign photos: a signed URL into the private street-captures bucket.
+CAPTURE_PHOTO_PATH = "/storage/v1/object/sign/street-captures/"
 MAX_PHOTO_URL_LENGTH = 500
 # Signed links carry a token in the query string, so they are longer.
 MAX_PROOF_URL_LENGTH = 1000
@@ -78,6 +80,12 @@ def check_image_url(url: str | None) -> str | None:
 def check_proof_url(url: str | None) -> str | None:
     if url is not None:
         check_storage_url(url, PROOF_PATH, MAX_PROOF_URL_LENGTH, "The proof")
+    return url
+
+
+def check_capture_photo_url(url: str | None) -> str | None:
+    if url is not None:
+        check_storage_url(url, CAPTURE_PHOTO_PATH, MAX_PROOF_URL_LENGTH, "The sign photo")
     return url
 
 
@@ -630,8 +638,11 @@ class ClaimIn(BaseModel):
 
     message: str | None = Field(default=None, max_length=500)
     verification_doc_url: str | None = Field(default=None, max_length=1000)
+    # The one-time code from a claim poster ("K7M2-XQ4P"). Checked in
+    # app/services/claim_codes.py; spaces, dashes and case do not matter.
+    claim_code: str | None = Field(default=None, max_length=20)
 
-    @field_validator("message", "verification_doc_url")
+    @field_validator("message", "verification_doc_url", "claim_code")
     @classmethod
     def empty_is_none(cls, value: str | None) -> str | None:
         # An empty box in the app means "nothing", not an empty text.
@@ -648,6 +659,8 @@ class ClaimOut(BaseModel):
     id: uuid.UUID
     provider_id: uuid.UUID
     status: str
+    # How an approved claim was proven: "code", "call", "proof", or None.
+    method: str | None
     created_at: datetime
 
 
@@ -822,3 +835,169 @@ class AssistWanted(BaseModel):
     month_ai_requests: int
     items: list[WantedItem]
     unknown_places: list[UnknownPlaceItem]
+
+
+# ---------- "Know their number? Add it" (phone suggestions) ----------
+
+
+class PhoneSuggestionIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    phone: str
+    note: str | None = Field(default=None, max_length=200)
+
+    _phone = field_validator("phone")(check_phone)
+
+    @field_validator("note")
+    @classmethod
+    def empty_note_is_none(cls, value: str | None) -> str | None:
+        return value or None
+
+
+class PhoneSuggestionCreated(BaseModel):
+    id: uuid.UUID
+
+
+class ListingBrief(BaseModel):
+    """The few listing fields the admin needs next to a phone suggestion or a capture."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    status: str
+    area_name: str
+    slug: str
+
+
+class PhoneSuggestionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    phone: str
+    note: str | None
+    created_at: datetime
+    provider: ListingBrief
+
+
+class PhoneSuggestionList(BaseModel):
+    items: list[PhoneSuggestionOut]
+    total: int
+
+
+class PhoneSuggestionApply(BaseModel):
+    """Optional admin body: a corrected number to store instead."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    phone: str | None = None
+
+    _phone = field_validator("phone")(check_phone)
+
+
+# ---------- Street capture ----------
+
+
+class CaptureAccess(BaseModel):
+    allowed: bool
+    user_id: uuid.UUID
+
+
+class CaptureIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=100)
+    # Required: the number is the reason for walking the street.
+    phone: str
+    category_id: CategoryId
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    photo_url: str | None = Field(default=None, max_length=MAX_PROOF_URL_LENGTH)
+    area_name: str | None = Field(default=None, max_length=100)
+
+    _phone = field_validator("phone")(check_phone)
+
+    @field_validator("photo_url", "area_name")
+    @classmethod
+    def empty_is_none(cls, value: str | None) -> str | None:
+        return value or None
+
+    _photo = field_validator("photo_url")(check_capture_photo_url)
+
+
+CaptureOutcome = Literal["created", "phone_added", "already_listed"]
+
+
+class CaptureResult(BaseModel):
+    outcome: CaptureOutcome
+    provider: OwnProvider
+    claim_code: str | None
+    claim_code_expires_at: datetime | None
+
+
+class CaptureUserIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    note: str | None = Field(default=None, max_length=100)
+
+
+class CaptureUserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: uuid.UUID
+    note: str | None
+    created_at: datetime
+
+
+class CaptureUserList(BaseModel):
+    items: list[CaptureUserOut]
+
+
+class AdminCaptureOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    created_at: datetime
+    user_id: uuid.UUID
+    outcome: str
+    photo_url: str | None
+    provider: ListingBrief
+
+
+class AdminCaptureList(BaseModel):
+    items: list[AdminCaptureOut]
+    total: int
+
+
+# ---------- Area coverage (admin) ----------
+
+
+class CoveragePlace(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    slug: str
+    name_en: str
+    name_ar: str
+    district: str
+
+
+class CoverageCategory(BaseModel):
+    category: CategoryBrief
+    searches: int
+    listings_with_phone: int
+    full: bool
+
+
+class CoverageArea(BaseModel):
+    place: CoveragePlace
+    searches: int
+    categories_full: int
+    full: bool
+    categories: list[CoverageCategory]
+
+
+class CoverageOut(BaseModel):
+    days: int
+    radius_m: int
+    target: int
+    areas: list[CoverageArea]

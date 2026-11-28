@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft, ArrowRight, ExternalLink, FileText, ShieldCheck } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, Camera, ChevronLeft, ChevronRight, ExternalLink, FileText, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { api } from '@/api';
 import { Button } from '@/components/Button';
 import { Notice } from '@/components/Field';
 import { IconButton } from '@/components/IconButton';
@@ -14,6 +15,7 @@ import { useI18n } from '@/i18n';
 import { deleteAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth';
 import { legalUrl } from '@/lib/links';
+import { useAsync } from '@/lib/useAsync';
 import { makeStyles, radius, size, space, useTheme } from '@/theme';
 
 type LinkIcon = typeof FileText;
@@ -41,6 +43,33 @@ function PageLink({ icon: Icon, label, url, onFail }: { icon: LinkIcon; label: s
   );
 }
 
+/** The team's way into street capture: a white row with a camera, a hint and a chevron. */
+function CaptureLink({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+  const { s, row, rtl } = useI18n();
+  const styles = useStyles();
+  const Chevron = rtl ? ChevronLeft : ChevronRight;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={s.capture.open}
+      accessibilityHint={s.capture.openHint}
+      onPress={onPress}
+      android_ripple={{ color: colors.surfaceTintStrong }}
+      style={({ pressed }) => [styles.group, styles.link, { flexDirection: row }, pressed ? styles.pressed : null]}
+    >
+      <Camera color={colors.text} size={size.icon} strokeWidth={size.stroke} />
+      <View style={styles.flex}>
+        <Txt role="bodyStrong">{s.capture.open}</Txt>
+        <Txt role="label" color="textMuted">
+          {s.capture.openHint}
+        </Txt>
+      </View>
+      <Chevron color={colors.textSubtle} size={size.icon} strokeWidth={size.stroke} />
+    </Pressable>
+  );
+}
+
 /**
  * Account and privacy: the privacy policy, the terms, and deleting the account
  * (Google Play requires all three to be reachable in the app).
@@ -56,6 +85,14 @@ export default function AccountScreen() {
   const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
   const [linkFailed, setLinkFailed] = useState(false);
+  // Street capture (B37) is only for accounts on the team's capture list; the
+  // row stays hidden for everyone else (and when the check fails).
+  const signedIn = auth.status === 'signedIn';
+  const captureAccess = useAsync(
+    () => (signedIn ? api.getCaptureAccess() : Promise.resolve(null)),
+    [signedIn],
+  );
+  const canCapture = captureAccess.status === 'ready' && captureAccess.data?.allowed === true;
 
   const BackIcon = rtl ? ArrowRight : ArrowLeft;
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -98,6 +135,8 @@ export default function AccountScreen() {
             <PageLink icon={FileText} label={s.settings.terms} url={legalUrl('terms')} onFail={() => setLinkFailed(true)} />
           </View>
           {linkFailed ? <Notice tone="info">{s.common.linkFailed}</Notice> : null}
+
+          {canCapture ? <CaptureLink onPress={() => router.push('/capture')} /> : null}
 
           {auth.status === 'signedIn' ? (
             <View style={styles.danger}>
