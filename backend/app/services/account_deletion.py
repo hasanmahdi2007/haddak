@@ -8,13 +8,16 @@ What goes, in one transaction:
   - who they follow;
   - their hire checks ("did you hire them?");
   - their claims on listings;
+  - their street capture records and their place on the capture list (the
+    listings they captured stay: they are shops, not the user's data);
   - the business profile they own, with its stories, offer, reviews by
     others and contact counts (the foreign keys cascade).
 
 Then their sign-in account in Supabase Auth (their email address).
 
-Nothing else holds a user id: suggestions, reports, contact counts and the
-assistant's logs are anonymous by design (see app/models.py).
+Nothing else holds a user id: suggestions, phone suggestions, reports,
+contact counts, the search log and the assistant's logs are anonymous by
+design (see app/models.py).
 
 Photos and proof documents are files in Supabase Storage. The app deletes
 them with the user's own session just before calling this endpoint (the
@@ -30,7 +33,7 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import Claim, Follow, HireCheck, Provider, Review
+from app.models import CaptureUser, Claim, Follow, HireCheck, Provider, Review, StreetCapture
 from app.services.ratings import recalculate_rating
 
 logger = logging.getLogger("haddak.account")
@@ -66,6 +69,8 @@ def delete_account_data(db: Session, user_id: uuid.UUID) -> None:
     db.execute(delete(Follow).where(Follow.user_id == user_id))
     db.execute(delete(HireCheck).where(HireCheck.user_id == user_id))
     db.execute(delete(Claim).where(Claim.user_id == user_id))
+    db.execute(delete(StreetCapture).where(StreetCapture.user_id == user_id))
+    db.execute(delete(CaptureUser).where(CaptureUser.user_id == user_id))
 
     own_provider_id = db.scalar(select(Provider.id).where(Provider.owner_user_id == user_id))
     if own_provider_id is not None:

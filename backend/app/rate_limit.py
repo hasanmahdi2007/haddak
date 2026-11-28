@@ -38,6 +38,8 @@ WRITES_PER_MINUTE = 20
 SUGGESTIONS_PER_HOUR = 5
 REPORTS_PER_HOUR = 10
 CLAIMS_PER_HOUR = 5
+PHONE_SUGGESTIONS_PER_HOUR = 10  # "Know their number? Add it"
+CAPTURES_PER_MINUTE = 30  # street capture: one shop every 30 s needs 2
 # Far more than anyone can type; stops a script hammering the assistant. The
 # AI's own daily allowance is separate (app/services/assist/quota.py).
 ASSIST_REQUESTS_PER_MINUTE = 20
@@ -267,3 +269,19 @@ def limit_reads(
 ) -> None:
     """300 per minute per caller: a profile, its reviews and stories, categories."""
     enforce_caller_limit("reads", request, user_id, READS_PER_MINUTE)
+
+
+def limit_phone_suggestions(
+    request: Request, user_id: uuid.UUID | None = Depends(get_optional_user_id)
+) -> None:
+    """10 per hour per caller. No login is needed, like suggestions."""
+    enforce_caller_limit(
+        "phone-suggestions", request, user_id, PHONE_SUGGESTIONS_PER_HOUR, ONE_HOUR
+    )
+
+
+def limit_captures(
+    request: Request, user_id: uuid.UUID | None = Depends(get_optional_user_id)
+) -> None:
+    """30 per minute per caller: street capture (its own allowance)."""
+    enforce_caller_limit("captures", request, user_id, CAPTURES_PER_MINUTE)
