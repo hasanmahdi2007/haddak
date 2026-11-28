@@ -10,6 +10,10 @@ Two halves:
 """
 
 import logging
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, text
@@ -17,6 +21,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models import PUBLIC_STATUSES, Category, Place
+from app.rate_limit import COUNTED_SEARCHES_PER_HOUR, ONE_HOUR, caller_has_room
+from app.services.search import category_children
 
 logger = logging.getLogger("haddak.coverage")
 
@@ -40,6 +46,36 @@ INSERT_SEARCH_SQL = text(
     """
 )
 
+# Who is searching right now: (IP, user id or None). The route sets it for
+# one request with searches_by(); like a ThreadLocal in Java, so the
+# assistant's code in between does not have to pass it along.
+_searching_caller: ContextVar[tuple[str, uuid.UUID | None] | None] = ContextVar(
+    "searching_caller", default=None
+)
+
+
+@contextmanager
+def searches_by(ip: str, user_id: uuid.UUID | None) -> Iterator[None]:
+    token = _searching_caller.set((ip, user_id))
+    try:
+        yield
+    finally:
+        _searching_caller.reset(token)
+
+
+def caller_may_be_counted() -> bool:
+    """At most COUNTED_SEARCHES_PER_HOUR searches per caller are written.
+
+    Without it one script could add 120 rows a minute (the search limit),
+    filling the database and making any area look in demand. Counted in
+    memory like the rate limits, so nothing about the caller is stored.
+    """
+    caller = _searching_caller.get()
+    if caller is None:  # not from a route (a script or a test)
+        return True
+    ip, user_id = caller
+    return caller_has_room("counted-searches", ip, user_id, COUNTED_SEARCHES_PER_HOUR, ONE_HOUR)
+
 
 def record_search_demand(db: Session, category_ids: list[int], lat: float, lng: float) -> None:
     """Remember that these categories were searched here. Commits.
@@ -47,7 +83,12 @@ def record_search_demand(db: Session, category_ids: list[int], lat: float, lng: 
     Best effort, like assist_log: the search answer is already made, and a
     user must get it even when this row cannot be written.
     """
-    if not category_ids:
+    # An unknown id (a search for it is simply empty) would fail on the
+    # foreign key and log an error on every such request: left out. The
+    # category tree is already in memory (services/search.py).
+    known = category_children(db)
+    category_ids = [category_id for category_id in category_ids if category_id in known]
+    if not category_ids or not caller_may_be_counted():
         return
     try:
         # A savepoint: if this insert fails, only it is undone, never other

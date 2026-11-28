@@ -140,9 +140,13 @@ def capture_shop(
     # One transaction: the listing (or its new phone), the code and the record.
     db.commit()
     db.refresh(provider)
+    listing = to_own(db, provider)
+    # The capturer may be a student captain, not the owner: an owner's proof
+    # (a signed link to their ID or licence) is for the founder only.
+    listing.verification_doc_url = None
     return CaptureResult(
         outcome=outcome,
-        provider=to_own(db, provider),
+        provider=listing,
         claim_code=code,
         claim_code_expires_at=expires_at,
     )

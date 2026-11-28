@@ -56,6 +56,8 @@ export function AddPhoneSheet({ providerId, name, onClose }: Props) {
       AccessibilityInfo.announceForAccessibility(s.addPhone.thanksTitle);
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 429) setError(s.addPhone.rateLimited);
+      // 409 has two causes; the backend's message tells them apart.
+      else if (cause instanceof ApiError && cause.status === 409 && /waiting/i.test(cause.message)) setError(s.addPhone.queueFull);
       else if (cause instanceof ApiError && (cause.status === 409 || cause.status === 404)) setError(s.addPhone.notNeeded);
       else if (cause instanceof ApiError && cause.status === 422) setError(invalid);
       else setError(s.addPhone.failed);

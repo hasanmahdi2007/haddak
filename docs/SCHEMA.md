@@ -281,6 +281,8 @@ CREATE INDEX street_captures_user_idx ON street_captures (user_id);   -- for DEL
 -- page) or each category the assistant searched. No user id, no IP and no
 -- position: only the area (the place whose circle holds the search centre,
 -- the one with the nearest centre if several do; NULL outside every place).
+-- At most 30 rows per caller and hour (counted in the API's memory, API.md
+-- "GET /admin/coverage"), so one script cannot fill the table.
 CREATE TABLE search_log (
     id           BIGSERIAL PRIMARY KEY,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
