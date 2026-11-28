@@ -640,3 +640,15 @@ def test_prune_keeps_listings_people_worked_on(db):
     for kept in (verified, pending, captured, with_poster, with_hire_check, with_phone_tip):
         assert db.get(Provider, kept.id) is not None, kept.name
     assert (outcome["pruned"], outcome["kept_in_use"]) == (1, 4)
+
+
+def test_a_quietly_empty_region_stops_a_whole_country_run(monkeypatch):
+    """An empty answer with no error remark must not become a "whole country"
+    answer: --prune would then delete every listing of that region."""
+    script = load_script()
+    answers = iter([SAMPLE, {"elements": []}, SAMPLE, SAMPLE])
+    monkeypatch.setattr(script, "fetch_overpass", lambda query, url: next(answers))
+    monkeypatch.setattr(script.time, "sleep", lambda seconds: None)
+
+    with pytest.raises(SystemExit):
+        script.fetch_lebanon()

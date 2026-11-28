@@ -120,6 +120,11 @@ def fetch_lebanon(url: str = OVERPASS_URL) -> dict:
         print(f"Asking Overpass for {region} {bbox} ...")
         part = fetch_overpass(build_query(bbox, QUERY_TIMEOUT_S), url)
         print(f"  {len(part.get('elements', []))} elements")
+        if not part.get("elements"):
+            # Every region holds thousands of shops. An empty answer without an
+            # error remark means the server failed quietly; marking this as a
+            # whole-country run would let --prune delete the whole region.
+            raise SystemExit(f"Overpass returned nothing for {region}, nothing written")
         elements.extend(part.get("elements", []))
     return {"elements": elements, WHOLE_COUNTRY_MARK: True}
 
