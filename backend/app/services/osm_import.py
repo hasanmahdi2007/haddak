@@ -194,6 +194,22 @@ AREA_TAGS = ["addr:neighbourhood", "addr:quarter", "addr:suburb", "addr:place", 
 # Default bounding box: Greater Beirut (south, west, north, east).
 GREATER_BEIRUT_BBOX = (33.80, 35.45, 33.93, 35.60)
 
+# Lebanon's national boundary in Overpass: the area made from OSM relation
+# 184843 (Overpass numbers an area as 3,600,000,000 + the relation id).
+# Every query is clipped to it, because any box around Lebanon also holds
+# Damascus and the Syrian border towns.
+LEBANON_AREA_ID = 3600184843
+
+# The whole country in four boxes, asked one after the other: one request
+# for all of Lebanon times out. Together they cover 33.05-34.70 N,
+# 35.10-36.65 E; the boundary filter cuts off whatever lies outside.
+LEBANON_REGIONS: dict[str, tuple[float, float, float, float]] = {
+    "south": (33.05, 35.10, 33.60, 36.65),
+    "beirut-mount-lebanon": (33.60, 35.10, 34.10, 35.80),
+    "north": (34.10, 35.10, 34.70, 35.80),
+    "bekaa": (33.60, 35.80, 34.70, 36.65),
+}
+
 MAX_NAME_LENGTH = 100  # same limit as a profile's name
 
 
@@ -211,15 +227,31 @@ class OsmListing:
 
 
 def build_query(bbox: tuple[float, float, float, float], timeout_s: int = 180) -> str:
-    """One Overpass query for every rule, named places only.
+    """One Overpass query for every rule, named places inside Lebanon only.
 
-    `nwr` = nodes, ways and relations. `out center tags` returns a centre
-    point for ways and relations (a building outline), which is all we need.
+    `nwr` = nodes, ways and relations. `(area.lb)(box)` keeps only what is
+    both inside Lebanon's boundary and inside the box. `out center tags`
+    returns a centre point for ways and relations (a building outline),
+    which is all we need.
     """
     south, west, north, east = bbox
     box = f"{south},{west},{north},{east}"
-    lines = [f'  nwr["{key}"="{value}"]["name"]({box});' for key, value, _ in TAG_RULES]
-    return f"[out:json][timeout:{timeout_s}];\n(\n" + "\n".join(lines) + "\n);\nout center tags;"
+    lines = [f'  nwr["{key}"="{value}"]["name"](area.lb)({box});' for key, value, _ in TAG_RULES]
+    return (
+        f"[out:json][timeout:{timeout_s}];\n"
+        f"area({LEBANON_AREA_ID})->.lb;\n(\n" + "\n".join(lines) + "\n);\nout center tags;"
+    )
+
+
+def overpass_error(payload: dict) -> str | None:
+    """The error Overpass reported inside an answer, or None.
+
+    A query that runs out of time or memory can still come back as HTTP 200
+    with part of the data and a "remark" like "runtime error: Query timed
+    out". Using such an answer would import (or prune) only part of an area.
+    """
+    remark = payload.get("remark") or ""
+    return remark if "error" in remark.lower() else None
 
 
 def category_slug(tags: dict[str, str], known_slugs: set[str]) -> str | None:

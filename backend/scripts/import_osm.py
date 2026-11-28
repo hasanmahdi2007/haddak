@@ -2,12 +2,16 @@
 
     python scripts/import_osm.py --dry-run              # counts per category, writes nothing
     python scripts/import_osm.py                        # Greater Beirut, into DATABASE_URL
-    python scripts/import_osm.py --bbox 33.05,35.10,34.70,36.65 --limit 500   # all of Lebanon
+    python scripts/import_osm.py --bbox 33.80,35.45,34.00,35.70 --limit 500
+    python scripts/import_osm.py --lebanon --save-file lb.json --dry-run   # whole country
+    python scripts/import_osm.py --lebanon --from-file lb.json --prune     # ... then write
 
-One Overpass request per run (be polite: it is a free public service).
-Running it again updates the same rows (matched by osm_ref) instead of adding
-them twice. Listings someone has claimed are never touched, and a listing's
-status is never changed (a listing the founder rejected stays rejected).
+One Overpass request per box, one at a time (be polite: it is a free public
+service). Every query is clipped to Lebanon's boundary. Running it again
+updates the same rows (matched by osm_ref) instead of adding them twice.
+Listings someone has claimed are never touched, and a listing's status is
+never changed (a listing the founder rejected stays rejected).
+--prune (whole country only) deletes OSM listings the run did not return.
 
 Licence: the data is ODbL. The app shows "Data © OpenStreetMap contributors"
 on these profiles; if our database is ever shared, this part stays ODbL.
@@ -17,6 +21,8 @@ The mapping rules live in app/services/osm_import.py.
 import argparse
 import json
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
@@ -25,18 +31,20 @@ from pathlib import Path
 # Allow `python scripts/import_osm.py` to import the `app` package.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import delete, exists, null, select  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db import SessionLocal  # noqa: E402
-from app.models import Category, Place, Provider  # noqa: E402
+from app.models import Category, Claim, Follow, Place, Provider, Review  # noqa: E402
 from app.routers.me import random_slug  # noqa: E402
 from app.services.geo import point_for_storage  # noqa: E402
 from app.services.osm_import import (  # noqa: E402
     GREATER_BEIRUT_BBOX,
+    LEBANON_REGIONS,
     OsmListing,
     build_query,
     nearest_place_name,
+    overpass_error,
     parse_overpass,
 )
 
@@ -45,6 +53,13 @@ OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 USER_AGENT = "Haddak-importer/0.1"
 QUERY_TIMEOUT_S = 180
 FALLBACK_AREA = "Lebanon"  # only if the places table is empty
+PAUSE_BETWEEN_REQUESTS_S = 30  # between the boxes of a --lebanon run
+BUSY_CODES = {429, 502, 503, 504}
+RETRIES = 3
+RETRY_WAIT_S = 60
+# Written into a --lebanon --save-file, so a later --from-file run knows the
+# answer covers the whole country (which is what makes --prune safe).
+WHOLE_COUNTRY_MARK = "haddak_whole_lebanon"
 
 
 def parse_bbox(text: str) -> tuple[float, float, float, float]:
@@ -54,14 +69,45 @@ def parse_bbox(text: str) -> tuple[float, float, float, float]:
     return parts[0], parts[1], parts[2], parts[3]
 
 
-def fetch_overpass(query: str) -> dict:
+def fetch_overpass(query: str, url: str = OVERPASS_URL) -> dict:
     data = urllib.parse.urlencode({"data": query}).encode()
     request = urllib.request.Request(
-        OVERPASS_URL, data=data, headers={"User-Agent": USER_AGENT}, method="POST"
+        url, data=data, headers={"User-Agent": USER_AGENT}, method="POST"
     )
-    # Give the server its full query time plus a margin before giving up.
-    with urllib.request.urlopen(request, timeout=QUERY_TIMEOUT_S + 30) as response:
-        return json.load(response)
+    for attempt in range(1, RETRIES + 2):
+        try:
+            # Give the server its full query time plus a margin before giving up.
+            with urllib.request.urlopen(request, timeout=QUERY_TIMEOUT_S + 30) as response:
+                payload = json.load(response)
+            break
+        except urllib.error.HTTPError as error:
+            # 429 = "too many requests", 502/503/504 = server full or busy:
+            # wait a full minute and ask again, a few times at most.
+            if error.code not in BUSY_CODES or attempt > RETRIES:
+                raise
+            print(f"  Overpass busy (HTTP {error.code}), waiting {RETRY_WAIT_S} s ...")
+            time.sleep(RETRY_WAIT_S)
+    error = overpass_error(payload)
+    if error:
+        # Partial data: stop before anything is written.
+        raise SystemExit(f"Overpass reported an error, nothing written: {error}")
+    return payload
+
+
+def fetch_lebanon(url: str = OVERPASS_URL) -> dict:
+    """All four regions, one request after the other, as one answer.
+
+    An element near a region edge can come back twice; parse_overpass keeps
+    one copy (same osm_ref)."""
+    elements: list = []
+    for i, (region, bbox) in enumerate(LEBANON_REGIONS.items()):
+        if i > 0:
+            time.sleep(PAUSE_BETWEEN_REQUESTS_S)
+        print(f"Asking Overpass for {region} {bbox} ...")
+        part = fetch_overpass(build_query(bbox, QUERY_TIMEOUT_S), url)
+        print(f"  {len(part.get('elements', []))} elements")
+        elements.extend(part.get("elements", []))
+    return {"elements": elements, WHOLE_COUNTRY_MARK: True}
 
 
 def save_listings(db: Session, listings: list[OsmListing], category_ids: dict[str, int]) -> Counter:
@@ -95,7 +141,9 @@ def save_listings(db: Session, listings: list[OsmListing], category_ids: dict[st
             "whatsapp": listing.whatsapp,
             "location": point_for_storage(listing.lat, listing.lng),
             "area_name": area or FALLBACK_AREA,
-            "opening_hours": listing.opening_hours,
+            # null() = SQL NULL. A plain None would be stored as JSON 'null'
+            # in a JSONB column, which a count of "has hours" would include.
+            "opening_hours": listing.opening_hours if listing.opening_hours else null(),
         }
         provider = existing.get(listing.osm_ref)
         if provider is None:
@@ -121,6 +169,42 @@ def save_listings(db: Session, listings: list[OsmListing], category_ids: dict[st
     return outcome
 
 
+def prune_missing(db: Session, kept_refs: set[str]) -> Counter:
+    """Delete OSM listings a whole-country run did not return (outside
+    Lebanon, gone from OpenStreetMap, or no longer matching a rule).
+
+    Only unclaimed, not-rejected rows with no claim, review or follow go:
+    deleting a provider also deletes those (ON DELETE CASCADE), and they are
+    people's data. Such rows are counted and kept."""
+    outcome: Counter = Counter()
+    candidates = db.execute(
+        select(Provider.id, Provider.osm_ref).where(
+            Provider.source == "osm",
+            Provider.owner_user_id.is_(None),
+            Provider.status != "rejected",
+        )
+    ).all()
+    stale_ids = [pid for pid, ref in candidates if ref not in kept_refs]
+    in_use: set = set()
+    if stale_ids:
+        in_use = set(
+            db.scalars(
+                select(Provider.id).where(
+                    Provider.id.in_(stale_ids),
+                    exists().where(Claim.provider_id == Provider.id)
+                    | exists().where(Review.provider_id == Provider.id)
+                    | exists().where(Follow.provider_id == Provider.id),
+                )
+            )
+        )
+    to_delete = [pid for pid in stale_ids if pid not in in_use]
+    if to_delete:
+        db.execute(delete(Provider).where(Provider.id.in_(to_delete)))
+    outcome["pruned"] = len(to_delete)
+    outcome["kept_in_use"] = len(in_use)
+    return outcome
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument(
@@ -128,6 +212,19 @@ def main() -> None:
         type=parse_bbox,
         default=GREATER_BEIRUT_BBOX,
         help="south,west,north,east (default: Greater Beirut)",
+    )
+    parser.add_argument(
+        "--lebanon", action="store_true", help="the whole country, in four requests"
+    )
+    parser.add_argument(
+        "--prune",
+        action="store_true",
+        help="with --lebanon: delete unclaimed OSM listings this run did not return",
+    )
+    parser.add_argument(
+        "--overpass-url",
+        default=OVERPASS_URL,
+        help="another public Overpass server, when the main one is full",
     )
     parser.add_argument("--dry-run", action="store_true", help="count only, write nothing")
     parser.add_argument("--limit", type=int, default=None, help="import at most this many")
@@ -138,6 +235,8 @@ def main() -> None:
         "--save-file", type=Path, default=None, help="also save the Overpass answer here"
     )
     args = parser.parse_args()
+    if args.prune and (not args.lebanon or args.limit is not None):
+        parser.error("--prune needs a whole-country run: --lebanon and no --limit")
 
     # Short database visits only: the Overpass request below can take minutes,
     # and holding a transaction open that long is refused in production
@@ -147,9 +246,16 @@ def main() -> None:
 
     if args.from_file:
         payload = json.loads(args.from_file.read_text(encoding="utf-8"))
+        if overpass_error(payload):
+            raise SystemExit(f"The saved answer holds an error: {overpass_error(payload)}")
+        if args.lebanon and not payload.get(WHOLE_COUNTRY_MARK):
+            raise SystemExit("--lebanon with --from-file needs a file saved by a --lebanon run")
     else:
-        print(f"Asking Overpass for bbox {args.bbox} ...")
-        payload = fetch_overpass(build_query(args.bbox, QUERY_TIMEOUT_S))
+        if args.lebanon:
+            payload = fetch_lebanon(args.overpass_url)
+        else:
+            print(f"Asking Overpass for bbox {args.bbox} ...")
+            payload = fetch_overpass(build_query(args.bbox, QUERY_TIMEOUT_S), args.overpass_url)
         if args.save_file:
             args.save_file.write_text(json.dumps(payload), encoding="utf-8")
 
@@ -171,13 +277,21 @@ def main() -> None:
         print("Dry run: nothing written.")
         return
 
+    # One transaction: the upsert and the prune are kept or lost together.
     with SessionLocal() as db:
         outcome = save_listings(db, listings, category_ids)
+        if args.prune:
+            outcome += prune_missing(db, {listing.osm_ref for listing in listings})
         db.commit()
     print(
         f"Done: {outcome['inserted']} inserted, {outcome['updated']} updated, "
         f"{outcome['skipped_claimed']} claimed (left alone)."
     )
+    if args.prune:
+        print(
+            f"Pruned {outcome['pruned']} listings not returned by OpenStreetMap; "
+            f"kept {outcome['kept_in_use']} that have a claim, review or follow."
+        )
 
 
 if __name__ == "__main__":

@@ -8,18 +8,21 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 
-from app.models import Provider
+from app.models import Category, Claim, Follow, Provider, Review
 from app.services.osm_import import (
+    LEBANON_AREA_ID,
+    LEBANON_REGIONS,
     TAG_RULES,
     build_query,
     category_slug,
     element_to_listing,
     nearest_place_name,
     normalize_phone,
+    overpass_error,
     parse_opening_hours,
     parse_overpass,
 )
-from tests.conftest import make_category
+from tests.conftest import make_category, make_provider
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from seed import CATEGORIES  # noqa: E402  (the category tree, as in the migrations)
@@ -204,8 +207,35 @@ def test_parse_opening_hours(raw, expected):
 def test_build_query_is_one_bounded_query_for_named_places():
     query = build_query((33.8, 35.45, 33.93, 35.6), timeout_s=180)
     assert query.startswith("[out:json][timeout:180];")
-    assert '["amenity"="pharmacy"]["name"](33.8,35.45,33.93,35.6);' in query
+    assert '["amenity"="pharmacy"]["name"](area.lb)(33.8,35.45,33.93,35.6);' in query
     assert query.endswith("out center tags;")
+
+
+def test_the_query_is_clipped_to_lebanon():
+    """A box around Lebanon also holds Damascus: every line must also be
+    inside Lebanon's boundary area."""
+    query = build_query((33.05, 35.10, 34.70, 36.65))
+    assert f"area({LEBANON_AREA_ID})->.lb;" in query
+    rule_lines = [line for line in query.splitlines() if line.strip().startswith("nwr")]
+    assert len(rule_lines) == len(TAG_RULES)
+    assert all("(area.lb)" in line for line in rule_lines)
+
+
+def test_the_four_regions_cover_the_whole_country_box():
+    # Sample points on a grid over 33.05-34.70 N, 35.10-36.65 E: each is in a region.
+    for i in range(34):
+        lat = 33.05 + i * 0.05
+        for j in range(32):
+            lng = 35.10 + j * 0.05
+            assert any(
+                s <= lat <= n and w <= lng <= e for s, w, n, e in LEBANON_REGIONS.values()
+            ), (lat, lng)
+
+
+def test_an_overpass_runtime_error_is_noticed():
+    assert overpass_error({"elements": []}) is None
+    assert overpass_error({"remark": 'runtime error: Query timed out in "query"'})
+    assert overpass_error({"remark": "runtime error: Query ran out of memory"})
 
 
 def test_nearest_place_name():
@@ -385,7 +415,7 @@ def test_the_query_asks_for_the_new_keys_and_values():
         '["social_facility"="food_bank"]',
         '["healthcare"="laboratory"]',
     ):
-        assert line + '["name"](33.8,35.45,33.93,35.6);' in query
+        assert line + '["name"](area.lb)(33.8,35.45,33.93,35.6);' in query
 
 
 def test_every_rule_points_at_a_category_of_the_tree():
@@ -426,3 +456,59 @@ def test_a_remapped_listing_moves_on_the_next_import_unless_claimed(db):
 
     assert db.get(Provider, rows["node/1"].id).category_id == ids["phone-shop"]
     assert db.get(Provider, rows["node/2"].id).category_id == ids["phone-repair"]
+
+
+# ---------- whole-country runs: prune what OpenStreetMap no longer returns ----------
+
+
+def test_prune_deletes_only_unused_unclaimed_osm_listings_the_run_did_not_return(db):
+    script = load_script()
+    ids = {slug: make_category(db, slug).id for slug in ("pharmacy", "dermatologist", "mechanic")}
+    script.save_listings(db, parse_overpass(SAMPLE, set(ids)), ids)
+    db.commit()
+    pharmacy_category = db.get(Category, ids["pharmacy"])
+    stale_refs = iter(range(900, 999))
+
+    def stale(name: str, **kwargs) -> Provider:
+        """An OSM listing this run did not return (e.g. a shop in Damascus)."""
+        provider = make_provider(db, pharmacy_category, name, source="osm", **kwargs)
+        provider.osm_ref = f"node/{next(stale_refs)}"
+        db.commit()
+        return provider
+
+    gone = stale("Gone", claimed=False, status="unverified")
+    with_claim = stale("With claim", claimed=False, status="unverified")
+    with_review = stale("With review", claimed=False, status="unverified")
+    with_follow = stale("With follow", claimed=False, status="unverified")
+    rejected = stale("Rejected", claimed=False, status="rejected")
+    claimed = stale("Claimed", claimed=True, status="verified")
+    owner_row = make_provider(db, pharmacy_category, "Owner's own", source="owner")
+    db.add(Claim(provider_id=with_claim.id, user_id=uuid.uuid4()))
+    db.add(Review(provider_id=with_review.id, user_id=uuid.uuid4(), author_name="R", rating=5))
+    db.add(Follow(provider_id=with_follow.id, user_id=uuid.uuid4()))
+    db.commit()
+
+    listings = parse_overpass(SAMPLE, set(ids))
+    outcome = script.prune_missing(db, {listing.osm_ref for listing in listings})
+    db.commit()
+    db.expire_all()
+
+    assert (outcome["pruned"], outcome["kept_in_use"]) == (1, 3)
+    assert db.get(Provider, gone.id) is None
+    for kept in (with_claim, with_review, with_follow, rejected, claimed, owner_row):
+        assert db.get(Provider, kept.id) is not None
+    # Everything the run returned is still there.
+    refs = set(db.scalars(select(Provider.osm_ref).where(Provider.osm_ref.is_not(None))))
+    assert {listing.osm_ref for listing in listings} <= refs
+
+
+def test_missing_hours_are_stored_as_sql_null(db):
+    script = load_script()
+    ids = {slug: make_category(db, slug).id for slug in ("pharmacy", "dermatologist")}
+    script.save_listings(db, parse_overpass(SAMPLE, set(ids)), ids)
+    db.commit()
+    with_hours = db.scalars(
+        select(Provider.osm_ref).where(Provider.opening_hours.is_not(None))
+    ).all()
+    # Only the pharmacy has hours; the clinic's are SQL NULL, not JSON 'null'.
+    assert with_hours == ["node/1"]

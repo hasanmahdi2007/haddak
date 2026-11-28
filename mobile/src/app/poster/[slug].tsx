@@ -12,7 +12,7 @@ import { IconButton } from '@/components/IconButton';
 import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
 import { Txt } from '@/components/Txt';
-import { useI18n } from '@/i18n';
+import { LTR_ROW, useI18n } from '@/i18n';
 import { ar } from '@/i18n/ar';
 import { en } from '@/i18n/en';
 import { claimUrl, shareUrl } from '@/lib/links';
@@ -160,7 +160,7 @@ export default function PosterScreen() {
 function Wordmarks() {
   const styles = useStyles();
   return (
-    <View style={styles.wordmarks}>
+    <View style={[styles.wordmarks, { flexDirection: LTR_ROW }]}>
       <Txt role="headline" color="qrInk" ltr>
         {en.appName}
       </Txt>
@@ -178,7 +178,7 @@ function Wordmarks() {
 function Bilingual({ en: english, ar: arabic, role = 'bodyStrong' }: { en: string; ar: string; role?: TypeRole }) {
   const styles = useStyles();
   return (
-    <View style={styles.bilingual}>
+    <View style={[styles.bilingual, { flexDirection: LTR_ROW }]}>
       <Txt role={role} color="qrInk" center content style={styles.half}>
         {english}
       </Txt>
@@ -292,7 +292,7 @@ function BuildingPoster({ url, width }: { url: string; width: number }) {
         <Link url={url} />
       </View>
       {/* Left blank for now: natour codes are not live yet. */}
-      <View style={styles.natour}>
+      <View style={[styles.natour, { flexDirection: LTR_ROW }]}>
         <Txt role="label" color="qrInk" ltr>
           {en.poster.natourCode}
         </Txt>
@@ -371,9 +371,8 @@ const useStyles = makeStyles((c) => ({
   bottom: {
     gap: space.md,
   },
-  // Fixed left-to-right on purpose: the poster is printed, not mirrored.
+  // Fixed left-to-right on purpose (LTR_ROW): the poster is printed, not mirrored.
   wordmarks: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
@@ -383,7 +382,6 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.qrInk,
   },
   bilingual: {
-    flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'stretch',
     gap: space.md,
@@ -414,7 +412,6 @@ const useStyles = makeStyles((c) => ({
   },
   // An empty box the natour can write a code in later.
   natour: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     minHeight: size.touch + space.lg,

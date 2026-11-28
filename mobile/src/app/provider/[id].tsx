@@ -22,7 +22,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -68,15 +68,18 @@ function galleryHeightFor(width: number, hasPhotos: boolean): number {
 }
 
 function Gallery({ provider, width }: { provider: ProviderDetail; width: number }) {
-  const { s, f, start } = useI18n();
+  const { s, f, start, row, rtl } = useI18n();
   const styles = useStyles();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const [index, setIndex] = useState(0);
   const photos = provider.photos;
   // Without photos the header is shorter, so the page does not open on an empty block.
   const height = galleryHeightFor(width, photos.length > 0);
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = Math.round(event.nativeEvent.contentOffset.x / width);
+    const page = Math.round(event.nativeEvent.contentOffset.x / width);
+    // In Arabic the first photo is the rightmost page, so pages count from the end.
+    const next = rtl ? photos.length - 1 - page : page;
     if (next !== index) setIndex(next);
   };
 
@@ -95,11 +98,18 @@ function Gallery({ provider, width }: { provider: ProviderDetail; width: number 
   return (
     <View style={{ width, height }}>
       <ScrollView
+        ref={scroller}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={32}
+        // In Arabic the photos run from the right and you swipe right for the next one,
+        // so the gallery opens scrolled to that end (as the updates row on Home does).
+        contentContainerStyle={{ flexDirection: row }}
+        onContentSizeChange={() => {
+          if (rtl) scroller.current?.scrollToEnd({ animated: false });
+        }}
       >
         {photos.map((uri, i) => (
           <Photo
@@ -211,7 +221,7 @@ export default function ProviderScreen() {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const { colors, dark } = useTheme();
-  const { s, f, row, rtl, plural, categoryName, distance } = useI18n();
+  const { s, f, row, rtl, mirror, plural, categoryName, distance } = useI18n();
   const styles = useStyles();
   // `claim`: a code from a claim poster's link (haddak://p/<slug>?claim=<code>), see p/[slug].tsx.
   const { id, claim: claimCodeParam } = useLocalSearchParams<{ id: string; claim?: string }>();
@@ -625,7 +635,7 @@ export default function ProviderScreen() {
               </View>
               {provider.distance_m !== null ? (
                 <>
-                  <View style={[styles.fact, styles.factDivided]} accessible>
+                  <View style={[styles.fact, mirror(styles.factDivided)]} accessible>
                     <View style={[styles.factValue, { flexDirection: row }]}>
                       <MapPin color={colors.primary} size={size.iconSmall} strokeWidth={size.stroke} />
                       <Txt role="title">{distance(provider.distance_m)}</Txt>
@@ -636,7 +646,7 @@ export default function ProviderScreen() {
                   </View>
                 </>
               ) : null}
-              <View style={[styles.fact, styles.factWide, styles.factDivided]} accessible>
+              <View style={[styles.fact, styles.factWide, mirror(styles.factDivided)]} accessible>
                 <View style={[styles.factValue, { flexDirection: row }]}>
                   <Banknote color={colors.primary} size={size.iconSmall} strokeWidth={size.stroke} />
                   <Txt role="title" numberOfLines={2} style={styles.factText} content>
@@ -1050,7 +1060,7 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
     gap: space.xxs,
   },
-  // borderStart follows the reading direction, so the hairline mirrors in Arabic.
+  // borderStart, through `mirror`, follows the reading direction: the hairline mirrors in Arabic.
   factDivided: {
     borderStartWidth: size.hairline,
     borderColor: c.divider,

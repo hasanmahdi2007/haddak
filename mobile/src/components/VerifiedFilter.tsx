@@ -24,7 +24,7 @@ interface Props {
  */
 export function VerifiedFilter({ verifiedOnly, onChange }: Props) {
   const { colors } = useTheme();
-  const { s, row } = useI18n();
+  const { s, row, mirror } = useI18n();
   const styles = useStyles();
 
   return (
@@ -40,7 +40,7 @@ export function VerifiedFilter({ verifiedOnly, onChange }: Props) {
       // 40 dp to the eye, 48 dp to the finger.
       hitSlop={{ top: space.xs, bottom: space.xs }}
       android_ripple={{ color: colors.surfaceTintStrong }}
-      style={[styles.pill, { flexDirection: row }, verifiedOnly ? styles.pillOn : null]}
+      style={[mirror(styles.pill), { flexDirection: row }, verifiedOnly ? styles.pillOn : null]}
     >
       <Txt role="label" color={verifiedOnly ? 'onPrimary' : 'text'} numberOfLines={1}>
         {s.filter.label}
