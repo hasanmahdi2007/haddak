@@ -25,6 +25,25 @@ Current: 0 real providers (app not released). Seed data only.
 
 ## Log
 
+### 2026-11-28 — OpenStreetMap re-import (B32): whole Lebanon, Syrian and Israeli shops removed
+
+- Found: the first import's box around Lebanon also took 1,002 shops around Damascus and 62 in northern Israel and the Golan. Every Overpass query is now clipped to Lebanon's boundary (relation 184843); `--lebanon` fetches the country in four regions, `--prune` removes unclaimed OSM listings a full run no longer returns, an Overpass error stops the run, missing hours are stored as SQL NULL, new rows go in one batched INSERT (b0ae75d, 1bee508).
+- Production, after a backup of `providers` and its child tables, a dry run and a read-only preview: 5,959 inserted, 1,916 updated, 1,086 pruned. 7,875 listings in 90 categories (was 3,002 in 25), 628 with a phone (was 196), 422 with hours; no claims or reviews touched.
+- Checked: two local runs (second: 0 inserted, 7,874 updated; claimed and rejected rows untouched), production counts equal to local, live smoke test (2,312 listings within 5 km of central Beirut in 0.5 s, none near Damascus).
+- Open: the founder's map check; only 8% of listings have a phone number (street capture, below, is the answer).
+
+### 2026-11-28 — Street capture, claim codes, "Know their number?", area coverage (B37-B39)
+
+- Migration 0020. Street capture screen for accounts on the capture list (sign photo to the private `street-captures` bucket, GPS pin, name, phone, category). A listing within 100 m with the same or a similar name (Arabic or Latin) gets the phone instead of a duplicate. The capture screen uses normal sign-in plus `capture_users`; the admin key never ships in the app.
+- One-time claim codes (hash only, single use, 60 days) on the poster's owner strip; a valid code approves the claim at once (`claims.method = code`). "Know their number? Add it" goes to the admin Phones tab. The admin Coverage tab shows, per area, the 20 most-searched categories and listings with a phone within 1 km (full at 3); `search_log` has no user, IP or position and is deleted after 180 days.
+- Checked: 940 backend tests after merging with M8 and M10 (a short street walk with no duplicates, claim-code rules, a hand count for Hamra), tsc and lint clean. Not yet tried on a phone or a real street. Founder steps: deploy, re-run `supabase/storage_setup.sql`, add own user id in the Capture tab, new EAS build (camera permission on).
+
+### 2026-11-28 — Categories and paging finished (M10), copy and right-to-left pass (M8)
+
+- M10: most was built on 2026-11-24 (search bar first, All categories, 20 per page with "Showing 20 of N", clustered pins, wider-radius offer). Added the wider-distance offer on the map, typo matching in the categories filter with the backend's own rule (similarity 0.4, checked equal to Postgres) and commas in big counts. Checked against the local backend on the v2 tree.
+- M8: en/ar keys and placeholders checked by script; Arabic unified to one Lebanese word per idea (فتّش, كبوس, اللي, شبّك); English jargon and stale lines fixed. Right-to-left: the app turns off system mirroring, so start/end paddings never flipped; the new `mirror()` helper fixes them; Send icon mirrors; gallery starts from the right; code boxes stay left-to-right.
+- tsc and lint clean on the merged result. Not yet checked on a phone (language switch on every screen).
+
 ### 2026-11-27 (night) — Price estimates: 339 of 342 jobs on real prices
 
 **What:** two more jobs moved off `derived`, both as proxies marked `check`. The travel agency ticket fee now uses airlines' own counter fees as a ceiling (Air France Lebanon 40 EUR by phone or agency, Qatar Airways offices from $25), so 10/25/45. Window grilles per m2 use OLX and Dubizzle iron-door ads ($250-400 for a door of about 2 m2), so 40/70/120. Evidence: 606 prices for 324 jobs. Review marks: 3 `left`, 129 `check`, 210 clear.
