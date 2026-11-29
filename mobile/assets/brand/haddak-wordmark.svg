@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 30 743 190" width="743" height="190">
+  <!-- Haddak wordmark (2026-11-29). One monoline, stroke 26, round caps. The second d,
+       "the one next to you", is lit in aqua, with a warm glow behind the two d's. -->
+  <defs>
+    <linearGradient id="ink" x1="0" y1="0" x2="703" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0F1F2B"/><stop offset="0.55" stop-color="#173F4B"/><stop offset="1" stop-color="#1E6F74"/>
+    </linearGradient>
+    <linearGradient id="aqua" x1="0" y1="63" x2="0" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1E6F74"/><stop offset="1" stop-color="#4CCFC0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FBE6C8" stop-opacity="0.95"/><stop offset="0.55" stop-color="#F6D9B4" stop-opacity="0.35"/><stop offset="1" stop-color="#F6D9B4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="380" cy="140" rx="210" ry="120" fill="url(#glow)"/>
+  <g fill="none" stroke="url(#ink)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 63 V187 M13 150 A37 37 0 0 1 87 150 V187"/>
+    <circle cx="174" cy="150" r="37"/><path d="M211 113 V187"/>
+    <circle cx="298" cy="150" r="37"/><path d="M335 63 V187"/>
+    <circle cx="546" cy="150" r="37"/><path d="M583 113 V187"/>
+    <path d="M633 63 V187 M633 152 L683 113 M652 138 L688 187"/>
+  </g>
+  <g fill="none" stroke="url(#aqua)" stroke-width="26" stroke-linecap="round">
+    <circle cx="422" cy="150" r="37"/><path d="M459 63 V187"/>
+  </g>
+</svg>

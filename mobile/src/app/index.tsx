@@ -37,6 +37,7 @@ import { FadeUp } from '@/components/FadeUp';
 import { type Banner, HomeBanners } from '@/components/HomeBanners';
 import { IconButton } from '@/components/IconButton';
 import { JarakMark } from '@/components/JarakMark';
+import { Logo } from '@/components/Logo';
 import { RadiusChips } from '@/components/RadiusChips';
 import { SignalRings } from '@/components/SignalRings';
 import { Skeleton } from '@/components/Skeleton';
@@ -52,7 +53,7 @@ import { useLocation } from '@/lib/location';
 import { isSearchableText } from '@/lib/normalize';
 import { DEFAULT_RADIUS, type RadiusM } from '@/lib/radius';
 import { VOICE_AVAILABLE } from '@/lib/useVoice';
-import { elevation, hueAt, makeStyles, press, radius, size, space, type as typeScale, useTheme } from '@/theme';
+import { brand, elevation, hueAt, makeStyles, press, radius, size, space, type as typeScale, useTheme } from '@/theme';
 
 /** Longest `q` the search endpoint takes (docs/API.md); the shortest is in isSearchableText. */
 const NAME_MAX = 60;
@@ -239,10 +240,9 @@ export default function HomeScreen() {
           {/* The top bar on the light ground: the wordmark with its signal dot, account, saved, language. */}
           <View style={[styles.brandRow, { flexDirection: row }]}>
             <View style={[styles.brandName, { flexDirection: row }]}>
-              <View style={styles.brandDot} />
-              <Txt role="headline" accessibilityRole="header">
-                {s.appName}
-              </Txt>
+              <View accessibilityRole="header">
+                <Logo height={size.logo} label={s.appName} />
+              </View>
               {/* Only when the app runs on built-in fake data. */}
               <DemoDataPill />
             </View>
@@ -286,7 +286,7 @@ export default function HomeScreen() {
           {/* The dark hero card: where you are, the question, the search bar and Jarak AI,
               with Haddak's signal rings spreading from its top end corner. */}
           <FadeUp style={styles.hero}>
-            <SignalRings pulse color={colors.heroLine} style={[styles.heroRings, end(-size.heroRings / 3)]} />
+            <SignalRings pulse glow={brand.aqua} color={colors.heroLine} style={[styles.heroRings, end(-size.heroRings / 3)]} />
 
             {/* Where the search is centred: a small live dot and a quiet line. */}
             <View style={[styles.locationRow, { flexDirection: row }]} accessibilityLiveRegion="polite">
@@ -576,15 +576,6 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     gap: space.sm,
     flexShrink: 1,
-  },
-  // The wordmark's mark: a small electric-blue dot, the centre of the signal rings.
-  brandDot: {
-    width: space.md,
-    height: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: c.signal,
-    borderWidth: size.lineMid + size.hairline,
-    borderColor: c.primarySoft,
   },
   brandActions: {
     alignItems: 'center',

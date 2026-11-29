@@ -2,52 +2,58 @@
 
 The visual rules for the Haddak app, as built. The code mirror of this file is `src/theme/tokens.ts`: change both together. Screens and components use tokens only, never a raw colour or size.
 
-Status: **re-designed on 2026-11-29 as "Signal"**. Earlier the same day a "Fresh" look (bright blue header, 3D emoji-style pictures) was rejected by the founder as cheap and childish. He asked for an app that is *professional and clean, simple to use, but modern and futuristic*, like Toters and the best brands, with banners and a little animation. Signal was built after studying the real app screens of Toters, Talabat, Careem, Wolt, Uber, Airbnb, Revolut, Monzo and Linear (App Store listings, 2026-11-29). The look before both ("Pastel") is saved at git tag `design-pastel-v1` (restore with `git checkout design-pastel-v1 -- mobile/`).
+Status: **re-designed on 2026-11-29 as "Signal"**. Earlier the same day a "Fresh" look (bright blue header, 3D emoji-style pictures) was rejected by the founder as cheap and childish. He asked for an app that is *professional and clean, simple to use, but modern and futuristic*, like Toters and the best brands, with banners and a little animation. Signal was built after studying the real app screens of Toters, Talabat, Careem, Wolt, Uber, Airbnb, Revolut, Monzo and Linear (App Store listings, 2026-11-29). Later the same day the founder gave a reference logo and asked for its palette ("clean, modern, professional, a remarkable colour we can claim") and a new logo: the colours are now **Midnight Glow** and the logo is the **haddak wordmark with the lit second d** (see Logo). The look before both ("Pastel") is saved at git tag `design-pastel-v1` (restore with `git checkout design-pastel-v1 -- mobile/`).
 
 ## Direction: Signal
 
-White cards on a cool light-grey ground; deep ink for words, main buttons and the chosen state (Uber, Airbnb); one electric blue for trust and Haddak's own moments; amber for offers. Home opens with a dark ink hero card (Revolut's account card) carrying fine **signal rings**: concentric lines spreading from a point, Haddak's mark for "next to you" (حدّك).
+White cards on a faint cool ground; **midnight** (a deep blue-teal ink, `#0F1F2B`) for words, main buttons and the chosen state (Uber, Airbnb); **deep teal** (`#1D6B70`) for trust, links and focus; **aqua** (`#4CCFC0`) as the light on midnight; a **warm glow** (`#F6D3A8`) for Haddak's own moments. The palette comes from the founder's reference logo; the Taste Engine corpus and the local competitors (Toters `#25917D` with orange, Careem `#00E784`, Deliveroo `#00CCBC`) were checked on 2026-11-29: none pairs a midnight base with aqua light and a warm glow. Home opens with a dark ink hero card (Revolut's account card) carrying fine **signal rings**: concentric lines spreading from a point, Haddak's mark for "next to you" (حدّك).
 
-- **Ink** (`primary`, `hero`) is for pressing and choosing: filled buttons, the chosen chip or segment, the Home hero card, the "Everyone nearby" icon square.
-- **Signal blue** (`signal`, `trust`) is for trust and Haddak's moments: the Verified pill, links ("See all"), focus edges, the search go button, the banner progress bar, the brand dot.
-- **Amber** (`signature`) always carries ink words: Jarak AI's mark, Sponsored, offers, Available now.
+- **Midnight** (`primary`, `hero`) is for pressing and choosing: filled buttons, the chosen chip or segment, the Home hero card, the "Everyone nearby" icon square.
+- **Deep teal** (`signal`, `trust`) is for trust: the Verified pill, links ("See all"), focus edges, the search go button, the banner progress bar. **Aqua** (`signalOnInk`) is its light form on midnight: rings, icons, the lit d.
+- **Warm glow** (`signature`) always carries midnight words: Jarak AI's mark, Sponsored, offers, Available now. As a soft radial light it also sits behind the logo's two d's and at the centre of the hero rings (`SignalRings` `glow`): the one gradient the app allows, because it is the brand's.
 - **Category hues** (`hues`, `hueAt`): each everyday group is a solid rounded square in its own hue with a white line icon, like app icons. Neighbours never share a hue.
 - **Signal rings** (`SignalRings.tsx`): thin concentric circles, never filled, always decorative. On the hero card (one ring sweeps out three times when Home opens, then rests), behind every banner icon, behind empty-state icons.
 - **Banners** (`HomeBanners.tsx`): wide cards on four grounds (ink, signal blue, amber, white) with a line icon in a disc at the centre of signal rings, a title, one line and a small call-to-action pill. A thin progress bar under the strip fills while a banner shows, then the strip slides on.
 - **Motion, little and fast** (Emil Kowalski's rules): presses shrink to 97 % (tiles and banners 96 %) with a quick spring; cards fade up 8 dp in 240 ms, the first eight staggered by 40 ms; the banner strip moves every 5 s and stops when touched, under Reduce Motion, with a screen reader, or off screen. Nothing else moves on its own.
 - **Feel:** professional, calm, precise, a little futuristic; simple to use.
 - **Scene:** an Android phone in daylight, on mobile data, someone who needs a person now. Light theme, strong contrast.
-- **Refused (founder, 2026-11-29):** 3D, emoji-style or cartoon illustrations and anything childish ("the pictures, the models, banners and emojis look cheap"); emoji characters as icons; gradients and gloss on UI; glass; green anywhere except WhatsApp's own button (founder, 2026-11-17).
+- **Refused (founder, 2026-11-29):** 3D, emoji-style or cartoon illustrations and anything childish ("the pictures, the models, banners and emojis look cheap"); emoji characters as icons; gradients and gloss on UI (the brand glow excepted); glass; a true green anywhere except WhatsApp's own button (founder, 2026-11-17; the founder's own palette brings teal and aqua, which are blue-greens and stay clearly apart from WhatsApp's green).
 
 ## Colour
 
-Each colour has one job. This table matches `src/theme/tokens.ts` (2026-11-29). The app ships the light theme only; the dark palette stays in `tokens.ts` for reference.
+Each colour has one job. This table matches `src/theme/tokens.ts` ("Midnight Glow", 2026-11-29). The logo's own colours are in `brand` (`tokens.ts`); screens use the roles below. The app ships the light theme only.
 
 | Token | Light | Job |
 |---|---|---|
-| `background` / `surfaceInset` | `#F5F6F8` | Page ground, sheets; insets inside a white card |
+| `background` / `surfaceInset` | `#F3F6F7` | Page ground, sheets; insets inside a white card |
 | `surface` | `#FFFFFF` | Cards, tiles, sections, the search bar |
-| `surfaceTint` / `surfaceTintStrong` | `#EEF0F3` / `#E2E5EA` | Fields, `tonal` buttons, skeletons / pressed |
-| `primary` / `primaryPressed` / `onPrimary` | `#0B1020` / `#262D40` / `#FFFFFF` | Ink: filled buttons, the chosen chip or segment |
-| `signal` / `signalPressed` / `onSignal` | `#2F54EB` / `#2443C4` / `#FFFFFF` | Haddak blue: trust, links, focus, the go button, progress |
-| `signalOnInk` | `#8FA2FF` | Blue for icons and lines on the ink hero |
-| `trust` / `onTrust` | `#2F54EB` / `#FFFFFF` | The Verified pill and map disc |
-| `accent`, `primarySoft` | `#EDF1FF` | Pale blue: info panels, done notices, Featured |
-| `hero` / `heroRaised` / `onHero` / `onHeroMuted` | `#0B1020` / `#171D31` / `#FFFFFF` / `#A9B1C4` | The ink hero card, a block inside it, its words |
-| `heroControl` / `heroControlPressed` | `rgba(255,255,255,.10)` / `.18` | See-through pills on ink |
-| `heroLine`, `lineOnSignal`, `lineOnSignature`, `lineOnSurface` | see `tokens.ts` | Signal rings on each ground |
-| `signature` / `signaturePressed` / `onSignature` | `#FFB547` / `#F5A524` / `#0B1020` | Amber: Jarak AI, Sponsored, offers, Available now |
-| `signatureSoft` / `signatureStrong` | `#FFF4E2` / `#A8650A` | Pale amber block; thin amber lines on white |
-| `text` / `textMuted` / `textSubtle` | `#0B1020` / `#4F5666` / `#5B6271` | Text |
-| `border` / `divider` / `outline` | `#E4E7EC` / `#EEF0F3` / `#7E8596` | Outlined chips; hairlines; control boundaries (3:1) |
-| `rating` | `#F5A524` | Rating stars (always beside the number) |
+| `surfaceTint` / `surfaceTintStrong` | `#ECF0F2` / `#DEE5E8` | Fields, `tonal` buttons, skeletons / pressed |
+| `primary` / `primaryPressed` / `onPrimary` | `#0F1F2B` / `#223442` / `#FFFFFF` | Midnight: filled buttons, the chosen chip or segment |
+| `signal` / `signalPressed` / `onSignal` | `#1D6B70` / `#16575B` / `#FFFFFF` | Deep teal: trust, links, focus, the go button, progress |
+| `signalOnInk` | `#4CCFC0` | Aqua: icons, rings and the lit d on midnight |
+| `trust` / `onTrust` | `#1D6B70` / `#FFFFFF` | The Verified pill and map disc |
+| `accent`, `primarySoft` | `#E4F3F1` | Pale teal: info panels, done notices, Featured |
+| `hero` / `heroRaised` / `onHero` / `onHeroMuted` | `#0F1F2B` / `#1A2E3C` / `#FFFFFF` / `#A7B4BF` | The midnight hero card, a block inside it, its words |
+| `heroControl` / `heroControlPressed` | `rgba(255,255,255,.10)` / `.18` | See-through pills on midnight |
+| `heroLine`, `lineOnSignal`, `lineOnSignature`, `lineOnSurface` | see `tokens.ts` | Signal rings on each ground (aqua on midnight) |
+| `signature` / `signaturePressed` / `onSignature` | `#F6D3A8` / `#EFC48F` / `#0F1F2B` | Warm glow: Jarak AI, Sponsored, offers, Available now |
+| `signatureSoft` / `signatureStrong` | `#FCEEDC` / `#A0621C` | Pale glow block; thin warm lines on white |
+| `text` / `textMuted` / `textSubtle` | `#0F1F2B` / `#4A5560` / `#56616C` | Text |
+| `border` / `divider` / `outline` | `#E2E7EA` / `#ECF0F2` / `#7D8892` | Outlined chips; hairlines; control boundaries (3:1) |
+| `rating` | `#F2A93B` | Rating stars (always beside the number) |
 | `danger` family | `#D92D20` and others | Errors and the assistant's emergency block only |
 | `whatsapp` family | `#25D366` and others | The WhatsApp button only |
-| `hues` | 10 solid hues | Category group squares, white icon on each (3:1 or more) |
+| `hues` | 10 muted hues | Category group squares (teal, terracotta, ocean, plum, sea, brick, slate, bronze, dusk, denim), white icon 4.7:1 or more |
 
-Contrast (WCAG AA, checked 2026-11-29): text 17:1 on white and the ground; `textMuted` 6.8:1 on the ground; white on ink 19:1; white on `signal` 5.9:1; `signal` as text 5.4:1 on the ground; `signalOnInk` 7.9:1 and `onHeroMuted` 8.8:1 on ink; ink on amber 10:1; `outline` 3.4:1 on white. On amber, words are always ink.
+Contrast (WCAG AA, checked 2026-11-29): text 15:1 or more on white and the ground; `textMuted` 7:1 on the ground; white on midnight 16:1; white on `signal` 6.2:1 (8.2:1 pressed); `signal` as text 5.7:1 on the ground, 5.4:1 on pale teal; aqua 7.3:1 or more on midnight and `heroRaised`; midnight on the glow 11.8:1; `outline` 3.3:1 on the ground.
 
-Elevation (`elevation`): `card` (soft, two layers) on white cards; `raised` for the ink hero card; `float` for the card docked over the map.
+Elevation (`elevation`): `card` (soft, two layers) on white cards; `raised` for the midnight hero card; `float` for the card docked over the map.
+
+## Logo
+
+The Haddak wordmark (`src/components/Logo.tsx`; files in `assets/brand/`): "haddak" in one rounded monoline (stroke 26 on a 100 x-height, round caps). The two d's stand side by side like two neighbours (حدّك, "next to you"); the second one is lit, deep teal into aqua, with the warm glow behind the pair. On light grounds the other letters run midnight into deep teal; on midnight they are near-white (`haddak-wordmark-dark.svg`). The wordmark always reads left to right, in Arabic too.
+
+The mark (app icon, `haddak-mark.svg`, `assets/icon.png`, the Android adaptive layers, the favicon): the two d's alone, near-white and aqua, on midnight with an aqua glow and a faint warm light. The monochrome layer is the same two d's in one colour. Home's top bar shows the wordmark at 26 dp (`size.logo`).
 
 ## Type
 

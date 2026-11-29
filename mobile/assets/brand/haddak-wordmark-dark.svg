@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 30 743 190" width="743" height="190">
+  <!-- Haddak wordmark for dark grounds: light letters, the second d in aqua with an aqua glow. -->
+  <defs>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#4CCFC0" stop-opacity="0.35"/><stop offset="1" stop-color="#4CCFC0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="420" cy="150" rx="150" ry="110" fill="url(#glow)"/>
+  <g fill="none" stroke="#F4F5F6" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 63 V187 M13 150 A37 37 0 0 1 87 150 V187"/>
+    <circle cx="174" cy="150" r="37"/><path d="M211 113 V187"/>
+    <circle cx="298" cy="150" r="37"/><path d="M335 63 V187"/>
+    <circle cx="546" cy="150" r="37"/><path d="M583 113 V187"/>
+    <path d="M633 63 V187 M633 152 L683 113 M652 138 L688 187"/>
+  </g>
+  <g fill="none" stroke="#4CCFC0" stroke-width="26" stroke-linecap="round">
+    <circle cx="422" cy="150" r="37"/><path d="M459 63 V187"/>
+  </g>
+</svg>

@@ -126,71 +126,71 @@ export interface ColorTokens {
 }
 
 /**
- * Light theme, "Signal" (2026-11-29, after the founder rejected "Fresh" as cheap and
- * childish and asked for professional, clean, modern and futuristic, like the best apps):
- * white cards on a cool light-grey ground, deep ink for text, main buttons and the chosen
- * state (Uber, Airbnb), one electric blue for trust and Haddak's own moments, amber for
- * offers and Sponsored, and the dark ink hero card on Home (Revolut's account card).
- * Category groups get their own solid hue (`hues`), like app icons.
- * Still no green except WhatsApp.
- * Contrast (checked 2026-11-29): text 17:1 or more on white and the ground; textMuted 6.8:1
- * on the ground; white on primary 19:1; white on signal 5.9:1; signal as text 5.4:1 on the
- * ground; signalOnInk 7.9:1 on ink; onHeroMuted 8.8:1 on ink; ink on amber 10:1;
- * outline 3.4:1 on white.
+ * Light theme, "Midnight Glow" (founder, 2026-11-29: the palette of his reference logo,
+ * clean, modern and professional, a brand colour we can claim). White and a faint cool
+ * ground; midnight (a deep blue-teal ink) for words, main buttons, the chosen state and
+ * the hero card; deep teal for trust, links and focus; aqua as the light on midnight
+ * (rings, the lit "d" of the logo); a warm glow for Haddak's own moments (offers,
+ * Sponsored, Available now, Jarak AI). Checked against Toters, Careem, Deliveroo and
+ * the Taste Engine corpus: the midnight + aqua + warm glow combination is ours.
+ * Contrast (checked 2026-11-29): text 15:1 or more on white and the ground; textMuted
+ * 7:1 on the ground; white on primary 16:1; white on signal 6.2:1 (8.2:1 pressed);
+ * signal as text 5.7:1 on the ground and 5.4:1 on pale teal; aqua 7.3:1 or more on
+ * midnight; ink on glow 11.8:1; outline 3.3:1 on the ground.
  */
 export const lightColors: ColorTokens = {
-  background: '#F5F6F8',
+  background: '#F3F6F7',
   surface: '#FFFFFF',
-  surfaceInset: '#F5F6F8',
-  surfaceTint: '#EEF0F3',
-  surfaceTintStrong: '#E2E5EA',
+  surfaceInset: '#F3F6F7',
+  surfaceTint: '#ECF0F2',
+  surfaceTintStrong: '#DEE5E8',
 
-  primary: '#0B1020',
-  primaryPressed: '#262D40',
+  primary: '#0F1F2B',
+  primaryPressed: '#223442',
   onPrimary: '#FFFFFF',
-  onPrimarySoft: '#0B1020',
-  primarySoft: '#EDF1FF',
+  onPrimarySoft: '#0F1F2B',
+  primarySoft: '#E4F3F1',
 
-  trust: '#2F54EB',
+  trust: '#1D6B70',
   onTrust: '#FFFFFF',
 
-  signal: '#2F54EB',
-  signalPressed: '#2443C4',
+  signal: '#1D6B70',
+  signalPressed: '#16575B',
   onSignal: '#FFFFFF',
-  signalOnInk: '#8FA2FF',
+  signalOnInk: '#4CCFC0',
 
-  accent: '#EDF1FF',
-  accentSoft: '#EEF0F3',
-  onAccent: '#0B1020',
-  accentStrong: '#2F54EB',
-  accentWash: 'rgba(47, 84, 235, 0.10)',
+  accent: '#E4F3F1',
+  accentSoft: '#ECF0F2',
+  onAccent: '#0F1F2B',
+  accentStrong: '#1D6B70',
+  accentWash: 'rgba(29, 107, 112, 0.10)',
 
-  signature: '#FFB547',
-  signaturePressed: '#F5A524',
-  signatureStrong: '#A8650A',
-  signatureSoft: '#FFF4E2',
-  onSignature: '#0B1020',
+  signature: '#F6D3A8',
+  signaturePressed: '#EFC48F',
+  signatureStrong: '#A0621C',
+  signatureSoft: '#FCEEDC',
+  onSignature: '#0F1F2B',
 
-  hero: '#0B1020',
-  heroRaised: '#171D31',
+  hero: '#0F1F2B',
+  heroRaised: '#1A2E3C',
   onHero: '#FFFFFF',
-  onHeroMuted: '#A9B1C4',
+  onHeroMuted: '#A7B4BF',
   heroControl: 'rgba(255, 255, 255, 0.10)',
   heroControlPressed: 'rgba(255, 255, 255, 0.18)',
-  heroLine: 'rgba(143, 162, 255, 0.28)',
+  heroLine: 'rgba(76, 207, 192, 0.30)',
   lineOnSignal: 'rgba(255, 255, 255, 0.26)',
-  lineOnSignature: 'rgba(11, 16, 32, 0.14)',
-  lineOnSurface: 'rgba(47, 84, 235, 0.16)',
+  lineOnSignature: 'rgba(15, 31, 43, 0.14)',
+  lineOnSurface: 'rgba(29, 107, 112, 0.16)',
 
-  text: '#0B1020',
-  textMuted: '#4F5666',
-  textSubtle: '#5B6271',
+  text: '#0F1F2B',
+  textMuted: '#4A5560',
+  textSubtle: '#56616C',
 
-  border: '#E4E7EC',
-  divider: '#EEF0F3',
-  outline: '#7E8596',
+  border: '#E2E7EA',
+  divider: '#ECF0F2',
+  outline: '#7D8892',
 
-  rating: '#F5A524',
+  rating: '#F2A93B',
 
   danger: '#D92D20',
   dangerPressed: '#B42318',
@@ -202,13 +202,26 @@ export const lightColors: ColorTokens = {
   whatsappPressed: '#1EB958',
   onWhatsapp: '#062E17',
 
-  scrim: 'rgba(11, 16, 32, 0.60)',
+  scrim: 'rgba(15, 31, 43, 0.60)',
   onScrim: '#FFFFFF',
-  shadow: 'rgba(11, 16, 32, 0.14)',
+  shadow: 'rgba(15, 31, 43, 0.14)',
 
   qrPaper: '#FFFFFF',
-  qrInk: '#0B1020',
+  qrInk: '#0F1F2B',
 };
+
+/**
+ * The logo's colours, for the few places that draw the brand itself (the wordmark,
+ * the glow behind the hero rings). Screens use the colour roles above, not these.
+ */
+export const brand = {
+  midnight: '#0F1F2B',
+  deepTeal: '#173F4B',
+  teal: '#1E6F74',
+  aqua: '#4CCFC0',
+  glow: '#FBE6C8',
+  ground: '#F4F5F6',
+} as const;
 
 /** Dark theme: ink ground, lighter ink blocks, the same lavender (still with dark text on it). */
 export const darkColors: ColorTokens = {
@@ -285,20 +298,21 @@ export const darkColors: ColorTokens = {
 
 /**
  * One solid hue per category group, like app icons: a rounded square in the hue with a
- * white line icon. White on each is 3:1 or more (non-text contrast). No green (founder rule).
+ * white line icon. Muted, earthy hues that sit with midnight and teal; white on each is
+ * 4.7:1 or more.
  * Groups take them in order (`hueAt`), so neighbours differ.
  */
 export const hues = [
-  '#E5484D', // red
-  '#2F6BFF', // blue
-  '#D97706', // amber
-  '#5B5BD6', // indigo
-  '#0A8FB0', // cyan
-  '#E93D82', // pink
-  '#475467', // slate
-  '#F2600C', // orange
-  '#9A5B34', // brown
-  '#0B84E0', // sky
+  '#1D6B70', // teal
+  '#B5582F', // terracotta
+  '#2A6F9E', // ocean
+  '#7A4E7E', // plum
+  '#23807A', // sea
+  '#B6484C', // brick
+  '#3E5568', // slate
+  '#8A6536', // bronze
+  '#585C96', // dusk
+  '#2F5488', // denim
 ] as const;
 
 /** The hue for the nth item. */
@@ -465,6 +479,8 @@ export const size = {
   /** The progress bar under the banners: a segment's width, and its height. */
   bannerDash: 22,
   bannerDashH: 3,
+  /** Height of the Haddak wordmark in the Home top bar. */
+  logo: 26,
   /** The signal rings drawn on the dark hero card. */
   heroRings: 220,
   /** The small round black "open" button in a tile's corner. */
