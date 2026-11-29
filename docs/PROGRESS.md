@@ -9,7 +9,7 @@ What has been built, how it was checked, and what is still open. Newest entry fi
 | Project docs | Written: PROJECT, V1_SCOPE, SCHEMA, API, SYSTEM_DESIGN, TASKS, this log |
 | GitHub | Public repo https://github.com/hasanmahdi2007/haddak; CI (backend, mobile), weekly encrypted backup, uptime check, Dependabot |
 | Database | Local: Postgres + PostGIS in Docker, seeded. Production: Supabase (Frankfurt), migrations up to 0019 (0020 and 0021 wait for the next deploy), 143 categories, 7,875 OpenStreetMap listings |
-| Backend | All version 1 endpoints plus assistant, claims, account deletion and policy pages plus street capture and fair price (986 tests); production image checked against the live database |
+| Backend | All version 1 endpoints plus assistant, claims, account deletion and policy pages plus street capture and fair price (1095 tests); production image checked against the live database |
 | Mobile app | All version 1 screens built ("Pastel" design: ghost white, alice blue, vanilla and black, Urbanist; English and Arabic), plus sign-in, sign-up, stats, reviews, report, share/QR, stories, Jarak AI, hire checks, "Available now" and the poster. Checked in mock web builds; phone tests pending. Microphone needs a development build (in progress) |
 | Hosting | Database live in Frankfurt; API live on Render (`haddak-api.onrender.com`); still to do: Gmail sender and email template, backup secrets, first APK (`DEPLOY.md`) |
 
