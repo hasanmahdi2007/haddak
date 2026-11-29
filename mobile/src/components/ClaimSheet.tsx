@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
-import { Check } from 'lucide-react-native';
+import { Clock, Store } from 'lucide-react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, TextInput, View } from 'react-native';
 
 import { api, ApiError } from '@/api';
 import { useI18n } from '@/i18n';
-import { makeStyles, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
 import { Button } from './Button';
 import { Field, Notice, useInputStyle } from './Field';
@@ -88,10 +88,10 @@ export function ClaimSheet({ providerId, name, onClose, initialCode }: Props) {
     return (
       <Sheet title={f(s.claim.title, { name })} closeLabel={s.claim.close} onClose={onClose}>
         <View style={styles.thanks} accessibilityLiveRegion="polite">
-          <View style={styles.thanksDisc}>
-            <Check color={colors.onSignature} size={size.iconLarge} strokeWidth={size.strokeBold} />
+          <View style={[styles.thanksDisc, styles.thanksDiscOwned]}>
+            <Store color={colors.onSignature} size={size.iconLarge + space.xs} strokeWidth={size.stroke} />
           </View>
-          <Txt role="title" center>
+          <Txt role="headline" center>
             {s.claimCode.approvedTitle}
           </Txt>
           <Txt color="textMuted" center>
@@ -114,9 +114,9 @@ export function ClaimSheet({ providerId, name, onClose, initialCode }: Props) {
       <Sheet title={f(s.claim.title, { name })} closeLabel={s.claim.close} onClose={onClose}>
         <View style={styles.thanks} accessibilityLiveRegion="polite">
           <View style={styles.thanksDisc}>
-            <Check color={colors.onSignature} size={size.iconLarge} strokeWidth={size.strokeBold} />
+            <Clock color={colors.signatureStrong} size={size.iconLarge + space.xs} strokeWidth={size.stroke} />
           </View>
-          <Txt role="title" center>
+          <Txt role="headline" center>
             {s.claim.thanksTitle}
           </Txt>
           <Txt color="textMuted" center>
@@ -181,21 +181,27 @@ const useStyles = makeStyles((c) => ({
     writingDirection: 'ltr',
     textAlign: 'left',
   },
+  // The thank-you block: white, with a line icon in an amber disc (no pictures). Waiting for
+  // the founder's check: a clock on pale amber; "It's yours": a shop on full amber.
   thanks: {
     alignItems: 'center',
     gap: space.sm,
     backgroundColor: c.surface,
     borderRadius: radius.lg,
-    padding: space.xl,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.xxl,
+    boxShadow: elevation.card,
   },
-  // A claim is one of Haddak's special moments, so the thank-you mark is vanilla.
   thanksDisc: {
-    width: size.trustDisc + space.md,
-    height: size.trustDisc + space.md,
+    width: size.thanksDisc,
+    height: size.thanksDisc,
     borderRadius: radius.pill,
-    backgroundColor: c.signature,
+    backgroundColor: c.signatureSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: space.xs,
+    marginBottom: space.sm,
+  },
+  thanksDiscOwned: {
+    backgroundColor: c.signature,
   },
 }));

@@ -5,7 +5,7 @@ import { AccessibilityInfo, TextInput, View } from 'react-native';
 import { api, ApiError } from '@/api';
 import { useI18n } from '@/i18n';
 import { cleanPhone, PHONE_EXAMPLE, PHONE_PATTERN } from '@/lib/phone';
-import { makeStyles, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
 import { Button } from './Button';
 import { Field, Notice, useInputStyle } from './Field';
@@ -73,9 +73,9 @@ export function AddPhoneSheet({ providerId, name, onClose }: Props) {
       <Sheet title={title} closeLabel={s.addPhone.close} onClose={onClose}>
         <View style={styles.thanks} accessibilityLiveRegion="polite">
           <View style={styles.thanksDisc}>
-            <Check color={colors.onAccent} size={size.iconLarge} strokeWidth={size.strokeBold} />
+            <Check color={colors.signal} size={size.iconLarge + space.xs} strokeWidth={size.lineBold} />
           </View>
-          <Txt role="title" center>
+          <Txt role="headline" center>
             {s.addPhone.thanksTitle}
           </Txt>
           <Txt color="textMuted" center>
@@ -135,21 +135,23 @@ const useStyles = makeStyles((c) => ({
     writingDirection: 'ltr',
     textAlign: 'left',
   },
-  // The same white thank-you block as Report, with an alice-blue check disc.
+  // The thank-you block: white, with a line icon on a pale-blue disc (no pictures).
   thanks: {
     alignItems: 'center',
     gap: space.sm,
     backgroundColor: c.surface,
     borderRadius: radius.lg,
-    padding: space.xl,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.xxl,
+    boxShadow: elevation.card,
   },
   thanksDisc: {
-    width: size.trustDisc + space.md,
-    height: size.trustDisc + space.md,
+    width: size.thanksDisc,
+    height: size.thanksDisc,
     borderRadius: radius.pill,
     backgroundColor: c.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: space.xs,
+    marginBottom: space.sm,
   },
 }));

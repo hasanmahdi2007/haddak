@@ -1,4 +1,4 @@
-import { PenLine, Star } from 'lucide-react-native';
+import { MessageSquareText, PenLine, Star } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 
@@ -13,6 +13,7 @@ import { Notice } from './Field';
 import { Stars } from './Rating';
 import { ReviewSheet, reviewErrorText } from './ReviewSheet';
 import { Skeleton } from './Skeleton';
+import { StateView } from './StateView';
 import { Txt } from './Txt';
 
 /** Reviews asked for at a time (the API's default; every growing list pages 20 at a time). */
@@ -27,25 +28,34 @@ function ReviewItem({ review }: { review: Review }) {
     language === 'ar' ? 'ar-LB-u-nu-latn' : 'en-GB',
     { day: 'numeric', month: 'short', year: 'numeric' },
   );
+  // The first letter of the name on a grey disc: who wrote it, at a glance (no pictures).
+  const initial = (Array.from(review.author_name.trim())[0] ?? '').toUpperCase();
   return (
-    <View style={styles.review}>
-      <View style={[styles.reviewHead, { flexDirection: row }]}>
-        <Txt role="bodyStrong" numberOfLines={1} style={styles.flex} content>
-          {review.author_name}
-        </Txt>
-        <Txt role="caption" color="textSubtle">
-          {date}
+    <View style={[styles.review, { flexDirection: row }]}>
+      <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Txt role="action" center content>
+          {initial}
         </Txt>
       </View>
-      <View style={[styles.reviewMeta, { flexDirection: row }]}>
-        <Stars value={review.rating} />
-        {review.hired_through_haddak ? <HiredBadge /> : null}
+      <View style={styles.reviewBody}>
+        <View style={[styles.reviewHead, { flexDirection: row }]}>
+          <Txt role="bodyStrong" numberOfLines={1} style={styles.flex} content>
+            {review.author_name}
+          </Txt>
+          <Txt role="caption" color="textSubtle">
+            {date}
+          </Txt>
+        </View>
+        <View style={[styles.reviewMeta, { flexDirection: row }]}>
+          <Stars value={review.rating} />
+          {review.hired_through_haddak ? <HiredBadge /> : null}
+        </View>
+        {review.comment ? (
+          <Txt content="block" style={styles.comment}>
+            {review.comment}
+          </Txt>
+        ) : null}
       </View>
-      {review.comment ? (
-        <Txt color="textMuted" content="block">
-          {review.comment}
-        </Txt>
-      ) : null}
     </View>
   );
 }
@@ -181,20 +191,25 @@ export function ProviderReviews({ provider, onChanged }: Props) {
   const othersTotal = Math.max(0, total - (mine ? 1 : 0));
   const count = provider.review_count;
 
+  // Nobody has reviewed yet: the app's empty state, whose button opens the review sheet.
+  const empty = count === 0 && state === 'ready' && !mine;
+
   return (
     <View style={styles.section}>
-      <Txt role="title" accessibilityRole="header">
+      <Txt role="headline" accessibilityRole="header">
         {s.provider.reviews}
       </Txt>
 
-      {/* The summary: the average large, its stars, and how many reviews make it. */}
+      {/* The summary: the average as a big figure, its stars in the rating colour, and the count. */}
       {count > 0 ? (
         <View
           style={[styles.summary, { flexDirection: row }]}
           accessible
           accessibilityLabel={plural(s.rating.label, count, { rating: provider.avg_rating.toFixed(1) })}
         >
-          <Txt role="display">{provider.avg_rating.toFixed(1)}</Txt>
+          <Txt role="poster" ltr>
+            {provider.avg_rating.toFixed(1)}
+          </Txt>
           <View style={styles.summaryText}>
             <View style={{ flexDirection: row }}>
               <Stars value={Math.round(provider.avg_rating)} />
@@ -204,16 +219,19 @@ export function ProviderReviews({ provider, onChanged }: Props) {
             </Txt>
           </View>
         </View>
-      ) : state === 'ready' ? (
-        <View style={styles.empty}>
-          <Txt role="bodyStrong">{s.provider.noReviews}</Txt>
-          <Txt color="textMuted">{f(s.reviews.firstBody, { name: provider.name })}</Txt>
-        </View>
+      ) : empty ? (
+        <StateView
+          icon={MessageSquareText}
+          title={s.provider.noReviews}
+          body={f(s.reviews.firstBody, { name: provider.name })}
+          actionLabel={s.reviews.write}
+          onAction={openSheet}
+        />
       ) : null}
 
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
 
-      {/* Mine: a white block with Edit and Delete; Delete asks once, in place. */}
+      {/* Mine: a grey inset with Edit and Delete; Delete asks once, in place. */}
       {mine ? (
         <View style={styles.mine}>
           <Txt role="label" color="textMuted">
@@ -266,12 +284,13 @@ export function ProviderReviews({ provider, onChanged }: Props) {
             </View>
           )}
         </View>
-      ) : (
+      ) : empty ? null : (
         <Button label={s.reviews.write} icon={Star} onPress={openSheet} />
       )}
 
-      {shown.map((review, i) => (
-        <View key={review.id} style={i > 0 || mine ? styles.divider : null}>
+      {/* Clean rows split by hairlines. */}
+      {shown.map((review) => (
+        <View key={review.id} style={styles.divider}>
           <ReviewItem review={review} />
         </View>
       ))}
@@ -315,7 +334,7 @@ export function ProviderReviews({ provider, onChanged }: Props) {
   );
 }
 
-/** A full-width white pill for paging through reviews: quieter than the main button. */
+/** A full-width grey pill for paging through reviews: quieter than the main button. */
 function QuietAction({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -341,19 +360,16 @@ const useStyles = makeStyles((c) => ({
   section: {
     backgroundColor: c.surface,
     borderRadius: radius.lg,
-    padding: space.lg,
+    padding: space.xl,
     gap: space.md,
     boxShadow: elevation.card,
   },
   summary: {
     alignItems: 'center',
-    gap: space.md,
+    gap: space.lg,
   },
   summaryText: {
-    gap: space.xxs,
-  },
-  empty: {
-    gap: space.xxs,
+    gap: space.xs,
   },
   mine: {
     backgroundColor: c.surfaceInset,
@@ -368,7 +384,24 @@ const useStyles = makeStyles((c) => ({
     gap: space.sm,
   },
   review: {
+    alignItems: 'flex-start',
+    gap: space.md,
+  },
+  avatar: {
+    width: size.reviewAvatar,
+    height: size.reviewAvatar,
+    borderRadius: radius.pill,
+    backgroundColor: c.surfaceTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewBody: {
+    flex: 1,
+    minWidth: 0,
     gap: space.xs,
+  },
+  comment: {
+    marginTop: space.xxs,
   },
   reviewHead: {
     alignItems: 'center',
