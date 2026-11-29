@@ -33,7 +33,7 @@ import { useI18n } from '@/i18n';
 import { useCategories } from '@/lib/categories';
 // The same phone rules as every other form (one copy, so they cannot drift apart).
 import { cleanPhone, PHONE_EXAMPLE, PHONE_PATTERN as PHONE } from '@/lib/phone';
-import { makeStyles, radius, size, space, type as typeScale, useTheme } from '@/theme';
+import { elevation, makeStyles, radius, size, space, type as typeScale, useTheme } from '@/theme';
 
 /** Limits of POST /suggestions (docs/API.md). */
 const NAME_MAX = 100;
@@ -42,7 +42,7 @@ const NOTE_MAX = 500;
 /** How many category rows show before the list scrolls. */
 const VISIBLE_CATEGORIES = 5;
 
-// Web only: the field's own ink edge shows focus, so the browser's ring is turned off.
+// Web only: the field's own signal-blue edge shows focus, so the browser's ring is turned off.
 const NO_FOCUS_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 type FieldKey = 'name' | 'phone' | 'category' | 'area' | 'note';
@@ -116,7 +116,7 @@ export default function SuggestScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { s, f, row, rtl, textAlign, writingDirection, categoryName } = useI18n();
+  const { s, f, row, rtl, alignStart, textAlign, writingDirection, categoryName } = useI18n();
   const styles = useStyles();
   const font = useTypeScale().body;
   const params = useLocalSearchParams<{ category_id?: string }>();
@@ -146,7 +146,7 @@ export default function SuggestScreen() {
   const nameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const phoneRef = useRef<ComponentRef<typeof TextInput>>(null);
   // Where each field starts inside the list of fields, and where that list starts
-  // inside the scrolling page (under the alice-blue block). Measured as they are laid out.
+  // inside the scrolling page (under the pale-blue block). Measured as they are laid out.
   const fieldY = useRef<Partial<Record<FieldKey, number>>>({});
   const fieldsY = useRef(0);
 
@@ -232,7 +232,7 @@ export default function SuggestScreen() {
     error ? styles.inputError : null,
   ];
 
-  // The top bar holds only the way back. The title lives in the alice-blue block below it.
+  // The top bar holds only the way back. The title lives in the pale-blue block below it.
   const bar = (
     <View style={[styles.column, styles.bar, { flexDirection: row }]}>
       <IconButton icon={BackIcon} label={s.common.back} onPress={goBack} />
@@ -264,9 +264,11 @@ export default function SuggestScreen() {
         <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled">
           {/* The only child of the scrolling page, so a position measured inside it is a scroll position. */}
           <View style={[styles.column, styles.page]}>
-            {/* What this screen is for: one alice-blue block, built like a category tile (icon, then words). */}
+            {/* What this screen is for: one pale-blue block, the icon on a signal-blue square, then the words. */}
             <View style={styles.intro}>
-              <HeartHandshake color={colors.onAccent} size={size.tileIcon} strokeWidth={size.stroke} />
+              <View style={[styles.introIcon, { alignSelf: alignStart }]}>
+                <HeartHandshake color={colors.onSignal} size={size.iconLarge} strokeWidth={size.stroke} />
+              </View>
               <View style={styles.introWords}>
                 <Txt role="display" color="onAccent" accessibilityRole="header">
                   {s.suggest.title}
@@ -293,7 +295,7 @@ export default function SuggestScreen() {
                   returnKeyType="next"
                   onSubmitEditing={() => phoneRef.current?.focus()}
                   maxLength={NAME_MAX}
-                  selectionColor={colors.primary}
+                  selectionColor={colors.signal}
                   style={inputStyle('name', nameError)}
                 />
               </Field>
@@ -321,7 +323,7 @@ export default function SuggestScreen() {
                   autoComplete="tel"
                   textContentType="telephoneNumber"
                   maxLength={24}
-                  selectionColor={colors.primary}
+                  selectionColor={colors.signal}
                   // A phone number reads left to right in Arabic too.
                   style={[inputStyle('phone', phoneError), styles.ltr]}
                 />
@@ -376,7 +378,7 @@ export default function SuggestScreen() {
                           accessibilityLabel={s.suggest.categorySearch}
                           autoCorrect={false}
                           returnKeyType="search"
-                          selectionColor={colors.primary}
+                          selectionColor={colors.signal}
                           style={[styles.panelInput, font, NO_FOCUS_RING, { textAlign, writingDirection }]}
                         />
                       </View>
@@ -446,7 +448,7 @@ export default function SuggestScreen() {
                   accessibilityLabel={s.suggest.area}
                   autoCapitalize="words"
                   maxLength={AREA_MAX}
-                  selectionColor={colors.primary}
+                  selectionColor={colors.signal}
                   style={inputStyle('area')}
                 />
               </Field>
@@ -467,7 +469,7 @@ export default function SuggestScreen() {
                   accessibilityLabel={s.suggest.note}
                   multiline
                   maxLength={NOTE_MAX}
-                  selectionColor={colors.primary}
+                  selectionColor={colors.signal}
                   style={[inputStyle('note'), styles.inputMultiline]}
                 />
               </Field>
@@ -531,18 +533,32 @@ const useStyles = makeStyles((c) => ({
     paddingBottom: space.xxl,
     gap: space.xxl,
   },
-  // The alice-blue block: icon on top, the title and one sentence under it.
+  // The pale-blue block: the icon square on top, the title and one sentence under it.
   intro: {
     backgroundColor: c.accent,
     borderRadius: radius.sheet,
     padding: space.xl,
-    gap: space.xl,
+    gap: space.lg,
+  },
+  introIcon: {
+    width: size.touch,
+    height: size.touch,
+    borderRadius: radius.md,
+    backgroundColor: c.signal,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   introWords: {
     gap: space.xs,
   },
+  // The questions sit on one white card, so the grey pill fields read clearly.
   fields: {
     gap: space.xl,
+    backgroundColor: c.surface,
+    borderRadius: radius.lg,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xl,
+    boxShadow: elevation.card,
   },
   field: {
     gap: space.sm,
@@ -560,7 +576,7 @@ const useStyles = makeStyles((c) => ({
     paddingHorizontal: FIELD_INSET,
   },
   // A grey pill, as tall as the button. No outline at rest: the edge has the
-  // field's own colour and turns ink on focus, red on an error, so nothing moves.
+  // field's own colour and turns signal blue on focus, red on an error, so nothing moves.
   input: {
     ...typeScale.body,
     minHeight: size.button,
@@ -573,7 +589,7 @@ const useStyles = makeStyles((c) => ({
     paddingVertical: space.md,
   },
   inputFocused: {
-    borderColor: c.primary,
+    borderColor: c.signal,
   },
   inputError: {
     borderColor: c.danger,
@@ -622,7 +638,7 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // The choices: a grey block with a white search pill inset at its top.
+  // The choices: a grey block inside the white card, a white search pill inset at its top.
   panel: {
     borderRadius: radius.lg,
     backgroundColor: c.surfaceTint,
@@ -664,10 +680,11 @@ const useStyles = makeStyles((c) => ({
     flex: 1,
     minWidth: 0,
   },
+  // Lined up with the labels inside the white card above it.
   privacy: {
     alignItems: 'flex-start',
     gap: space.sm,
-    paddingHorizontal: FIELD_INSET,
+    paddingHorizontal: space.md + FIELD_INSET,
     // Sits closer to the form than the form's blocks sit to each other.
     marginTop: -space.sm,
   },

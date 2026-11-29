@@ -10,6 +10,7 @@ import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
 import { Button } from './Button';
 import { Sheet } from './Sheet';
+import { SignalRings } from './SignalRings';
 import { TextLink } from './TextLink';
 import { Txt } from './Txt';
 
@@ -18,9 +19,9 @@ import { Txt } from './Txt';
  */
 
 /**
- * "Waking up the server…": a white pill at the top while a request has waited
- * more than 8 s (the free server sleeping, docs/DEPLOY.md). It never blocks a tap
- * and goes away by itself once the answer comes.
+ * "Waking up the server…": a small white pill at the top (a blue spinner and one
+ * line) while a request has waited more than 8 s (the free server sleeping,
+ * docs/DEPLOY.md). It never blocks a tap and goes away by itself once the answer comes.
  */
 export function ServerWakingNotice() {
   const waking = useServerWaking();
@@ -38,7 +39,7 @@ export function ServerWakingNotice() {
         accessibilityLiveRegion="polite"
         accessibilityLabel={s.app.wakingUp}
       >
-        <ActivityIndicator size="small" color={colors.text} />
+        <ActivityIndicator size="small" color={colors.signal} />
         <Txt role="label" style={styles.wakingText}>
           {s.app.wakingUp}
         </Txt>
@@ -76,14 +77,20 @@ export function DemoDataPill() {
 export function LocationIntroSheet() {
   const location = useLocation();
   const { colors } = useTheme();
-  const { s } = useI18n();
+  const { s, end, alignStart } = useI18n();
   const styles = useStyles();
   if (!location.intro) return null;
   return (
     <Sheet title={s.locationIntro.title} closeLabel={s.locationIntro.close} onClose={location.skip}>
       <View style={styles.introBlock}>
-        <View style={styles.introIcon}>
-          <MapPin color={colors.onAccent} size={size.icon} strokeWidth={size.stroke} />
+        {/* Haddak's signal rings spreading from the block's top end corner: "next to you". */}
+        <SignalRings
+          size={size.stateRings}
+          color={colors.lineOnSurface}
+          style={[styles.introRings, end(-size.stateRings / 3)]}
+        />
+        <View style={[styles.introIcon, { alignSelf: alignStart }]}>
+          <MapPin color={colors.onSignal} size={size.icon} strokeWidth={size.lineBold} />
         </View>
         <Txt role="bodyLarge" color="onAccent">
           {s.locationIntro.body}
@@ -102,18 +109,19 @@ const useStyles = makeStyles((c) => ({
     right: space.lg,
     alignItems: 'center',
   },
+  // Small and quiet: it takes no taps (pointerEvents none), so it needs no 48 dp target.
   wakingPill: {
     alignItems: 'center',
     gap: space.sm,
     maxWidth: size.maxContent,
-    minHeight: size.touch,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
+    minHeight: size.segment,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
     borderRadius: radius.pill,
     backgroundColor: c.surface,
     borderWidth: size.hairline,
     borderColor: c.border,
-    boxShadow: elevation.card,
+    boxShadow: elevation.float,
   },
   wakingText: {
     flexShrink: 1,
@@ -128,18 +136,23 @@ const useStyles = makeStyles((c) => ({
     borderWidth: size.hairline,
     borderColor: c.border,
   },
-  // An alice-blue info block with black words, like the other intro blocks.
+  // A pale-blue info block with ink words, like the Suggest intro: the pin on a signal-blue square.
   introBlock: {
     backgroundColor: c.accent,
     borderRadius: radius.lg,
     padding: space.xl,
-    gap: space.md,
+    gap: space.lg,
+    overflow: 'hidden',
+  },
+  introRings: {
+    position: 'absolute',
+    top: -size.stateRings / 3,
   },
   introIcon: {
     width: size.touch,
     height: size.touch,
     borderRadius: radius.md,
-    backgroundColor: c.heroControl,
+    backgroundColor: c.signal,
     alignItems: 'center',
     justifyContent: 'center',
   },

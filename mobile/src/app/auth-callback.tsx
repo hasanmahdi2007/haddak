@@ -133,7 +133,7 @@ export default function AuthCallbackScreen() {
 
   return (
     <View style={[styles.screen, styles.center, { paddingTop: insets.top }]} accessibilityLiveRegion="polite">
-      <ActivityIndicator color={colors.primary} size="large" />
+      <ActivityIndicator color={colors.signal} size="large" />
       <Txt role="bodyStrong" center>
         {s.auth.linkWorking}
       </Txt>
