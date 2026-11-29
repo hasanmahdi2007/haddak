@@ -1,6 +1,6 @@
 # Haddak — researched ideas
 
-Written 2026-11-16. This is a research note, not a decision record. When an idea here is adopted, record the decision in `PROJECT.md` and the scope in `V1_SCOPE.md` first.
+Written 2026-11-16; ideas 23–30 and the market check (section 9) added 2026-11-29. This is a research note, not a decision record. When an idea here is adopted, record the decision in `PROJECT.md` and the scope in `V1_SCOPE.md` first.
 
 Sources are linked inline. Where sources disagree or are weak (vendor blogs, reposts), the text says so.
 
@@ -404,6 +404,151 @@ Lebanon sets a few prices by law. Showing them is cheap, trusted and useful ever
 
 **Never medicine delivery.** In June 2026 the Order of Pharmacists warned against buying medicine through delivery apps and pursued pharmacies selling that way ([An-Nahar](https://www.annahar.com/lebanon/315891/%D9%86%D9%82%D8%A7%D8%A8%D8%A9-%D8%B5%D9%8A%D8%A7%D8%AF%D9%84%D8%A9-%D9%84%D8%A8%D9%86%D8%A7%D9%86-%D8%AA%D8%AD%D8%B0%D8%B1-%D9%85%D9%86-%D8%B4%D8%B1%D8%A7-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%B9%D8%A8%D8%B1-%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AA%D9%88%D8%B5%D9%8A%D9%84-%D8%A7%D9%84%D8%AF%D9%8A%D9%84%D9%8A%D9%81%D8%B1%D9%8A), [Al-Modon](https://www.almodon.com/economy/2026/06/02/%D9%86%D9%82%D8%A7%D8%A8%D8%A9-%D8%A7%D9%84%D8%B5%D9%8A%D8%A7%D8%AF%D9%84%D8%A9-%D8%AA%D9%84%D8%A7%D8%AD%D9%82-%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A7%D8%AA-%D8%AA%D8%A8%D9%8A%D8%B9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%B9%D8%A8%D8%B1-%D8%A7%D9%84%D8%AF%D9%8A%D9%84%D9%8A%D9%81%D8%B1%D9%8A)). Haddak never adds medicine delivery, ordering or medicine prices of its own, whatever other categories do later. A pharmacy page shows the pharmacy, its hours, contact, and the MOPH link.
 
+### K. Signature and viral ideas (added 2026-11-29)
+
+Research behind these is in section 9. No Lebanese app doing any of ideas 23–29 turned up in our searches, but that is a search result, not proof. Ranked by what they would do for growth.
+
+#### 23. "مجرّب" vouches and "My people" (جماعتي): word of mouth, built in
+
+- **What:** Every user has only **10 vouches**. A vouch says "مجرّب، بنصح فيه" ("tried them, I recommend them") about a provider they actually contacted through Haddak. Their vouches form a public "My people" page: my barber, my mechanic, my AC guy, my falafel place. It is shareable as a link and as a 9:16 Instagram story card. Later, with opt-in contact matching (phone numbers hashed on the phone; only people who both opted in are matched), a listing shows "Rana and 2 of your contacts vouch for him".
+- **Why Lebanon:** `PROJECT.md` names the problem: finding a pro "runs on who knows someone". This makes that the product instead of competing with it.
+  - Scarcity makes a vouch mean something: only 10, the way Beli's forced comparisons make each ranking count.
+  - A "my people" list says something about its owner, and Spotify Wrapped shows people share what shows themselves ([Axios](https://www.axios.com/2023/12/08/spotify-wrapped-apps-marketing-copy)).
+  - Lists of *places* exist (Google Maps lists, Corner); we found no app with a list of trusted *people*.
+- **Effort:** S for vouches and the shareable list. M for contact matching, which needs a privacy policy update and Play's prominent disclosure.
+- **Revenue or growth:** Each shared list is a web page with "Open in Haddak", so every share is an invite. Vouches from your contacts become a ranking signal, below the verified badge.
+- **Main risk:** Fake vouches and privacy.
+  - A vouch needs an earlier WhatsApp or Call tap from that user to that provider, the same rule as hire checks (idea 6).
+  - Contact upload is sensitive: start without it.
+- **Verdict:** Signature. Build after the closed test; it feeds trust (B) and growth (A) at once.
+
+#### 24. "اسأل الكل" Ask everyone: one request, offers from 3–5 nearby pros
+
+- **What:**
+  - The user types or records "AC leaking in Hadath, today?", with a photo if they like.
+  - Haddak sends it by WhatsApp to the 3–5 best-matching providers who are available.
+  - Each provider answers price and time in two taps on a small web page, with no app needed.
+  - The user sees the offers side by side under the usual-price line, picks one, and WhatsApp opens.
+- **Why Lebanon:** The real pain today is calling four people: half don't answer and none says a price.
+  - Mrsool beat Uber in Saudi Arabia's App Store with an open "make me an offer" model ([Bloomberg via BNN, 2019](https://www.bnnbloomberg.ca/delivery-app-outdoes-uber-by-letting-saudis-bargain-on-the-go-1.1232340)).
+  - Thumbtack's 2026 AI intake takes photos and voice notes, and says 87% of testers valued it ([Business Wire](https://www.businesswire.com/news/home/20260430186888/en/Thumbtack-Introduces-AI-Powered-Experience-to-Reinvent-How-Homeowners-Care-for-Their-Homes); company claim).
+  - Google tested an AI that phones businesses for prices ([TechCrunch](https://techcrunch.com/2025/01/30/googles-ask-for-me-feature-calls-businesses-on-your-behalf-to-inquire-about-services-pricing/)). That proves the need, but robot calls would feel rude here (idea 19). In Haddak a person answers, on WhatsApp.
+- **Effort:** M–L. WhatsApp Cloud API templates (check Lebanese per-conversation prices, section 8), the offer page, the request lifecycle, and abuse limits. Jarak already turns a sentence into a category.
+- **Revenue or growth:** Requests are always free for providers: never pay-per-lead, which is the Bark and HomeAdvisor trap in 3.3. Featured providers are listed first among the offers, marked "Featured".
+- **Main risk:** Spam for providers, and silence in thin areas.
+  - At most 5 providers per request, a daily cap per provider, and a mute button.
+  - With no offer in 30 minutes, show the normal list.
+- **Verdict:** Core once an area has about 5 available pros per launch category.
+
+#### 25. "قسّمها مع الجيران" Split it with the neighbours: building group jobs
+
+- **What:** Some jobs get cheaper in batches: water tank cleaning, solar panel washing, pest control, the AC service before summer, generator maintenance.
+  - A user starts a group job: "Tank cleaning, [building], Achrafieh: $X per flat if 4 flats join".
+  - They paste the link in the building's WhatsApp group.
+  - When enough flats join, the provider gets one WhatsApp message with all of them.
+- **Why Lebanon:**
+  - Almost every building has a WhatsApp group and a natour (idea 3).
+  - Money is tighter after the 2026 war: the World Bank's Summer 2026 monitor projects the economy to shrink 6.4% this year (as reported), and households pay most repairs themselves ([L'Orient Today](https://today.lorientlejour.com/article/1484701/hacking-lebanese-politics-26-whats-going-on-with-the-reconstruction-of-southern-lebanon.html)).
+  - Providers win too: one trip, four jobs.
+- **Effort:** M. A group-job page, join by name and flat, and the provider sets the group price.
+- **Revenue or growth:** Each group job lands in a group of 10–30 neighbours. It is the strongest invite loop for adults, as stickers are for buildings.
+- **Main risk:** The group doesn't fill, or the provider doesn't honour the price. The provider sets the price; Haddak only collects names and never holds money.
+- **Verdict:** Test by hand first in 3 buildings (WhatsApp plus a simple form) before building anything.
+
+#### 26. Share cards for pros: before/after and "my month on Haddak"
+
+- **What:**
+  - (a) A before/after template: the pro picks two photos, and the app makes a 9:16 story with their name, area, "on Haddak" and a short link.
+  - (b) A monthly card: "47 people found Nabil the electrician on Haddak in Hamra this month · 4.9★".
+  - Pros post both on their own Instagram, TikTok and WhatsApp status.
+- **Why Lebanon:**
+  - Pros' followers are local customers, so supply brings in demand.
+  - Wrapped only went viral once Spotify designed it for sharing in 2019 ([Axios](https://www.axios.com/2023/12/08/spotify-wrapped-apps-marketing-copy)).
+  - Before/after clips (cleaning, detailing, haircuts) are a native short-video format.
+  - It is a tool pros want even on a quiet month: "come for the tool" (3.4).
+- **Effort:** S. Render a view to an image and open the share sheet; the numbers are already counted.
+- **Revenue or growth:** Free distribution on accounts Haddak doesn't own. "Featured" can unlock extra templates.
+- **Main risk:** Fake before/after photos, and low numbers that embarrass. Only verified pros get the template, and the monthly card is offered only from 10 contacts up.
+- **Verdict:** Core. The cheapest viral loop available.
+
+#### 27. "دفعت" Price receipts: what customers paid, made shareable
+
+- **What:**
+  - After a hire check (idea 6), ask "How much did you pay?": one number.
+  - "Snap the price list": a photo of a barber's or garage's price board is read by the cheap AI path into a draft the founder approves.
+  - From 5 answers, the usual-price line says "from 7 customers": that is source 1 in `FAIR_PRICE.md` 3.2, phase 2.
+  - The user gets a card: "Fixed my AC in Hadath for $35 · usual in Mount Lebanon $30–60". The business is named only if the user rated it 4★ or more.
+- **Why Lebanon:**
+  - No such data exists anywhere, and it is the next step of the signature feature.
+  - Money talk is shareable.
+  - It keeps the founder rule: the card never says "overpaid", and no business is named next to a high price.
+- **Effort:** S–M. The `price_reports` table already planned for phase 2, and a cents-per-photo AI read.
+- **Revenue or growth:** Data that compounds, and a positive card that brings people in.
+- **Main risk:** Joke numbers. The median, the sanity bounds (already in P1), and one report per user per job every 6 months.
+- **Verdict:** Core, as fair price phase 2.
+
+#### 28. "صيّادين حدّك" Street hunters: anyone can add a missing shop, credited on the street
+
+- **What:**
+  - A light version of street capture for every user: a photo of the sign, the GPS point, and the phone number if visible, in 30 seconds. The founder approves.
+  - The street shows "Mapped by Rami", and each area shows a "% mapped" bar.
+  - A university league: AUB vs LAU vs USJ vs LU vs NDU, to see which campus maps its own streets first.
+- **Why Lebanon:**
+  - Only 628 of 7,875 listings (8%) have a phone.
+  - Waze got past the chicken-and-egg problem by making map-building fun and visible: points, virtual "cupcakes" on unmapped roads, and thank-yous ([Civil Beat](https://civilbeat.org/2016/06/civil-geeks-a-people-powered-navigation-app/), [Harvard case](https://d3.harvard.edu/platform-digit/submission/waze-crowdsourcing-maps-and-traffic-information/)).
+  - Beli and BeReal spread through campuses with student ambassadors ([Ivey](https://www.iveybusinessreview.ca/magazine/articles/beli), [Sacra](https://sacra.com/q/how-did-bereal-get-so-popular/)).
+  - Baladi Map (2026) shows Lebanese users will photograph and map things for their area ([The National](https://www.thenationalnews.com/news/mena/2026/08/29/lebanon-baladi-map-roy-bou-nassif/)).
+  - The credit is a name on a street, not points. Idea 18 rejects points for *reviews* because they invite fakes; here each entry is a photo with GPS that the founder checks.
+- **Effort:** S–M. The capture endpoint exists (B37). It needs an "anyone" mode with an approval queue, credits, and the area bar.
+- **Revenue or growth:** It fixes supply data for free, and the league is marketing in itself.
+- **Main risk:** Junk, private homes and faces in photos. The approval queue, a rate limit, "shop signs only" in the instructions, and blurring faces before anything is published.
+- **Verdict:** Core for the cold start. Run the league in month 2 alongside the captains (`LAUNCH_PLAYBOOK.md` F2).
+
+#### 29. Pros on WhatsApp: the whole provider side without the app
+
+- **What:** A provider can do everything by WhatsApp:
+  - "1" for available now, "2" for busy today;
+  - send a price;
+  - get the monthly numbers;
+  - answer Ask everyone requests (idea 24);
+  - confirm a claim.
+  The app remains the customer side.
+- **Why Lebanon:**
+  - Tradespeople live on WhatsApp (2.1). Installing an app and remembering a password is where supply drops off.
+  - Meta made its Business AI agent available worldwide in June 2026 ([TechCrunch](https://www.techcrunch.com/2026/06/03/metas-ai-agent-for-whatsapp-business-is-now-available-globally/)), so pros will soon expect to talk to bots on WhatsApp. Haddak's speaks Lebanese and is tied to their listing.
+- **Effort:** M. Same plumbing as ideas 2 and 24.
+- **Revenue or growth:** It keeps supply active, which every other idea depends on.
+- **Main risk:** Message costs and Meta's policies. Use templates only where needed; most replies fall inside the free 24-hour window.
+- **Verdict:** Core, built together with idea 24.
+
+#### 30. Public price pages for Google and AI assistants
+
+- **What:** One public web page per job and region, for example "How much does unblocking a sink cost in Beirut? Usually $30 ($15–80), Haddak estimate, Nov 2026". Each page links to the providers in that category, with structured data and an `llms.txt`, so search engines and AI assistants can quote it.
+- **Why Lebanon:**
+  - People increasingly ask assistants, and Angi now sits inside ChatGPT and Gemini ([Angi](https://www.angi.com/articles/gemini-marketplace-announcement.htm)).
+  - Thumbtack publishes an [`llms.txt`](https://www.thumbtack.com/llms.txt).
+  - For Lebanese prices, nothing else exists to quote.
+- **Effort:** S. The API already serves HTML pages; this is 1,710 rows of approved data with a template.
+- **Revenue or growth:** Free search traffic for every "how much does X cost in Lebanon" question, all year.
+- **Main risk:** It must show only approved estimates and survey numbers, always with the date. No page ever names a business next to a price.
+- **Verdict:** Core, as soon as the Beirut rows are approved.
+
+#### Launch marketing that uses these
+
+- **"Price Check" street videos:** one 30-second video a week. "How much should a men's haircut cost in Tripoli?" Passers-by guess, then the reveal. Price is the most clickable local content, and the number is Haddak's own.
+  - Gen Z now searches for local businesses on Instagram and TikTok before Google: in a US survey, 67% used Instagram, 62% TikTok and 61% Google ([Marketing Dive on SOCi](https://www.marketingdive.com/news/google-tiktok-instagram-local-search-preference-gen-z/710130/)).
+  - Instagram reaches about 3.2 million people in Lebanon ([NapoleonCat, Dec 2025](https://stats.napoleoncat.com/instagram-users-in-lebanon/2025/12/)).
+- **"Lebanon in searches," once a year:** "The most searched service of 2027 was generator repair." It is data-driven press, as Wrapped is for Spotify, and it uses only totals, never a person.
+- **Links that open without the app:** Partiful's invites work in WhatsApp and Instagram without an account ([Sacra](https://sacra.com/research/partiful)). Every Haddak share (list, card, group job, price page) must open a fast web page first, with "Open in Haddak" second.
+
+#### Looked at and rejected
+
+- **Forced invites before sign-up.** Beli requires them and over 80% of its users came through referrals ([Ivey](https://www.iveybusinessreview.ca/magazine/articles/beli), [Demand Curve](https://gp.demandcurve.com/newsletters/growth-newsletter-285)). That works for a taste app; for someone who needs a plumber now, a gate loses them.
+- **A TikTok-style video review feed** (like [Atmosfy](https://techcrunch.com/2023/08/09/atmosfy-an-app-that-helps-you-discover-local-businesses-through-short-from-video-raises-12m/), Franki or Slaps). It needs a large flow of content first; Stories and before/after cards (idea 26) get most of the effect.
+- **A haggling helper** (a pre-written "would you do it for $25?"). It is Mrsool-like and fun, but it works against the founder's 2026-11-27 decision to protect higher-priced businesses.
+- **Daily-prompt or invite-only hype** (BeReal, Clubhouse). Both spiked and then lost most users ([Appfigures](https://appfigures.com/resources/insights/20221216/2-is-bereal-going-to-be-gone-like-clubhouse)). Haddak's habit has to come from real needs (ideas 20, 21, 25), not from a gimmick.
+
+
 ---
 
 ## 5. All ideas at a glance
@@ -432,6 +577,14 @@ Lebanon sets a few prices by law. Showing them is cheap, trusted and useful ever
 | 20 | Seasonal maintenance reminders | Retention | S | Medium–high | Core |
 | 21 | Official generator tariff card | Trust, retention | S | Medium–high | Core (verify each month's figure) |
 | 22 | MOPH drug price link on pharmacy pages | Trust | S | Medium | Core |
+| 23 | "مجرّب" vouches and "My people" lists | Trust, growth | S→M | High | Signature (after closed test) |
+| 24 | "اسأل الكل" Ask everyone: offers from 3–5 pros | Growth, demand | M–L | High | Core (once supply is dense) |
+| 25 | Split it with the neighbours (group jobs) | Growth, price | M | Medium–high | Test by hand first |
+| 26 | Share cards for pros (before/after, my month) | Growth, supply | S | High | Core |
+| 27 | "دفعت" price receipts and price-list photos | Trust, data | S–M | High | Core (fair price phase 2) |
+| 28 | Street hunters and the university league | Cold start | S–M | High | Core (month 2) |
+| 29 | Pros on WhatsApp, no app needed | Supply | M | High | Core (with 24) |
+| 30 | Public price pages for Google and AI assistants | Growth | S | Medium–high | Core (after approval) |
 
 A note on what is already built: stories, follows and offer banners are fine to keep, but they only matter once an area has dense supply and repeat users. Do not spend more time on them before the metrics in section 7 move.
 
@@ -520,3 +673,36 @@ If after 90 days providers are listed but searches stay low, the problem is dema
 - Whether Whish offers merchant or payment-link accounts for a sole trader, before idea 11 or 14 goes past manual collection.
 - How natours are actually paid and what they expect in return, from 10 short conversations, before scaling idea 3.
 - Which launch area is safest and densest in solar rooftops under current conditions.
+
+---
+
+## 9. Market check (2026-11-29)
+
+**Lebanon now**
+
+- **Online:** 5.34 million internet users (91.6%) and 4.02 million social media identities in January 2025 ([DataReportal](https://datareportal.com/reports/digital-2025-lebanon)). Instagram reaches about 3.18 million people (December 2025, [NapoleonCat](https://stats.napoleoncat.com/instagram-users-in-lebanon/2025/12/)), so it is the main marketing channel. We found no reliable TikTok figure for Lebanon.
+- **Money:**
+  - The economy grew 3.5% in 2025 ([World Bank](https://www.worldbank.org/en/news/press-release/2026/01/22/lebanon-economic-rebound-marks-cautious-recovery-amidst-progress-on-reforms)), then the 2026 war hit. The World Bank's Summer 2026 monitor projects a 6.4% contraction (as reported).
+  - Reconstruction is slow ([Al Jazeera, Nov 2026](https://www.aljazeera.com/news/2026/11/18/world-bank-official-says-lebanon-reconstruction-making-slow-progress)), and households mostly pay for repairs themselves.
+  - Price information and group jobs (ideas 9, 25, 27) matter more now, not less.
+- **Diaspora:**
+  - Remittances were $5.8 billion in 2024 ([L'Orient Today on World Bank data](https://today.lorientlejour.com/article/1449753/world-bank-lebanon-received-58-billion-in-remittances-in-2024.html)), about a third of GDP in 2023.
+  - Expats drove the summer 2025 rebound: Beirut airport passengers rose 10.2% in the first nine months ([L'Orient Today](https://today.lorientlejour.com/article/1480143/beirut-airport-sees-10-passenger-increase-in-first-3-quarters-of-2025.html)).
+  - Ideas 10 and 11 still hold.
+
+**New in Lebanon since section 3**
+
+| Player | What | Lesson |
+|---|---|---|
+| [noknok "everything app"](https://arabadonline.com/en/article/5795-noknok-launches-lebanons-first-everything-app) (Oct 2025) | Groceries, beauty, electronics and home goods in one cart, from the group behind Spinneys | Retail delivery, not services. It could add services later, so verified local service data stays the defence |
+| [Toters](https://nna-leb.gov.lb/en/economy/552105/usaid-supports-18-million-investment-in-toters) (Apr 2025) | $18M with support from a USAID-funded programme | Strong in delivery; same lesson as above |
+| [Baladi Map](https://www.thenationalnews.com/news/mena/2026/08/29/lebanon-baladi-map-roy-bou-nassif/) (Aug 2026) | Civic app: photograph a problem and map it for the authority | Lebanese users will photograph and map for their area (idea 28) |
+| [Nomad](https://today.lorientlejour.com/article/1534847/nomad-wants-to-become-lebanons-social-nightlife-app-2.html) | See where friends go out | Social discovery for young people is being tried; nobody does it for services |
+
+**What spreads now (global)**
+
+- **Search moved to social for young people** (SOCi survey above). Haddak must be found on Instagram and TikTok, through pros' share cards and price videos, not only in the Play Store.
+- **Word of mouth beats algorithms:** half of young adults prefer impromptu, word-of-mouth invites ([Eventbrite via Fitt](https://insider.fitt.co/the-rise-of-anti-algorithm-socializing-eventbrite/)). That supports ideas 23 and 25.
+- **Links that work without the app** made Partiful the default invite ([Sacra](https://sacra.com/research/partiful), [NBC](https://www.nbcmiami.com/news/business/money-report/meet-partiful-the-gen-z-party-planning-staple-thats-taking-on-apple/3595614/)).
+- **Organic short video from the founder's own account** took Locket to the top of the App Store with no paid influencers ([TechCrunch](https://techcrunch.com/2022/01/11/locket-an-app-for-sharing-photos-to-friends-homescreens-hits-the-top-of-the-app-store)).
+- **AI assistants are the new front door:** Thumbtack's AI intake, Angi in ChatGPT and Gemini, Google's AI calls, and Meta's WhatsApp Business agent. Haddak's edge is local truth these assistants don't have: verified Lebanese pros and Lebanese prices (ideas 29, 30).
