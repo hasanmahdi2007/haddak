@@ -61,7 +61,7 @@ export function AssistCard({ provider, onOpen, onWhatsApp, onCall, busy = null }
         android_ripple={{ color: colors.surfaceTint }}
         style={({ pressed }) => [styles.top, { flexDirection: row }, pressed ? styles.topPressed : null]}
       >
-        <Photo uri={provider.cover_photo_url} fallbackIcon={provider.category.icon} style={styles.thumb} />
+        <Photo uri={provider.cover_photo_url} fallbackIcon={provider.category.icon} categoryId={provider.category.id} style={styles.thumb} />
         <View style={styles.main}>
           <Txt role="title" numberOfLines={2} content>
             {provider.name}

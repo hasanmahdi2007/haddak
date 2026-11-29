@@ -285,7 +285,7 @@ function Header({ own, onEdit, onPoster }: { own: OwnProvider; onEdit: () => voi
     <FadeUp style={styles.hero}>
       <SignalRings color={colors.heroLine} style={[styles.heroRings, end(-size.heroRings / 3)]} />
       <View style={[styles.heroTop, { flexDirection: row }]}>
-        <Photo uri={own.cover_photo_url} fallbackIcon={own.category.icon} style={styles.heroPhoto} />
+        <Photo uri={own.cover_photo_url} fallbackIcon={own.category.icon} categoryId={own.category.id} style={styles.heroPhoto} />
         <View style={[styles.badges, { flexDirection: row }]}>
           {verified ? (
             <VerifiedBadge />
@@ -673,7 +673,7 @@ function StoriesSection({ own }: { own: OwnProvider }) {
               <View key={story.id} style={styles.story}>
                 <View style={[styles.storyTop, { flexDirection: row }]}>
                   {story.image_url ? (
-                    <Photo uri={story.image_url} fallbackIcon={own.category.icon} style={styles.storyPhoto} />
+                    <Photo uri={story.image_url} fallbackIcon={own.category.icon} categoryId={own.category.id} style={styles.storyPhoto} />
                   ) : null}
                   <View style={styles.flexGap}>
                     <Txt numberOfLines={3} content>

@@ -263,7 +263,7 @@ export default function StoriesScreen() {
         <View style={[styles.head, { flexDirection: row }]}>
           <Photo
             uri={provider.cover_photo_url}
-            fallbackIcon={provider.category.icon}
+            fallbackIcon={provider.category.icon} categoryId={provider.category.id}
             fallbackIconSize={size.icon}
             style={styles.avatar}
           />
