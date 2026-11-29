@@ -4,10 +4,11 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { makeStyles, radius, size, useTheme } from '@/theme';
 
 /**
- * The Jarak AI mark: a small vanilla square with a black sparkle, beside the
- * assistant's name on Home and in its own screen bar. Vanilla is Haddak's
- * signature highlight, kept for its special moments. Decorative: the name next
- * to it already says what it is, so screen readers skip it.
+ * The Jarak AI mark: a small amber square with an ink sparkle, beside the
+ * assistant's name on Home, in its own screen bar, beside its own words and at the
+ * centre of the "Looking…" rings. Amber (`signature`) is kept for its four jobs
+ * (Jarak AI, Sponsored, offers, Available now). Decorative: the name next to it
+ * already says what it is, so screen readers skip it.
  */
 export function JarakMark({ style }: { style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();

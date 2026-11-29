@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Store, UserRound, WifiOff } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ShieldCheck, Store, UserRound, WifiOff } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,6 @@ import { ProviderCard } from '@/components/ProviderCard';
 import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
 import { StoriesStrip } from '@/components/StoriesRow';
-import { TextLink } from '@/components/TextLink';
 import { Txt } from '@/components/Txt';
 import { useI18n } from '@/i18n';
 import { requireSignIn, signOut, useAuth } from '@/lib/auth';
@@ -80,7 +79,7 @@ function SignedIn() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { s, row, rtl } = useI18n();
+  const { s, row, rtl, mirror } = useI18n();
   const styles = useStyles();
   const auth = useAuth();
 
@@ -166,12 +165,16 @@ function SignedIn() {
     AccessibilityInfo.announceForAccessibility(s.account.signedOut);
   };
 
-  // The account: who is signed in, the way to My business, and Sign out.
+  // The account as one white grouped card, like a settings list: who is signed in (with
+  // Sign out), then My business and Account and privacy as rows with an icon and a chevron.
   const account = (
     <View style={styles.account}>
       <View style={[styles.accountTop, { flexDirection: row }]}>
+        <View style={styles.avatar}>
+          <UserRound color={colors.signal} size={size.icon} strokeWidth={size.lineBold} />
+        </View>
         <View style={styles.flex}>
-          <Txt role="caption" color="textSubtle">
+          <Txt role="caption" color="textMuted">
             {s.account.signedInAs}
           </Txt>
           <Txt role="bodyStrong" numberOfLines={1} ltr={auth.email !== null}>
@@ -180,27 +183,42 @@ function SignedIn() {
         </View>
         <Button label={s.account.signOut} onPress={() => void leave()} variant="tonal" compact />
       </View>
+      <View style={mirror(styles.divider)} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${s.account.myBusiness}, ${s.account.myBusinessHint}`}
         onPress={() => router.push('/my-business')}
         android_ripple={{ color: colors.surfaceTintStrong }}
-        style={({ pressed }) => [styles.business, { flexDirection: row }, pressed ? styles.businessPressed : null]}
+        style={({ pressed }) => [styles.listRow, { flexDirection: row }, pressed ? styles.listRowPressed : null]}
       >
-        <View style={styles.businessIcon}>
-          <Store color={colors.onAccent} size={size.icon} strokeWidth={size.stroke} />
+        {/* The owner's way in: an ink square, so it reads as the strongest row. */}
+        <View style={[styles.rowIcon, styles.rowIconInk]}>
+          <Store color={colors.onPrimary} size={size.icon} strokeWidth={size.stroke} />
         </View>
         <View style={styles.flex}>
-          <Txt role="action" color="onAccent">
-            {s.account.myBusiness}
-          </Txt>
-          <Txt role="label" color="onAccent">
+          <Txt role="title">{s.account.myBusiness}</Txt>
+          <Txt role="label" color="textMuted">
             {s.account.myBusinessHint}
           </Txt>
         </View>
-        <Chevron color={colors.onAccent} size={size.icon} strokeWidth={size.stroke} />
+        <Chevron color={colors.textSubtle} size={size.icon} strokeWidth={size.stroke} />
       </Pressable>
-      <TextLink label={s.account.settings} onPress={() => router.push('/account')} style={styles.settings} />
+      <View style={mirror(styles.divider)} />
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={s.account.settings}
+        onPress={() => router.push('/account')}
+        android_ripple={{ color: colors.surfaceTintStrong }}
+        style={({ pressed }) => [styles.listRow, { flexDirection: row }, pressed ? styles.listRowPressed : null]}
+      >
+        <View style={styles.rowIcon}>
+          <ShieldCheck color={colors.text} size={size.icon} strokeWidth={size.stroke} />
+        </View>
+        <Txt role="bodyStrong" style={styles.flex}>
+          {s.account.settings}
+        </Txt>
+        <Chevron color={colors.textSubtle} size={size.icon} strokeWidth={size.stroke} />
+      </Pressable>
     </View>
   );
 
@@ -354,44 +372,54 @@ const useStyles = makeStyles((c) => ({
     paddingTop: space.xs,
     gap: space.xxl,
   },
-  // A white tile: the email and Sign out on one line, My business under it as a alice-blue block.
+  // One white grouped card: the signed-in line, then two rows split by inset hairlines.
   account: {
     backgroundColor: c.surface,
     borderRadius: radius.lg,
-    padding: space.sm,
-    gap: space.sm,
+    overflow: 'hidden',
     boxShadow: elevation.card,
   },
   accountTop: {
     alignItems: 'center',
     gap: space.md,
-    paddingHorizontal: space.sm,
-    paddingTop: space.xs,
-  },
-  // Quiet, under the big My business button.
-  settings: {
-    alignSelf: 'center',
-  },
-  business: {
-    alignItems: 'center',
-    gap: space.md,
-    minHeight: size.touch + space.xxl,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
     paddingVertical: space.md,
-    borderRadius: radius.md,
+  },
+  // A pale-blue disc with the blue person: the account's own mark.
+  avatar: {
+    width: size.rowIcon,
+    height: size.rowIcon,
+    borderRadius: radius.pill,
     backgroundColor: c.accent,
-    overflow: 'hidden',
-  },
-  businessPressed: {
-    backgroundColor: c.accentSoft,
-  },
-  businessIcon: {
-    width: size.tileIconBox,
-    height: size.tileIconBox,
-    borderRadius: radius.md,
-    backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // Starts where the words start, like a settings list; mirrored in Arabic.
+  divider: {
+    height: size.hairline,
+    marginStart: space.lg + size.rowIcon + space.md,
+    backgroundColor: c.divider,
+  },
+  listRow: {
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: size.touch + space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+  },
+  listRowPressed: {
+    backgroundColor: c.surfaceInset,
+  },
+  rowIcon: {
+    width: size.rowIcon,
+    height: size.rowIcon,
+    borderRadius: radius.sm,
+    backgroundColor: c.surfaceTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowIconInk: {
+    backgroundColor: c.primary,
   },
   section: {
     gap: space.md,

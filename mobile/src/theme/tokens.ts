@@ -581,6 +581,10 @@ export const size = {
   // Fresh redesign, provider profile, reviews and stories (add new sizes here).
 
   // Fresh redesign, the assistant, sign-in, suggest and account screens (add new sizes here).
+  /** The signal rings around the Jarak AI mark while the assistant is looking. */
+  assistRings: 88,
+  /** The small icon square at the start of a grouped settings row (Account, Following). */
+  rowIcon: 36,
 
   // Fresh redesign, the business owner screens and forms (add new sizes here).
 } as const;

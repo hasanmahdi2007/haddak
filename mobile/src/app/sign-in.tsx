@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Field, Notice, useInputStyle } from '@/components/Field';
 import { IconButton } from '@/components/IconButton';
+import { SignalRings } from '@/components/SignalRings';
 import { StateView } from '@/components/StateView';
 import { TextLink } from '@/components/TextLink';
 import { Txt } from '@/components/Txt';
@@ -31,7 +32,7 @@ import {
   verifyCode,
 } from '@/lib/auth';
 import { legalUrl } from '@/lib/links';
-import { makeStyles, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
 const CODE_LENGTH = 6;
 /** Supabase sends at most one code per address a minute, so the resend link waits that long. */
@@ -52,7 +53,7 @@ export default function SignInScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { s, f, row, alignStart } = useI18n();
+  const { s, f, row, alignStart, end } = useI18n();
   const styles = useStyles();
   const inputStyle = useInputStyle();
   const auth = useAuth();
@@ -266,18 +267,22 @@ export default function SignInScreen() {
               </View>
             ) : null}
 
-            {/* What this step is for: one alice-blue block, built like the Suggest intro. */}
+            {/* What this step is for: the ink hero card, as on Home, with signal rings from its
+                top end corner and a lock (or the opened mail) in a soft square. */}
             <View style={styles.intro}>
-              {step === 'email' ? (
-                <KeyRound color={colors.onAccent} size={size.tileIcon} strokeWidth={size.stroke} />
-              ) : (
-                <MailCheck color={colors.onAccent} size={size.tileIcon} strokeWidth={size.stroke} />
-              )}
+              <SignalRings color={colors.heroLine} style={[styles.introRings, end(-size.heroRings / 3)]} />
+              <View style={[styles.introIcon, { alignSelf: alignStart }]}>
+                {step === 'email' ? (
+                  <LockKeyhole color={colors.signalOnInk} size={size.iconLarge} strokeWidth={size.stroke} />
+                ) : (
+                  <MailCheck color={colors.signalOnInk} size={size.iconLarge} strokeWidth={size.stroke} />
+                )}
+              </View>
               <View style={styles.introWords}>
-                <Txt role="display" color="onAccent" accessibilityRole="header">
+                <Txt role="display" color="onHero" accessibilityRole="header">
                   {step === 'code' ? s.auth.codeTitle : mode === 'signUp' ? s.auth.titleSignUp : s.auth.title}
                 </Txt>
-                <Txt color="onAccent">
+                <Txt color="onHeroMuted">
                   {step === 'code'
                     ? f(s.auth.codeIntro, { email: `⁦${trimmed}⁩` })
                     : mode === 'signUp'
@@ -288,7 +293,8 @@ export default function SignInScreen() {
             </View>
 
             {step === 'email' ? (
-              <>
+              // The email, the privacy line and the policy link on one white card.
+              <View style={styles.card}>
                 <Field label={s.auth.email} error={emailError}>
                   <TextInput
                     value={email}
@@ -312,9 +318,13 @@ export default function SignInScreen() {
                     returnKeyType="send"
                     onSubmitEditing={() => void requestCode(false)}
                     maxLength={254}
-                    selectionColor={colors.primary}
-                    // An address reads left to right in Arabic too.
-                    style={[inputStyle(inputFocused, emailError), styles.ltr]}
+                    selectionColor={colors.signal}
+                    // An address reads left to right in Arabic too. Focus shows as a signal-blue edge.
+                    style={[
+                      inputStyle(inputFocused, emailError),
+                      inputFocused && !emailError ? styles.inputFocused : null,
+                      styles.ltr,
+                    ]}
                   />
                 </Field>
                 <View style={[styles.privacy, { flexDirection: row }]}>
@@ -329,7 +339,7 @@ export default function SignInScreen() {
                   style={[styles.policyLink, { alignSelf: alignStart }]}
                 />
                 {linkFailed ? <Notice tone="info">{s.common.linkFailed}</Notice> : null}
-              </>
+              </View>
             ) : (
               <View style={styles.codeBlock}>
                 <Txt role="bodyStrong" style={styles.inset}>
@@ -456,12 +466,13 @@ const useStyles = makeStyles((c) => ({
     paddingBottom: space.xxl,
     gap: space.xxl,
   },
-  // Alice-blue track; the chosen half is a black pill with white words.
+  // A white track lifted off the ground; the chosen half is an ink pill with white words.
   switch: {
-    backgroundColor: c.accent,
+    backgroundColor: c.surface,
     borderRadius: radius.pill,
-    padding: space.xxs,
-    gap: space.xxs,
+    padding: space.xs,
+    gap: space.xs,
+    boxShadow: elevation.card,
   },
   switchItem: {
     flex: 1,
@@ -474,14 +485,44 @@ const useStyles = makeStyles((c) => ({
   switchActive: {
     backgroundColor: c.primary,
   },
+  // The ink hero card, like Home's: a strong, calm start for the one screen that asks for an email.
   intro: {
-    backgroundColor: c.accent,
+    backgroundColor: c.hero,
     borderRadius: radius.sheet,
     padding: space.xl,
     gap: space.xl,
+    overflow: 'hidden',
+    boxShadow: elevation.raised,
+  },
+  introRings: {
+    position: 'absolute',
+    top: -size.heroRings / 3,
+  },
+  // A soft see-through square on ink, the blue line icon in it.
+  introIcon: {
+    width: size.touch,
+    height: size.touch,
+    borderRadius: radius.md,
+    backgroundColor: c.heroControl,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   introWords: {
     gap: space.xs,
+  },
+  // The email step's white card: the field, the privacy line and the policy link.
+  card: {
+    backgroundColor: c.surface,
+    borderRadius: radius.lg,
+    paddingHorizontal: space.md,
+    paddingTop: space.lg,
+    paddingBottom: space.xs,
+    gap: space.lg,
+    boxShadow: elevation.card,
+  },
+  // Focus is a signal-blue edge (the shared field draws ink; this screen follows Signal).
+  inputFocused: {
+    borderColor: c.signal,
   },
   ltr: {
     writingDirection: 'ltr',
@@ -507,7 +548,7 @@ const useStyles = makeStyles((c) => ({
     // Digits read left to right in Arabic too, so this row never flips (LTR_ROW, set inline).
     gap: space.sm,
   },
-  // One white tile per digit on the ghost-white ground; the next one to fill gets the ink edge.
+  // One white tile per digit, lifted off the grey ground; the next one to fill gets the signal-blue edge.
   box: {
     flex: 1,
     height: size.button + space.sm,
@@ -517,9 +558,10 @@ const useStyles = makeStyles((c) => ({
     borderColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: elevation.card,
   },
   boxActive: {
-    borderColor: c.primary,
+    borderColor: c.signal,
   },
   boxError: {
     borderColor: c.danger,

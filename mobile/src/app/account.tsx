@@ -16,7 +16,7 @@ import { deleteAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth';
 import { legalUrl } from '@/lib/links';
 import { useAsync } from '@/lib/useAsync';
-import { makeStyles, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
 type LinkIcon = typeof FileText;
 
@@ -34,7 +34,9 @@ function PageLink({ icon: Icon, label, url, onFail }: { icon: LinkIcon; label: s
       android_ripple={{ color: colors.surfaceTintStrong }}
       style={({ pressed }) => [styles.link, { flexDirection: row }, pressed ? styles.pressed : null]}
     >
-      <Icon color={colors.textMuted} size={size.icon} strokeWidth={size.stroke} />
+      <View style={styles.rowIcon}>
+        <Icon color={colors.text} size={size.icon} strokeWidth={size.stroke} />
+      </View>
       <Txt role="bodyStrong" style={styles.flex}>
         {label}
       </Txt>
@@ -43,7 +45,7 @@ function PageLink({ icon: Icon, label, url, onFail }: { icon: LinkIcon; label: s
   );
 }
 
-/** The team's way into street capture: a white row with a camera, a hint and a chevron. */
+/** The team's way into street capture: a white card row with a camera square, a hint and a chevron. */
 function CaptureLink({ onPress }: { onPress: () => void }) {
   const { colors } = useTheme();
   const { s, row, rtl } = useI18n();
@@ -58,7 +60,9 @@ function CaptureLink({ onPress }: { onPress: () => void }) {
       android_ripple={{ color: colors.surfaceTintStrong }}
       style={({ pressed }) => [styles.group, styles.link, { flexDirection: row }, pressed ? styles.pressed : null]}
     >
-      <Camera color={colors.text} size={size.icon} strokeWidth={size.stroke} />
+      <View style={styles.rowIcon}>
+        <Camera color={colors.text} size={size.icon} strokeWidth={size.stroke} />
+      </View>
       <View style={styles.flex}>
         <Txt role="bodyStrong">{s.capture.open}</Txt>
         <Txt role="label" color="textMuted">
@@ -78,7 +82,7 @@ export default function AccountScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { dark } = useTheme();
-  const { s, row, rtl } = useI18n();
+  const { s, row, rtl, mirror } = useI18n();
   const auth = useAuth();
   const styles = useStyles();
   const [confirming, setConfirming] = useState(false);
@@ -131,7 +135,7 @@ export default function AccountScreen() {
               url={legalUrl('privacy')}
               onFail={() => setLinkFailed(true)}
             />
-            <View style={styles.divider} />
+            <View style={mirror(styles.divider)} />
             <PageLink icon={FileText} label={s.settings.terms} url={legalUrl('terms')} onFail={() => setLinkFailed(true)} />
           </View>
           {linkFailed ? <Notice tone="info">{s.common.linkFailed}</Notice> : null}
@@ -139,6 +143,7 @@ export default function AccountScreen() {
           {canCapture ? <CaptureLink onPress={() => router.push('/capture')} /> : null}
 
           {auth.status === 'signedIn' ? (
+            // Deleting sits apart, on its own white card, with a quiet outlined button.
             <View style={styles.danger}>
               <Txt role="title">{s.settings.deleteTitle}</Txt>
               <Txt role="body" color="textMuted">
@@ -204,26 +209,43 @@ const useStyles = makeStyles((c) => ({
   sections: {
     gap: space.xl,
   },
+  // A white grouped card, like a settings list.
   group: {
     backgroundColor: c.surface,
     borderRadius: radius.lg,
     overflow: 'hidden',
+    boxShadow: elevation.card,
   },
   link: {
     alignItems: 'center',
     gap: space.md,
-    minHeight: size.touch + space.sm,
+    minHeight: size.touch + space.md,
     paddingHorizontal: space.lg,
+    paddingVertical: space.md,
   },
   pressed: {
     backgroundColor: c.surfaceInset,
   },
+  // A small grey square with the ink line icon at the start of each row.
+  rowIcon: {
+    width: size.rowIcon,
+    height: size.rowIcon,
+    borderRadius: radius.sm,
+    backgroundColor: c.surfaceTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Starts where the words start; mirrored in Arabic.
   divider: {
-    height: 1,
-    marginHorizontal: space.lg,
-    backgroundColor: c.surfaceTintStrong,
+    height: size.hairline,
+    marginStart: space.lg + size.rowIcon + space.md,
+    backgroundColor: c.divider,
   },
   danger: {
     gap: space.sm,
+    backgroundColor: c.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    boxShadow: elevation.card,
   },
 }));

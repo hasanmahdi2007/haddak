@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import type { ProviderSummary } from '@/api';
 import { useI18n } from '@/i18n';
 import { providerPrice } from '@/lib/price';
-import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, press, radius, size, space, useTheme } from '@/theme';
 
 import { AvailableTag, NotVerifiedBadge, VerifiedBadge } from './Badges';
 import { Button } from './Button';
@@ -22,10 +22,12 @@ interface Props {
 }
 
 /**
- * One of the assistant's top three: a white block made for people who rarely use a
- * phone. Compact, so two whole cards fit on the first screen under the question:
- * photo, name and trust marks, the facts in a slim grey strip, then WhatsApp and Call
- * side by side as 56 dp buttons (WhatsApp first). The photo and name open the profile.
+ * One of the assistant's top three: a white card (Signal's soft card shadow) made for
+ * people who rarely use a phone. Compact, so two whole cards fit on the first screen
+ * under the question: photo, name and trust marks (the blue Verified pill), the facts in
+ * a slim grey inset strip, then WhatsApp and a grey Call side by side as 56 dp buttons
+ * (WhatsApp first). The photo and name open the profile; pressed, that part turns grey
+ * and shrinks a touch.
  */
 export function AssistCard({ provider, onOpen, onWhatsApp, onCall, busy = null }: Props) {
   const { colors } = useTheme();
@@ -162,6 +164,7 @@ const useStyles = makeStyles((c) => ({
   },
   topPressed: {
     backgroundColor: c.surfaceInset,
+    transform: [{ scale: press.scale }],
   },
   thumb: {
     width: size.thumb,
@@ -180,7 +183,7 @@ const useStyles = makeStyles((c) => ({
     rowGap: space.xs,
     marginTop: space.xxs,
   },
-  // A faint grey strip inside the white block, the same as on a result card.
+  // A faint grey inset strip inside the white card, the same as on a result card.
   facts: {
     flexWrap: 'wrap',
     alignItems: 'center',

@@ -17,7 +17,6 @@ import {
 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Keyboard,
   Linking,
   Platform,
@@ -32,8 +31,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type ProviderDetail, type ProviderSummary, type Understood, type UnderstoodInput } from '@/api';
 import { AssistCard } from '@/components/AssistCard';
 import { Button } from '@/components/Button';
+import { FadeUp } from '@/components/FadeUp';
 import { IconButton } from '@/components/IconButton';
 import { JarakMark } from '@/components/JarakMark';
+import { SignalRings } from '@/components/SignalRings';
 import { Txt, useTypeScale } from '@/components/Txt';
 import { useI18n } from '@/i18n';
 import { useCategories } from '@/lib/categories';
@@ -50,7 +51,7 @@ import {
   useAssist,
 } from '@/lib/useAssist';
 import { useVoice, type VoiceProblem } from '@/lib/useVoice';
-import { elevation, makeStyles, opacity, radius, size, space, type as typeLatin, useTheme } from '@/theme';
+import { elevation, makeStyles, opacity, press, radius, size, space, type as typeLatin, useTheme } from '@/theme';
 
 // Web only: the field shows focus itself, so the browser's ring is turned off.
 const NO_FOCUS_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
@@ -77,6 +78,8 @@ export default function AssistScreen() {
   const [busy, setBusy] = useState<{ id: string; type: 'whatsapp' | 'call' } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState(false);
+  // Only for the look: the typing field's edge turns signal blue while it has the cursor.
+  const [fieldFocused, setFieldFocused] = useState(false);
   // "Speak" on Home opens this screen with listen=1: start listening at once, no keyboard.
   const [autoListen] = useState(() => params.listen === '1' && !autoAsk);
 
@@ -295,8 +298,8 @@ export default function AssistScreen() {
   );
 
   /**
-   * The summary ("Plumber · near you · 1 km") as one compact alice-blue row that opens the
-   * full list (a round black arrow says so), with Read aloud as a small white disc at its
+   * The summary ("Plumber · near you · 1 km") as one compact pale-blue row that opens the
+   * full list (a round ink arrow says so), with Read aloud as a small white disc at its
    * end when there is something to read.
    */
   const summaryRow = (u: Understood, summary: string, spoken: string[] | null) => (
@@ -334,18 +337,38 @@ export default function AssistScreen() {
     </View>
   );
 
-  /** A question with big choices: clarify, or two places with one name. */
+  /**
+   * A question with big choices: clarify, or two places with one name. Each choice is a
+   * 56 dp grey row in the white block with the words and a round ink arrow at its end.
+   */
   const choices = (question: string, options: { key: string; label: string; onPress: () => void }[]) => (
-    <View style={styles.block}>
-      <Txt role="headline" accessibilityRole="header">
-        {question}
-      </Txt>
-      <View style={styles.stack}>
+    <FadeUp style={styles.block}>
+      <View style={[styles.speaker, { flexDirection: row }]}>
+        <JarakMark />
+        <Txt role="headline" accessibilityRole="header" style={styles.noteText}>
+          {question}
+        </Txt>
+      </View>
+      <View style={styles.choices}>
         {options.map((option) => (
-          <Button key={option.key} label={option.label} onPress={option.onPress} large />
+          <Pressable
+            key={option.key}
+            accessibilityRole="button"
+            accessibilityLabel={option.label}
+            onPress={option.onPress}
+            android_ripple={{ color: colors.surfaceTintStrong }}
+            style={({ pressed }) => [mirror(styles.choice), { flexDirection: row }, pressed ? styles.choicePressed : null]}
+          >
+            <Txt role="actionLarge" style={styles.noteText}>
+              {option.label}
+            </Txt>
+            <View style={styles.arrowDisc}>
+              <ForwardIcon color={colors.onPrimary} size={size.iconSmall} strokeWidth={size.lineBold} />
+            </View>
+          </Pressable>
         ))}
       </View>
-    </View>
+    </FadeUp>
   );
 
   function answer(done: Extract<AssistPhase, { status: 'done' }>) {
@@ -353,42 +376,49 @@ export default function AssistScreen() {
     const u = response.understood;
 
     if (response.kind === 'emergency') {
+      // Serious and plain: the error colours, a solid red disc with the siren, red Call buttons.
       return (
-        <View style={styles.emergency} accessibilityRole="alert">
-          <View style={[styles.emergencyHead, { flexDirection: row }]}>
-            <Siren color={colors.onDangerSoft} size={size.iconLarge} strokeWidth={size.lineBold} />
-            <Txt role="headline" color="onDangerSoft" style={styles.noteText}>
-              {s.assist.emergencyTitle}
+        <FadeUp>
+          <View style={styles.emergency} accessibilityRole="alert">
+            <View style={[styles.emergencyHead, { flexDirection: row }]}>
+              <View style={styles.emergencyDisc}>
+                <Siren color={colors.onDanger} size={size.iconLarge} strokeWidth={size.lineBold} />
+              </View>
+              <Txt role="headline" color="onDangerSoft" style={styles.noteText}>
+                {s.assist.emergencyTitle}
+              </Txt>
+            </View>
+            <Txt role="bodyLarge" color="onDangerSoft">
+              {s.assist.emergencyBody}
             </Txt>
+            <View style={styles.stack}>
+              {EMERGENCY_NUMBERS.map(({ key, number }) => (
+                <Button
+                  key={key}
+                  label={`${s.assist[key]}  ${number}`}
+                  accessibilityLabel={f(s.assist.emergencyCall, { name: s.assist[key], number })}
+                  icon={Phone}
+                  variant="danger"
+                  large
+                  onPress={() => void callEmergency(number)}
+                />
+              ))}
+            </View>
           </View>
-          <Txt role="bodyLarge" color="onDangerSoft">
-            {s.assist.emergencyBody}
-          </Txt>
-          <View style={styles.stack}>
-            {EMERGENCY_NUMBERS.map(({ key, number }) => (
-              <Button
-                key={key}
-                label={`${s.assist[key]}  ${number}`}
-                accessibilityLabel={f(s.assist.emergencyCall, { name: s.assist[key], number })}
-                icon={Phone}
-                variant="danger"
-                large
-                onPress={() => void callEmergency(number)}
-              />
-            ))}
-          </View>
-        </View>
+        </FadeUp>
       );
     }
 
     if (response.kind === 'off_topic' || response.kind === 'unavailable') {
       // `unavailable` never gets here (it becomes a name search), but nothing is left blank.
+      // Jarak AI's own words: its amber mark beside the line.
       return (
-        <View style={styles.stack}>
-          <View style={styles.block}>
-            <Txt role="bodyLargeStrong">{s.assist.offTopic}</Txt>
-          </View>
-        </View>
+        <FadeUp style={[styles.block, styles.speaker, { flexDirection: row }]}>
+          <JarakMark />
+          <Txt role="bodyLargeStrong" style={styles.noteText}>
+            {s.assist.offTopic}
+          </Txt>
+        </FadeUp>
       );
     }
 
@@ -428,12 +458,12 @@ export default function AssistScreen() {
     const summary = response.summary ?? '';
     const top = items.slice(0, TOP);
 
-    /** The summary with its notes tight under it, as one group. */
+    /** The summary with its notes tight under it, as one group. It lands first; the rest follows. */
     const head = (spoken: string[] | null) => (
-      <View style={styles.head}>
+      <FadeUp style={styles.head}>
         {summaryRow(u, summary, spoken)}
         {notes.map(quietNote)}
-      </View>
+      </FadeUp>
     );
 
     if (items.length === 0) {
@@ -441,7 +471,7 @@ export default function AssistScreen() {
       return (
         <View style={styles.stack}>
           {head(null)}
-          <View style={styles.block}>
+          <FadeUp index={1} style={styles.block}>
             <Txt role="headline" accessibilityRole="header">
               {s.assist.emptyTitle}
             </Txt>
@@ -464,7 +494,7 @@ export default function AssistScreen() {
                 onPress={() => suggest(u)}
               />
             </View>
-          </View>
+          </FadeUp>
         </View>
       );
     }
@@ -487,24 +517,29 @@ export default function AssistScreen() {
             </Txt>
           </View>
         ) : null}
-        {top.map((provider) => (
-          <AssistCard
-            key={provider.id}
-            provider={provider}
-            busy={busy?.id === provider.id ? busy.type : null}
-            onOpen={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
-            onWhatsApp={() => void contact(provider, 'whatsapp', draft)}
-            onCall={() => void contact(provider, 'call', draft)}
-          />
+        {/* The top three land one after another, under the summary. */}
+        {top.map((provider, i) => (
+          <FadeUp key={provider.id} index={i + 1}>
+            <AssistCard
+              provider={provider}
+              busy={busy?.id === provider.id ? busy.type : null}
+              onOpen={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
+              onWhatsApp={() => void contact(provider, 'whatsapp', draft)}
+              onCall={() => void contact(provider, 'call', draft)}
+            />
+          </FadeUp>
         ))}
         {total > TOP ? (
-          <Button
-            label={plural(s.assist.seeAll, total)}
-            icon={List}
-            variant="white"
-            large
-            onPress={() => openResults(u)}
-          />
+          <FadeUp index={top.length + 1}>
+            <Button
+              label={plural(s.assist.seeAll, total)}
+              icon={List}
+              variant="white"
+              large
+              onPress={() => openResults(u)}
+              style={styles.raised}
+            />
+          </FadeUp>
         ) : null}
       </View>
     );
@@ -559,13 +594,24 @@ export default function AssistScreen() {
             </View>
           ) : (
             <>
+            {/* Nothing asked yet: the question in big calm words, the way Home's Jarak AI row asks it. */}
+            {phase.status === 'idle' ? (
+              <View style={styles.intro}>
+                <Txt role="display" accessibilityRole="header">
+                  {s.assist.inputLabel}
+                </Txt>
+                <Txt role="bodyLarge" color="textMuted">
+                  {voice.available ? s.assist.hintVoice : s.assist.hint}
+                </Txt>
+              </View>
+            ) : null}
             {/* The question: a big white field, then Speak and Send. */}
-            <View style={[styles.field, voice.listening ? styles.fieldListening : null]}>
+            <View style={[styles.field, fieldFocused || voice.listening ? styles.fieldFocused : null]}>
               {voice.listening ? (
                 // While listening: a clear sign at the top of the field; the words fill in under it.
                 <View style={[styles.listeningHead, { flexDirection: row }]} accessibilityLiveRegion="polite" accessible>
                   <View style={styles.listeningDisc}>
-                    <Mic color={colors.onAccent} size={size.iconLarge} strokeWidth={size.lineBold} />
+                    <Mic color={colors.signal} size={size.iconLarge} strokeWidth={size.lineBold} />
                   </View>
                   <View style={styles.noteText}>
                     <Txt role="headline">{s.assist.listening}</Txt>
@@ -593,7 +639,9 @@ export default function AssistScreen() {
                   enterKeyHint="send"
                   submitBehavior="blurAndSubmit"
                   onSubmitEditing={() => send()}
-                  selectionColor={colors.accentStrong}
+                  onFocus={() => setFieldFocused(true)}
+                  onBlur={() => setFieldFocused(false)}
+                  selectionColor={colors.signal}
                   textAlignVertical="top"
                   // Tall while nothing is asked yet; once there is an answer it shrinks, so the answer starts higher.
                   style={[
@@ -660,15 +708,22 @@ export default function AssistScreen() {
           {/* The answer. Screen readers hear it as it arrives. */}
           <View accessibilityLiveRegion="polite" style={styles.stack}>
             {phase.status === 'loading' ? (
-              <View style={[styles.block, styles.looking, { flexDirection: row }]} accessible>
-                <ActivityIndicator color={colors.primary} size="large" />
-                <View style={styles.noteText}>
-                  <Txt role="headline">{s.assist.looking}</Txt>
-                  <Txt role="bodyLarge" color="textMuted">
-                    {s.assist.lookingBody}
-                  </Txt>
+              // Quiet: the Jarak AI mark at the centre of pale signal rings, one ring sweeping
+              // out a few times (then resting; never under Reduce Motion).
+              <FadeUp>
+                <View style={[styles.block, mirror(styles.looking), { flexDirection: row }]} accessible>
+                  <View style={styles.lookingMark}>
+                    <SignalRings size={size.assistRings} color={colors.lineOnSurface} pulse style={styles.lookingRings} />
+                    <JarakMark />
+                  </View>
+                  <View style={styles.noteText}>
+                    <Txt role="headline">{s.assist.looking}</Txt>
+                    <Txt role="bodyLarge" color="textMuted">
+                      {s.assist.lookingBody}
+                    </Txt>
+                  </View>
                 </View>
-              </View>
+              </FadeUp>
             ) : null}
 
             {phase.status === 'error' ? (
@@ -720,7 +775,7 @@ const useStyles = makeStyles((c) => ({
     paddingEnd: space.lg,
     paddingVertical: space.xs,
   },
-  // A little air between the vanilla Jarak AI mark and the name.
+  // A little air between the amber Jarak AI mark and the name.
   barMark: {
     marginEnd: space.xs,
   },
@@ -737,7 +792,15 @@ const useStyles = makeStyles((c) => ({
   stack: {
     gap: space.md,
   },
-  // The typing field: a white block, big type. Its edge turns ink while listening.
+  // Nothing asked yet: the question in `display`, one muted line under it.
+  intro: {
+    gap: space.xs,
+    paddingHorizontal: space.xs,
+    paddingTop: space.sm,
+    paddingBottom: space.xs,
+  },
+  // The typing field: a white card, big type. Its edge turns signal blue while it has the
+  // cursor or the microphone is listening (the edge is always there, so nothing moves).
   field: {
     backgroundColor: c.surface,
     borderRadius: radius.lg,
@@ -747,8 +810,8 @@ const useStyles = makeStyles((c) => ({
     gap: space.sm,
     boxShadow: elevation.card,
   },
-  fieldListening: {
-    borderColor: c.primary,
+  fieldFocused: {
+    borderColor: c.signal,
   },
   listeningHead: {
     alignItems: 'center',
@@ -756,7 +819,7 @@ const useStyles = makeStyles((c) => ({
     paddingHorizontal: space.sm,
     paddingTop: space.xs,
   },
-  // An alice-blue disc with the microphone: the "listening" sign.
+  // A pale-blue disc with the blue microphone: the "listening" sign.
   listeningDisc: {
     width: size.buttonLarge,
     height: size.buttonLarge,
@@ -786,17 +849,65 @@ const useStyles = makeStyles((c) => ({
   inputTall: {
     minHeight: size.askInput,
   },
-  // A white block for a question, a message or "Looking…".
+  // A white card for a question, a message or "Looking…".
   block: {
     backgroundColor: c.surface,
     borderRadius: radius.lg,
     padding: space.xl,
-    gap: space.md,
+    gap: space.lg,
     boxShadow: elevation.card,
+  },
+  // The white "See all" pill lifts off the ground like the cards above it.
+  raised: {
+    boxShadow: elevation.card,
+  },
+  // Jarak AI speaking: its mark beside its words, lined up with the first line.
+  speaker: {
+    alignItems: 'flex-start',
+    gap: space.md,
+  },
+  choices: {
+    gap: space.sm,
+  },
+  // One choice: a 56 dp grey row, the words, then a round ink arrow at its end.
+  choice: {
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: size.buttonLarge,
+    backgroundColor: c.surfaceInset,
+    borderRadius: radius.md,
+    paddingStart: space.lg,
+    paddingEnd: space.md,
+    paddingVertical: space.sm,
+    overflow: 'hidden',
+  },
+  choicePressed: {
+    backgroundColor: c.surfaceTintStrong,
+    transform: [{ scale: press.scale }],
+  },
+  arrowDisc: {
+    width: size.arrowDisc,
+    height: size.arrowDisc,
+    borderRadius: radius.pill,
+    backgroundColor: c.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   looking: {
     alignItems: 'center',
-    gap: space.lg,
+    gap: space.md,
+    paddingVertical: space.md,
+    paddingStart: space.sm,
+  },
+  // The rings fill their square; the mark sits at their centre.
+  lookingMark: {
+    width: size.assistRings,
+    height: size.assistRings,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lookingRings: {
+    position: 'absolute',
   },
   note: {
     alignItems: 'flex-start',
@@ -832,7 +943,7 @@ const useStyles = makeStyles((c) => ({
   head: {
     gap: space.sm,
   },
-  // The summary: one alice-blue row that opens the full list, Read aloud at its end.
+  // The summary: one pale-blue row that opens the full list, Read aloud at its end.
   summary: {
     alignItems: 'center',
     gap: space.xs,
@@ -855,7 +966,7 @@ const useStyles = makeStyles((c) => ({
   summaryPressed: {
     opacity: opacity.pressed,
   },
-  // The round black "open" arrow of the founder's reference.
+  // The round ink "open" arrow.
   summaryGo: {
     width: size.arrowDisc,
     height: size.arrowDisc,
@@ -892,7 +1003,16 @@ const useStyles = makeStyles((c) => ({
   },
   emergencyHead: {
     alignItems: 'center',
-    gap: space.sm,
+    gap: space.md,
+  },
+  // The siren on a solid red disc: the one strong red mark outside the Call buttons.
+  emergencyDisc: {
+    width: size.touch,
+    height: size.touch,
+    borderRadius: radius.pill,
+    backgroundColor: c.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   errorBlock: {
     backgroundColor: c.dangerSoft,
