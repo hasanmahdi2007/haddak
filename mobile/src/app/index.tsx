@@ -30,12 +30,12 @@ import { requireSignIn } from '@/lib/auth';
 import { homeGroups, useCategories, type CategoryNode } from '@/lib/categories';
 import { useFavourites } from '@/lib/favourites';
 import { useLocation } from '@/lib/location';
+import { isSearchableText } from '@/lib/normalize';
 import { DEFAULT_RADIUS, type RadiusM } from '@/lib/radius';
 import { VOICE_AVAILABLE } from '@/lib/useVoice';
 import { elevation, makeStyles, press, radius, size, space, type as typeScale, useTheme } from '@/theme';
 
-/** Limits of the search endpoint's `q` parameter (docs/API.md). */
-const NAME_MIN = 2;
+/** Longest `q` the search endpoint takes (docs/API.md); the shortest is in isSearchableText. */
 const NAME_MAX = 60;
 
 // Web only: the field shows focus itself, so the browser's ring is turned off.
@@ -105,7 +105,8 @@ export default function HomeScreen() {
   // The keyboard's search key and the round button. Too short: the field takes focus
   // instead of doing nothing, so the button never feels dead.
   const submitName = () => {
-    if (query.length >= NAME_MIN) {
+    // Only spaces, "ـــ" or punctuation: nothing to search for (the backend says 422).
+    if (isSearchableText(query)) {
       router.push({ pathname: '/results', params: { radius: String(radiusM), q: query } });
     } else {
       inputRef.current?.focus();

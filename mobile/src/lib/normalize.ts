@@ -35,6 +35,32 @@ export function normalizeText(value: string): string {
     .trim();
 }
 
+// A letter or digit in any alphabet. Built at run time so an engine without Unicode
+// property escapes falls back to the common alphabets instead of failing to load.
+const LETTER_OR_DIGIT = (() => {
+  try {
+    return new RegExp('[\\p{L}\\p{N}]', 'u');
+  } catch {
+    return /[0-9A-Za-zÀ-ɏͰ-ϿЀ-ӿԱ-ևؠ-ي٠-٩ٮ-ۓ۰-ۿ]/;
+  }
+})();
+
+/**
+ * True when typed search text has something to search for, the backend's rule for `q`
+ * (docs/API.md, B40): at least 2 characters once spaces and the stretching character ـ
+ * are taken off, and at least one letter or digit. "  ", "ـــ" or "!!" would get a 422.
+ */
+export function isSearchableText(value: string): boolean {
+  const cleaned = value.replace(/ـ/g, '').trim();
+  return Array.from(cleaned).length >= 2 && LETTER_OR_DIGIT.test(cleaned);
+}
+
+/** At most `max` characters, counted like the backend (code points), never half an emoji. */
+export function clipText(value: string, max: number): string {
+  const chars = Array.from(value);
+  return chars.length > max ? chars.slice(0, max).join('') : value;
+}
+
 /**
  * The phone's twin of Postgres pg_trgm, which the backend uses so a small typo
  * still finds a category ("plumbr" -> Plumber). A text becomes the set of its

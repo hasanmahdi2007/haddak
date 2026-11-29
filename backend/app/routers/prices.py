@@ -14,6 +14,7 @@ from app.services.prices import (
     usual_price,
 )
 from app.services.provider_views import current_date
+from app.services.search import search_text_problem
 
 router = APIRouter(tags=["prices"])
 
@@ -39,6 +40,10 @@ def get_usual_price(
         raise HTTPException(status_code=422, detail="Send job, category_id or q")
     if region is None and (lat is None or lng is None):
         raise HTTPException(status_code=422, detail="Send region, or lat and lng")
+    # Same rule as the search box (B40): q needs a letter or a digit.
+    q_problem = search_text_problem(q) if q is not None else None
+    if q_problem is not None:
+        raise HTTPException(status_code=422, detail=f"q: {q_problem}")
 
     if job is not None:
         price_job = active_job(db, job)

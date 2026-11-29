@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Float, func, or_, select, type_coerce
 from sqlalchemy.orm import Session
 
 from app.models import Place, PriceEstimate, PriceJob, PriceSurvey
@@ -70,14 +70,26 @@ def round_price(value: Decimal | float) -> Decimal:
 # ---------- region of a point (FAIR_PRICE.md section 4) ----------
 
 
+# Every point of Lebanon is within about 19 km of a place (Naqoura, Qaa and
+# Qoubaiyat are the farthest). A point farther than this from every place is
+# not in Lebanon (Paris, Cyprus, Damascus) and gets no region, so no number.
+MAX_REGION_DISTANCE_M = 30_000
+
+
 def region_at(db: Session, lat: float, lng: float) -> str | None:
-    """The region of the nearest place to this point (None if there are no places).
+    """The region of the nearest place to this point, or None when no place
+    is within MAX_REGION_DISTANCE_M.
 
     The places table has about 100 rows, so measuring the distance to each
     one is cheap; no spatial index is needed.
     """
     point = point_for_query(lat, lng)
-    query = select(Place.region).order_by(func.ST_Distance(Place.location, point)).limit(1)
+    query = (
+        select(Place.region)
+        .where(func.ST_DWithin(Place.location, point, MAX_REGION_DISTANCE_M))
+        .order_by(func.ST_Distance(Place.location, point))
+        .limit(1)
+    )
     return db.scalar(query)
 
 
@@ -95,29 +107,47 @@ def main_job(db: Session, category_id: int) -> PriceJob | None:
     return db.scalar(query)
 
 
+def has_whole_words(name: str | None, words: str) -> bool:
+    """True when `words` appears in `name` with no letter or digit glued to
+    either side. Python's \\w knows every alphabet, Arabic included; the
+    Postgres \\m...\\M regex used before depended on the database's locale
+    (under COLLATE "C" an Arabic word never matched). re.escape makes every
+    character of the search text literal."""
+    if not name:
+        return False
+    return re.search(r"(?<!\w)" + re.escape(words) + r"(?!\w)", name) is not None
+
+
 def job_named_in(db: Session, normalized_q: str, category_ids: list[int] | None) -> PriceJob | None:
     """An active job whose English or Arabic name contains the search text as
     whole words ("sink" finds "Unblock a kitchen or bathroom sink", but "ali"
     does not find "wheel alignment"). Main jobs first, then the list order.
 
-    category_ids None means any category. Postgres' \\m and \\M mark the start
-    and end of a word; re.escape makes every other character literal.
+    category_ids None means any category. The database finds the jobs whose
+    normalised name CONTAINS the text (plain LIKE, with % and _ escaped);
+    Python then keeps the first one where it is whole words.
     """
     if len(normalized_q) < MIN_JOB_MATCH_LENGTH:
         return None
-    pattern = r"\m" + re.escape(normalized_q) + r"\M"
-    query = select(PriceJob).where(
+    name_en = func.normalize_name(PriceJob.name_en)
+    name_ar = func.normalize_name(PriceJob.name_ar)
+    query = select(PriceJob, name_en, name_ar).where(
         PriceJob.active,
         PriceJob.kind.in_(KINDS_WITH_USUAL_PRICE),
         or_(
-            func.normalize_name(PriceJob.name_en).regexp_match(pattern),
-            func.normalize_name(PriceJob.name_ar).regexp_match(pattern),
+            name_en.contains(normalized_q, autoescape=True),
+            name_ar.contains(normalized_q, autoescape=True),
         ),
     )
     if category_ids is not None:
         query = query.where(PriceJob.category_id.in_(category_ids))
-    query = query.order_by(PriceJob.is_main.desc(), PriceJob.sort_order, PriceJob.id).limit(1)
-    return db.scalar(query)
+    query = query.order_by(PriceJob.is_main.desc(), PriceJob.sort_order, PriceJob.id)
+    for job, normalized_en, normalized_ar in db.execute(query):
+        if has_whole_words(normalized_en, normalized_q) or has_whole_words(
+            normalized_ar, normalized_q
+        ):
+            return job
+    return None
 
 
 def leaf_categories(db: Session, category_ids: list[int]) -> list[int]:
@@ -176,6 +206,18 @@ class SurveySummary:
     last_date: date
 
 
+PERCENTILE_PLACES = Decimal("0.0001")
+
+
+def exact_percentile(value: float) -> Decimal:
+    """percentile_cont works in floating point, so a quartile that is exactly
+    $0.225 can arrive as 0.22499999999999998 and round down to $0.20 instead
+    of up to $0.25. Amounts have 2 decimals and the percentiles here fall on
+    quarters between two answers, so the true value has at most 4 decimals:
+    rounding to 4 decimals gives it back exactly."""
+    return Decimal(str(value)).quantize(PERCENTILE_PLACES)
+
+
 def survey_summary(db: Session, job: PriceJob, region: str, today: date) -> SurveySummary | None:
     """Median and middle range of the survey answers, or None below 5 businesses.
 
@@ -184,10 +226,14 @@ def survey_summary(db: Session, job: PriceJob, region: str, today: date) -> Surv
     answers fall in.
     """
     since = today - timedelta(days=job.window_days)
+    # type_coerce(..., Float) changes nothing in the SQL. It tells SQLAlchemy
+    # the result is a plain float: typed as the NUMERIC(12,2) column, the
+    # result was cut to 2 decimals ("%.2f") before our own rounding.
+    amount = type_coerce(PriceSurvey.amount_usd, Float)
     query = select(
-        func.percentile_cont(0.5).within_group(PriceSurvey.amount_usd),
-        func.percentile_cont(0.25).within_group(PriceSurvey.amount_usd),
-        func.percentile_cont(0.75).within_group(PriceSurvey.amount_usd),
+        func.percentile_cont(0.5).within_group(amount),
+        func.percentile_cont(0.25).within_group(amount),
+        func.percentile_cont(0.75).within_group(amount),
         # Different businesses, ignoring case and Arabic letter forms.
         func.count(func.distinct(func.normalize_name(PriceSurvey.business_name))),
         func.min(PriceSurvey.surveyed_on),
@@ -202,9 +248,9 @@ def survey_summary(db: Session, job: PriceJob, region: str, today: date) -> Surv
     if businesses < MIN_SURVEY_BUSINESSES:
         return None
     return SurveySummary(
-        typical=Decimal(str(median)),
-        low=Decimal(str(q1)),
-        high=Decimal(str(q3)),
+        typical=exact_percentile(median),
+        low=exact_percentile(q1),
+        high=exact_percentile(q3),
         businesses=businesses,
         first_date=first,
         last_date=last,

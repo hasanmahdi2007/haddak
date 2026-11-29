@@ -405,6 +405,8 @@ function renderProvider(provider) {
     addRow(table, "WhatsApp", element("span", provider.whatsapp));
   }
   if (provider.price_text) addRow(table, "Price", element("span", provider.price_text));
+  // Shown publicly under the prices, so the founder can read it too (plain text).
+  if (provider.price_note) addRow(table, "Price note", element("span", provider.price_note));
   addRow(table, "Created", element("span", formatDate(provider.created_at)));
   // "Did you hire them?" answers. "Didn't answer" is for the founder only:
   // a high number means people cannot reach this provider.

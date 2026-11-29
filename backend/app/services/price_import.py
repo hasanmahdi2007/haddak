@@ -19,7 +19,7 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from sqlalchemy import delete, select, tuple_, update
 from sqlalchemy.orm import Session
@@ -48,9 +48,20 @@ def read_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
+# Connection settings in the query string that tell the database driver
+# (libpq) to connect somewhere else than the host before the "/". SQLAlchemy
+# passes the query string on, so "postgresql://u@localhost/db?host=prod"
+# really connects to prod.
+HOST_OVERRIDES = {"host", "hostaddr", "service"}
+
+
 def is_local_database_url(database_url: str) -> bool:
-    host = urlsplit(database_url).hostname or ""
-    return host.lower() in LOCAL_HOSTS
+    parts = urlsplit(database_url)
+    host = parts.hostname or ""
+    if host.lower() not in LOCAL_HOSTS:
+        return False
+    settings_in_query = {name.lower() for name in parse_qs(parts.query, keep_blank_values=True)}
+    return not (settings_in_query & HOST_OVERRIDES)
 
 
 def as_of_from_filename(path: Path) -> date:
@@ -159,7 +170,7 @@ def load_estimates(
         wanted_slugs = {row["job_slug"] for row in rows}
     else:
         wanted_slugs = approved_job_slugs(rows)
-    job_ids = dict(db.execute(select(PriceJob.slug, PriceJob.id)).all())
+    jobs = {job.slug: job for job in db.scalars(select(PriceJob))}
 
     # Check every row we will load before writing anything.
     values: dict[tuple[int, str], dict] = {}
@@ -167,7 +178,8 @@ def load_estimates(
         slug, region = row["job_slug"], row["region"]
         if slug not in wanted_slugs:
             continue
-        if slug not in job_ids:
+        job = jobs.get(slug)
+        if job is None:
             raise ImportProblem(f"{slug}: not in the jobs file")
         if region not in REGIONS:
             raise ImportProblem(f"{slug}: unknown region {region!r}")
@@ -176,7 +188,16 @@ def load_estimates(
         high = amount(row["high"], slug)
         if low is None or typical is None or high is None or not (0 <= low <= typical <= high):
             raise ImportProblem(f"{slug} {region}: needs 0 <= low <= typical <= high")
-        values[(job_ids[slug], region)] = {"low": low, "typical": typical, "high": high}
+        # The job's sanity range catches typos (an extra zero); official
+        # prices have no range.
+        if job.min_amount is not None and not (job.min_amount <= low and high <= job.max_amount):
+            raise ImportProblem(
+                f"{slug} {region}: {low}-{high} is outside the job's sanity range "
+                f"{job.min_amount}-{job.max_amount}"
+            )
+        if (job.id, region) in values:
+            raise ImportProblem(f"{slug} {region}: the sheet has this row twice")
+        values[(job.id, region)] = {"low": low, "typical": typical, "high": high}
 
     existing = {
         (estimate.price_job_id, estimate.region): estimate

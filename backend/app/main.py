@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from sqlalchemy import text
-from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from sqlalchemy.exc import DataError, OperationalError, SQLAlchemyError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.orm import Session
 
@@ -143,10 +143,20 @@ def error_response(request: Request, status_code: int, detail: str) -> JSONRespo
     return response
 
 
+def text_with_nul_byte(error: Exception) -> bool:
+    """True when a request sent text containing the NUL character (code 0).
+    Postgres text cannot hold it, and the driver (psycopg) refuses it before
+    the query even leaves: that is the sender's mistake, not ours."""
+    return isinstance(error, DataError) and "NUL (0x00)" in str(error.orig)
+
+
 @app.exception_handler(SQLAlchemyError)
 def database_error_handler(request: Request, error: SQLAlchemyError) -> JSONResponse:
-    """Any database error a route did not handle itself: 503 when the
-    database is unavailable (the app may retry), 500 otherwise."""
+    """Any database error a route did not handle itself: 422 for text with a
+    NUL character in it (any field, any route), 503 when the database is
+    unavailable (the app may retry), 500 otherwise."""
+    if text_with_nul_byte(error):
+        return error_response(request, 422, "Text cannot contain the NUL character.")
     errors_logger.error("database error on %s %s", request.method, request.url.path, exc_info=error)
     if database_unavailable(error):
         return error_response(request, 503, DATABASE_BUSY)

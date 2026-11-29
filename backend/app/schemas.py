@@ -5,6 +5,7 @@
 """
 
 import re
+import unicodedata
 import uuid
 from datetime import date, datetime
 from typing import Annotated, Literal
@@ -151,6 +152,28 @@ def blank_to_none(value: object) -> object:
     if isinstance(value, str) and not value.strip():
         return None
     return value
+
+
+# Bidi embedding, override and isolate characters (U+202A-U+202E and
+# U+2066-U+2069). They change the order in which the text after them is
+# drawn, so a note could show something else than what it says. The plain
+# direction marks (U+200E, U+200F) stay: mixed Arabic and English needs them.
+BIDI_CONTROLS = re.compile("[‪-‮⁦-⁩]")
+
+
+def one_line_text(value: object) -> object:
+    """Runs before the normal checks, for a short public text that is one
+    line on the profile (the price note): line breaks, tabs and repeated
+    spaces become one space, bidi controls are removed, any other control
+    character (NUL, bell...) is refused, and an empty result is null. The
+    length limit applies to the cleaned text."""
+    if not isinstance(value, str):
+        return value
+    # str.split() with no argument splits on every kind of space and line break.
+    value = " ".join(BIDI_CONTROLS.sub("", value).split())
+    if any(unicodedata.category(char) == "Cc" for char in value):
+        raise ValueError("must not contain control characters")
+    return value or None
 
 
 def check_lat_lng_together(lat: float | None, lng: float | None) -> None:
@@ -405,7 +428,7 @@ class ProviderCreate(BaseModel):
     price_note: str | None = Field(default=None, max_length=PRICE_NOTE_MAX)
 
     _blank_hook = field_validator("sponsor_hook", mode="before")(blank_to_none)
-    _blank_note = field_validator("price_note", mode="before")(blank_to_none)
+    _one_line_note = field_validator("price_note", mode="before")(one_line_text)
     _phones = field_validator("phone", "whatsapp")(check_phone)
     _photos = field_validator("photos")(check_photo_urls)
     _blank_proof = field_validator("verification_doc_url", mode="before")(blank_to_none)
@@ -447,7 +470,7 @@ class ProviderUpdate(BaseModel):
     price_note: str | None = Field(default=None, max_length=PRICE_NOTE_MAX)
 
     _blank_hook = field_validator("sponsor_hook", mode="before")(blank_to_none)
-    _blank_note = field_validator("price_note", mode="before")(blank_to_none)
+    _one_line_note = field_validator("price_note", mode="before")(one_line_text)
     _phones = field_validator("phone", "whatsapp")(check_phone)
     _photos = field_validator("photos")(check_photo_urls)
     _blank_proof = field_validator("verification_doc_url", mode="before")(blank_to_none)

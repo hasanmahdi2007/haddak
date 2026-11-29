@@ -4,7 +4,7 @@ typos) or area, name matches first. Rules: "Search query" in docs/SCHEMA.md."""
 from datetime import date, timedelta
 
 from app.models import Category
-from tests.conftest import make_provider, search
+from tests.conftest import CENTER_LAT, CENTER_LNG, make_provider, search
 
 
 def names(result: dict) -> list[str]:
@@ -212,9 +212,18 @@ def test_like_wildcards_in_q_do_not_match_categories(client, db):
     _, plumber, _, _ = home_repair_tree(db)
     make_provider(db, plumber, "Abu Hassan")
 
-    assert names(search(client, q="%%")) == []
-    assert names(search(client, q="__")) == []
     assert names(search(client, q="s%ri")) == []
+    assert names(search(client, q="a_")) == []
+    assert names(search(client, q="%s%")) == []
+    # Only wildcards, no letter or digit: refused (B40), never "everyone".
+    for wildcards in ("%%", "__"):
+        assert (
+            client.get(
+                "/api/v1/providers/search",
+                params={"lat": CENTER_LAT, "lng": CENTER_LNG, "radius_m": 500, "q": wildcards},
+            ).status_code
+            == 422
+        )
 
 
 def test_the_default_page_is_20(client, db):

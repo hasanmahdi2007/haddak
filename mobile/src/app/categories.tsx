@@ -30,12 +30,11 @@ import {
   useCategories,
   type CategoryNode,
 } from '@/lib/categories';
-import { normalizeText, similarity, trigrams } from '@/lib/normalize';
+import { isSearchableText, normalizeText, similarity, trigrams } from '@/lib/normalize';
 import { parseRadius } from '@/lib/radius';
 import { elevation, makeStyles, press, radius, size, space, type as typeScale, useTheme } from '@/theme';
 
-/** Limits of the search endpoint's `q` parameter (docs/API.md). */
-const Q_MIN = 2;
+/** Longest `q` the search endpoint takes (docs/API.md); the shortest is in isSearchableText. */
 const Q_MAX = 60;
 
 // Web only: the field shows focus itself, so the browser's ring is turned off.
@@ -221,7 +220,7 @@ export default function CategoriesScreen() {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onSubmitEditing={() => {
-              if (typed.length >= Q_MIN && filtered.length === 0) searchEverywhere();
+              if (isSearchableText(typed) && filtered.length === 0) searchEverywhere();
             }}
             placeholder={s.categories.filterPlaceholder}
             placeholderTextColor={colors.textSubtle}
@@ -278,7 +277,7 @@ export default function CategoriesScreen() {
           ) : null}
 
           {/* Something typed: it can always be searched everywhere, first thing in the list. */}
-          {categories.status === 'ready' && typed.length >= Q_MIN ? (
+          {categories.status === 'ready' && isSearchableText(typed) ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={f(s.categories.searchEverywhere, { q: typed })}

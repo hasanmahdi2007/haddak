@@ -9,7 +9,7 @@ What has been built, how it was checked, and what is still open. Newest entry fi
 | Project docs | Written: PROJECT, V1_SCOPE, SCHEMA, API, SYSTEM_DESIGN, TASKS, this log |
 | GitHub | Public repo https://github.com/hasanmahdi2007/haddak; CI (backend, mobile), weekly encrypted backup, uptime check, Dependabot |
 | Database | Local: Postgres + PostGIS in Docker, seeded. Production: Supabase (Frankfurt), migrations up to 0019 (0020 and 0021 wait for the next deploy), 143 categories, 7,875 OpenStreetMap listings |
-| Backend | All version 1 endpoints plus assistant, claims, account deletion and policy pages plus street capture and fair price (986 tests); production image checked against the live database |
+| Backend | All version 1 endpoints plus assistant, claims, account deletion and policy pages plus street capture and fair price (1095 tests); production image checked against the live database |
 | Mobile app | All version 1 screens built ("Pastel" design: ghost white, alice blue, vanilla and black, Urbanist; English and Arabic), plus sign-in, sign-up, stats, reviews, report, share/QR, stories, Jarak AI, hire checks, "Available now" and the poster. Checked in mock web builds; phone tests pending. Microphone needs a development build (in progress) |
 | Hosting | Database live in Frankfurt; API live on Render (`haddak-api.onrender.com`); still to do: Gmail sender and email template, backup secrets, first APK (`DEPLOY.md`) |
 
@@ -24,6 +24,20 @@ The app is judged in the first area by this, not by code:
 Current: 0 real providers (app not released). Seed data only.
 
 ## Log
+
+### 2026-11-28 — Review R2: text search, fair price phase 1 and paging
+
+Red-team pass over P1 and M10; every fix has a test that failed first (`backend/tests/test_search_hardening.py`).
+
+- B40 done: a `q` of only spaces, "ـــ", punctuation or emoji gets 422 instead of matching everyone; control characters in `q` get 422 (a NUL byte answered 500). The app's search boxes and the results screen use the same rule (`isSearchableText`).
+- Text with a NUL character in any request now answers 422, not 500.
+- Job names are matched as whole words in Python instead of Postgres `\m...\M`, which never matched Arabic under a `C` collation.
+- Survey percentiles were cut to 2 decimals and kept float noise, so ties like $0.125 or $0.225 rounded down; now exact.
+- `usual_price` is worked out on the first search page only (later pages: `null`), saving 4 to 7 queries per "load more".
+- Points more than 30 km from every place (outside Lebanon) have no region, so no usual price.
+- `price_note` is kept as one line: line breaks become spaces, bidi override and isolate characters are removed, control characters refused; the admin page shows it.
+- Import: `--include-unapproved` is refused when the URL carries `host`/`hostaddr`/`service` or the environment has `PGHOSTADDR`/`PGSERVICE` (each could reach a remote database while the address says localhost); estimates outside their job's sanity range or twice in a sheet stop the import; `curtains.install-window` sanity minimum is now $0 (its estimate starts at $0, installation is usually free).
+- Mock mode rounds usual prices like the backend.
 
 ### 2026-11-28 — Fair price phase 1 (P1): the usual price at the top of search results
 

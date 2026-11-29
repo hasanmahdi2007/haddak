@@ -78,6 +78,17 @@ function categoryForText(q: string): Category | undefined {
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+/**
+ * The backend's display rounding (round_price in backend/app/services/prices.py): whole
+ * dollars from $10, $0.50 steps from $1, $0.05 steps below, halves up. Counted in cents
+ * so 2.25 does not become 2.2499999.
+ */
+function roundPrice(amount: number): number {
+  const cents = Math.round(amount * 100);
+  const step = cents >= 1000 ? 100 : cents >= 100 ? 50 : 5;
+  return (Math.floor((cents + step / 2) / step) * step) / 100;
+}
+
 /** GET /prices/usual in mock mode. */
 export function mockUsualPrice(params: UsualPriceParams): UsualPrice | null {
   const category =
@@ -93,9 +104,9 @@ export function mockUsualPrice(params: UsualPriceParams): UsualPrice | null {
     job: { ...rest, category_id: category.id },
     region: 'beirut',
     source: 'estimate',
-    low,
-    typical,
-    high,
+    low: roundPrice(low),
+    typical: roundPrice(typical),
+    high: roundPrice(high),
     count: null,
     as_of: '2026-11-01',
     first_date: null,

@@ -1,6 +1,7 @@
 """Radius search. Implements the "Search query" section of docs/SCHEMA.md."""
 
 import threading
+import unicodedata
 import uuid
 from datetime import date, datetime
 
@@ -134,6 +135,31 @@ def categories_with_children_ids(db: Session, category_ids: list[int]) -> list[i
             ids.append(category_id)
             ids.extend(children[category_id])
     return ids
+
+
+# The Arabic stretching character (tatweel). It only makes a word longer on
+# screen, and normalize_name() deletes it.
+TATWEEL = "ـ"
+
+
+def search_text_problem(q: str) -> str | None:
+    """Why the search box text `q` cannot be searched, or None when it is fine.
+
+    The routers answer 422 with this message (docs/API.md, B40). Without these
+    rules a q of only spaces or only "ـــ" passed the 2-character check but
+    became empty after clean-up, and an empty text matched every provider.
+    - No control characters: a NUL byte even crashed the database driver (500).
+    - At least 2 characters once spaces and tatweel are taken off.
+    - At least one letter or digit, in any alphabet ("!!" or "🔧🔧" find nothing).
+    """
+    if any(unicodedata.category(char) == "Cc" for char in q):
+        return "must not contain control characters"
+    cleaned = q.replace(TATWEEL, "").strip()
+    if len(cleaned) < 2:
+        return "needs at least 2 characters besides spaces"
+    if not any(char.isalnum() for char in cleaned):
+        return "needs at least one letter or digit"
+    return None
 
 
 def normalized_search_text(db: Session, q: str | None) -> str | None:
