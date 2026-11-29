@@ -74,6 +74,7 @@ export const en = {
     search: 'Search',
     everyone: 'Everyone nearby',
     everyoneHint: 'All categories, best rated first',
+    seeAll: 'See all',
     // The banner strip on Home (Fresh design, 2026-11-29). Each opens a real search or screen.
     banners: {
       availableTitle: 'Free right now',

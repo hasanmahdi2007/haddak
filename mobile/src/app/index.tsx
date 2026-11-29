@@ -1,7 +1,23 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { setStatusBarStyle } from 'expo-status-bar';
-import { ArrowLeft, ArrowRight, Heart, LocateFixed, MapPin, Mic, Search, UserRound, WifiOff, X } from 'lucide-react-native';
-import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  Heart,
+  LocateFixed,
+  MapPin,
+  Mic,
+  Search,
+  Store,
+  Tag,
+  UserRound,
+  Users,
+  WifiOff,
+  X,
+  Zap,
+} from 'lucide-react-native';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -20,8 +36,9 @@ import { CategoryTile } from '@/components/CategoryTile';
 import { FadeUp } from '@/components/FadeUp';
 import { type Banner, HomeBanners } from '@/components/HomeBanners';
 import { IconButton } from '@/components/IconButton';
-import { Illustration, tintAt } from '@/components/Illustration';
+import { JarakMark } from '@/components/JarakMark';
 import { RadiusChips } from '@/components/RadiusChips';
+import { SignalRings } from '@/components/SignalRings';
 import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
 import { StoriesRow } from '@/components/StoriesRow';
@@ -35,7 +52,7 @@ import { useLocation } from '@/lib/location';
 import { isSearchableText } from '@/lib/normalize';
 import { DEFAULT_RADIUS, type RadiusM } from '@/lib/radius';
 import { VOICE_AVAILABLE } from '@/lib/useVoice';
-import { elevation, makeStyles, press, radius, size, space, type as typeScale, useTheme } from '@/theme';
+import { elevation, hueAt, makeStyles, press, radius, size, space, type as typeScale, useTheme } from '@/theme';
 
 /** Longest `q` the search endpoint takes (docs/API.md); the shortest is in isSearchableText. */
 const NAME_MAX = 60;
@@ -44,8 +61,8 @@ const NAME_MAX = 60;
 // ('none' is valid CSS but missing from React Native's types, hence the cast.)
 const NO_FOCUS_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
-// Three tiles to a row, delivery-app style: eight everyday groups and "All categories" fill a 3 x 3 grid.
-const GRID_COLUMNS = 3;
+// Four tiles to a row, app-icon style: the eight everyday groups fill two rows; "See all" opens the rest.
+const GRID_COLUMNS = 4;
 
 /** Split a list into rows of `n`. */
 function toRows<T>(items: T[], n: number): T[][] {
@@ -58,14 +75,6 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, dark } = useTheme();
-  // White status-bar icons over the blue header while Home is on screen; the other
-  // screens are light, so they get dark icons back when Home loses focus.
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle('light');
-      return () => setStatusBarStyle(dark ? 'light' : 'dark');
-    }, [dark]),
-  );
   const { s, f, row, rtl, end, mirror, textAlign, writingDirection, language, setLanguage, categoryName } = useI18n();
   const styles = useStyles();
   const font = useTypeScale().bodyLarge;
@@ -130,9 +139,14 @@ export default function HomeScreen() {
         ? s.home.located
         : s.home.fallback;
 
-  // What the grid shows: a few everyday groups and "All categories" (the rest lives on its
-  // own screen, so Home stays calm with 143 categories), or one parent ("All ..." first) and its children.
-  type Tile = { key: string; icon: string; label: string; hasChildren: boolean; onPress: () => void };
+  // Each everyday group keeps one hue: its place on Home picks it (the order of `hues` keeps
+  // neighbours apart), and a group's own categories take the group's hue.
+  const hueIndexOf = (node: CategoryNode) =>
+    categories.status === 'ready' ? Math.max(0, homeGroups(categories.tree).findIndex((g) => g.id === node.id)) : 0;
+
+  // What the grid shows: the eight everyday groups (the rest lives on its own screen, behind
+  // "See all", so Home stays calm with 143 categories), or one group ("All ..." first) and its children.
+  type Tile = { key: string; icon: string; label: string; hueIndex: number; hasChildren: boolean; onPress: () => void };
   const tiles: Tile[] =
     categories.status !== 'ready'
       ? []
@@ -144,26 +158,18 @@ export default function HomeScreen() {
               category.id === openParent.id
                 ? f(s.home.allIn, { name: categoryName(category) })
                 : categoryName(category),
+            hueIndex: hueIndexOf(openParent),
             hasChildren: false,
             onPress: () => search(category),
           }))
-        : [
-            ...homeGroups(categories.tree).map((node) => ({
-              key: String(node.id),
-              icon: node.icon,
-              label: categoryName(node),
-              hasChildren: node.children.length > 0,
-              onPress: () => (node.children.length > 0 ? setOpenParent(node) : search(node)),
-            })),
-            // Last, on its own row at full width: the way to everything else.
-            {
-              key: 'all',
-              icon: 'all-categories',
-              label: s.home.allCategories,
-              hasChildren: true,
-              onPress: openAllCategories,
-            },
-          ];
+        : homeGroups(categories.tree).map((node) => ({
+            key: String(node.id),
+            icon: node.icon,
+            label: categoryName(node),
+            hueIndex: hueIndexOf(node),
+            hasChildren: node.children.length > 0,
+            onPress: () => (node.children.length > 0 ? setOpenParent(node) : search(node)),
+          }));
 
   // The banner strip: each one opens a real search or screen (DESIGN.md, "Banners").
   const banners: Banner[] = [
@@ -172,8 +178,8 @@ export default function HomeScreen() {
       title: s.home.banners.availableTitle,
       body: s.home.banners.availableBody,
       cta: s.home.banners.availableCta,
-      picture: 'alarmClock',
-      tint: 'tintSun',
+      icon: Zap,
+      tone: 'ink',
       onPress: () => router.push({ pathname: '/results', params: { radius: String(radiusM), available_now: '1' } }),
     },
     {
@@ -181,8 +187,8 @@ export default function HomeScreen() {
       title: s.home.banners.verifiedTitle,
       body: s.home.banners.verifiedBody,
       cta: s.home.banners.verifiedCta,
-      picture: 'shield',
-      tint: 'tintBlue',
+      icon: BadgeCheck,
+      tone: 'signal',
       onPress: () => router.push({ pathname: '/results', params: { radius: String(radiusM), verified: '1' } }),
     },
     {
@@ -190,8 +196,8 @@ export default function HomeScreen() {
       title: s.home.banners.pricesTitle,
       body: s.home.banners.pricesBody,
       cta: s.home.banners.pricesCta,
-      picture: 'moneyBag',
-      tint: 'tintPeach',
+      icon: Tag,
+      tone: 'signature',
       onPress: () => search(),
     },
     {
@@ -199,8 +205,8 @@ export default function HomeScreen() {
       title: s.home.banners.businessTitle,
       body: s.home.banners.businessBody,
       cta: s.home.banners.businessCta,
-      picture: 'shop',
-      tint: 'tintRose',
+      icon: Store,
+      tone: 'surface',
       onPress: () => {
         if (requireSignIn(() => router.push('/join'))) router.push('/join');
       },
@@ -209,10 +215,13 @@ export default function HomeScreen() {
 
   const askText = (
     <View style={styles.askText}>
-      <Txt role="headline" color="onSignature" numberOfLines={1} style={styles.askName}>
-        {s.assist.name}
-      </Txt>
-      <Txt role="label" color="onSignature" numberOfLines={2}>
+      <View style={[styles.askTitle, { flexDirection: row }]}>
+        <JarakMark />
+        <Txt role="title" color="onHero" numberOfLines={1} style={styles.askName}>
+          {s.assist.name}
+        </Txt>
+      </View>
+      <Txt role="label" color="onHeroMuted" numberOfLines={2}>
         {VOICE_AVAILABLE ? s.assist.hintVoice : s.assist.hint}
       </Txt>
     </View>
@@ -220,70 +229,88 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* The blue strip that stays behind the status bar while Home scrolls. */}
-      <View style={[styles.statusStrip, { height: insets.top }]} />
+      <StatusBar style={dark ? 'light' : 'dark'} />
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + space.xs, paddingBottom: insets.bottom + space.xxl }]}
       >
-        {/* The blue header: brand, account, saved, language; the question; the search bar; where the search is centred. */}
-        <View style={styles.header}>
-          <View style={[styles.column, styles.headerInner]}>
-            <View style={[styles.brandRow, { flexDirection: row }]}>
-              <View style={[styles.brandName, { flexDirection: row }]}>
-                <Txt role="headline" color="onHero" accessibilityRole="header">
-                  {s.appName}
-                </Txt>
-                {/* Only when the app runs on built-in fake data. */}
-                <DemoDataPill />
-              </View>
-              <View style={[styles.brandActions, { flexDirection: row }]}>
-                {/* Who you follow, their updates, and your account. */}
+        <View style={[styles.column, styles.stack]}>
+          {/* The top bar on the light ground: the wordmark with its signal dot, account, saved, language. */}
+          <View style={[styles.brandRow, { flexDirection: row }]}>
+            <View style={[styles.brandName, { flexDirection: row }]}>
+              <View style={styles.brandDot} />
+              <Txt role="headline" accessibilityRole="header">
+                {s.appName}
+              </Txt>
+              {/* Only when the app runs on built-in fake data. */}
+              <DemoDataPill />
+            </View>
+            <View style={[styles.brandActions, { flexDirection: row }]}>
+              {/* Who you follow, their updates, and your account. */}
+              <IconButton icon={UserRound} label={s.account.open} onPress={() => router.push('/following')} />
+              {/* Saved providers; the small blue badge counts them. */}
+              <View>
                 <IconButton
-                  icon={UserRound}
-                  label={s.account.open}
-                  color={colors.onHero}
-                  onPress={() => router.push('/following')}
-                  style={styles.headerButton}
+                  icon={Heart}
+                  label={savedCount > 0 ? f(s.saved.openCount, { n: savedCount }) : s.saved.open}
+                  onPress={() => router.push('/saved')}
                 />
-                {/* Saved providers; the small yellow badge counts them. */}
-                <View>
-                  <IconButton
-                    icon={Heart}
-                    label={savedCount > 0 ? f(s.saved.openCount, { n: savedCount }) : s.saved.open}
-                    color={colors.onHero}
-                    onPress={() => router.push('/saved')}
-                    style={styles.headerButton}
-                  />
-                  {savedCount > 0 ? (
-                    <View
-                      style={[styles.savedBadge, end(space.none)]}
-                      pointerEvents="none"
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                    >
-                      <Txt role="badge" color="onSignature" ltr>
-                        {savedCount > 99 ? '99+' : savedCount}
-                      </Txt>
-                    </View>
-                  ) : null}
+                {savedCount > 0 ? (
+                  <View
+                    style={[styles.savedBadge, end(space.none)]}
+                    pointerEvents="none"
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                  >
+                    <Txt role="badge" color="onSignal" ltr>
+                      {savedCount > 99 ? '99+' : savedCount}
+                    </Txt>
+                  </View>
+                ) : null}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={s.language.switchToLabel}
+                onPress={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
+                android_ripple={{ color: colors.surfaceTintStrong }}
+                style={styles.languageTarget}
+              >
+                <View style={styles.language}>
+                  <Txt role="label">{s.language.switchTo}</Txt>
                 </View>
+              </Pressable>
+            </View>
+          </View>
+
+          {/* The dark hero card: where you are, the question, the search bar and Jarak AI,
+              with Haddak's signal rings spreading from its top end corner. */}
+          <FadeUp style={styles.hero}>
+            <SignalRings pulse color={colors.heroLine} style={[styles.heroRings, end(-size.heroRings / 3)]} />
+
+            {/* Where the search is centred: a small live dot and a quiet line. */}
+            <View style={[styles.locationRow, { flexDirection: row }]} accessibilityLiveRegion="polite">
+              {location.status === 'locating' ? (
+                <ActivityIndicator size="small" color={colors.signalOnInk} />
+              ) : (
+                <LocationIcon color={colors.signalOnInk} size={size.iconSmall} strokeWidth={size.lineBold} />
+              )}
+              <Txt role="label" color="onHeroMuted" style={styles.locationText}>
+                {locationText}
+              </Txt>
+              {location.status === 'fallback' ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={s.language.switchToLabel}
-                  onPress={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-                  style={styles.languageTarget}
+                  accessibilityHint={s.home.fallbackHint}
+                  onPress={location.retry}
+                  hitSlop={{ top: space.sm, bottom: space.sm, left: space.xs, right: space.xs }}
+                  style={({ pressed }) => [styles.heroChip, pressed ? styles.heroChipPressed : null]}
                 >
-                  {({ pressed }) => (
-                    <View style={[styles.language, pressed ? styles.languagePressed : null]}>
-                      <Txt role="label" color="onHero">
-                        {s.language.switchTo}
-                      </Txt>
-                    </View>
-                  )}
+                  <Txt role="label" color="onHero">
+                    {s.home.useMyLocation}
+                  </Txt>
                 </Pressable>
-              </View>
+              ) : null}
             </View>
 
             <Txt role="display" color="onHero" accessibilityRole="header" style={styles.question}>
@@ -335,84 +362,52 @@ export default function HomeScreen() {
                 accessibilityHint={s.home.searchHint}
                 onPress={submitName}
                 hitSlop={space.xxs}
-                android_ripple={{ color: colors.primaryPressed, borderless: true }}
-                style={({ pressed }) => [styles.fieldGo, pressed ? styles.goPressed : null]}
+                android_ripple={{ color: colors.signalPressed, borderless: true }}
+                style={({ pressed }) => [styles.fieldGo, pressed ? styles.fieldGoPressed : null]}
               >
-                <ForwardIcon color={colors.onPrimary} size={size.icon} strokeWidth={size.lineBold} />
+                <ForwardIcon color={colors.onSignal} size={size.icon} strokeWidth={size.lineBold} />
               </Pressable>
             </View>
 
-            {/* Where the search is centred: a quiet line in pale blue. */}
-            <View style={[styles.locationRow, { flexDirection: row }]} accessibilityLiveRegion="polite">
-              {location.status === 'locating' ? (
-                <ActivityIndicator size="small" color={colors.onHero} />
-              ) : (
-                <LocationIcon color={colors.onHero} size={size.iconSmall} strokeWidth={size.lineBold} />
-              )}
-              <Txt role="label" color="onHeroMuted" style={styles.locationText}>
-                {locationText}
-              </Txt>
-              {location.status === 'fallback' ? (
+            {/* The assistant, right under the search bar: a raised row inside the card. */}
+            {VOICE_AVAILABLE ? (
+              <View style={[styles.ask, { flexDirection: row }, askPressed ? styles.askPressed : null]}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityHint={s.home.fallbackHint}
-                  onPress={location.retry}
-                  hitSlop={{ top: space.sm, bottom: space.sm, left: space.xs, right: space.xs }}
-                  style={({ pressed }) => [styles.heroChip, pressed ? styles.heroChipPressed : null]}
+                  accessibilityLabel={s.assist.name}
+                  accessibilityHint={s.assist.openHint}
+                  onPress={() => router.push('/assist')}
+                  onPressIn={() => setAskPressed(true)}
+                  onPressOut={() => setAskPressed(false)}
+                  style={styles.askOpen}
                 >
-                  <Txt role="label" color="onHero">
-                    {s.home.useMyLocation}
-                  </Txt>
+                  {askText}
                 </Pressable>
-              ) : null}
-            </View>
-          </View>
-        </View>
-
-        <View style={[styles.column, styles.body]}>
-          {/* Ask Jarak AI: a sun-yellow card that overlaps the header's edge, with the sparkles
-              picture and the round blue button (a microphone when the phone can listen). */}
-          {VOICE_AVAILABLE ? (
-            <View style={[styles.ask, { flexDirection: row }, askPressed ? styles.askPressed : null]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={s.assist.speak}
+                  accessibilityHint={s.assist.speakOpenHint}
+                  onPress={() => router.push({ pathname: '/assist', params: { listen: '1' } })}
+                  style={({ pressed }) => [styles.askGo, pressed ? styles.askGoPressed : null]}
+                >
+                  <Mic color={colors.text} size={size.icon} strokeWidth={size.lineBold} />
+                </Pressable>
+              </View>
+            ) : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={s.assist.name}
                 accessibilityHint={s.assist.openHint}
                 onPress={() => router.push('/assist')}
-                onPressIn={() => setAskPressed(true)}
-                onPressOut={() => setAskPressed(false)}
-                style={[styles.askOpen, { flexDirection: row }]}
+                style={({ pressed }) => [styles.ask, { flexDirection: row }, pressed ? styles.askPressed : null]}
               >
-                <Illustration name="sparkles" size={size.askPicture} />
-                {askText}
+                <View style={styles.askOpen}>{askText}</View>
+                <View style={styles.askGo}>
+                  <ForwardIcon color={colors.text} size={size.icon} strokeWidth={size.lineBold} />
+                </View>
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={s.assist.speak}
-                accessibilityHint={s.assist.speakOpenHint}
-                onPress={() => router.push({ pathname: '/assist', params: { listen: '1' } })}
-                android_ripple={{ color: colors.primaryPressed, borderless: true }}
-                style={({ pressed }) => [styles.askGo, pressed ? styles.goPressed : null]}
-              >
-                <Mic color={colors.onPrimary} size={size.iconLarge} strokeWidth={size.lineBold} />
-              </Pressable>
-            </View>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={s.assist.name}
-              accessibilityHint={s.assist.openHint}
-              onPress={() => router.push('/assist')}
-              android_ripple={{ color: colors.signaturePressed }}
-              style={({ pressed }) => [styles.ask, { flexDirection: row }, pressed ? styles.askPressed : null]}
-            >
-              <Illustration name="sparkles" size={size.askPicture} />
-              {askText}
-              <View style={styles.askGo}>
-                <ForwardIcon color={colors.onPrimary} size={size.iconLarge} strokeWidth={size.lineBold} />
-              </View>
-            </Pressable>
-          )}
+            )}
+          </FadeUp>
 
           {/* Distance: one compact row. It applies to whatever is tapped below. */}
           <View style={[styles.radiusRow, { flexDirection: row }]}>
@@ -444,17 +439,34 @@ export default function HomeScreen() {
               </Txt>
             </View>
           ) : (
-            <Txt role="headline" accessibilityRole="header" style={styles.sectionTitle}>
-              {s.home.categories}
-            </Txt>
+            <View style={[styles.sectionRow, { flexDirection: row }]}>
+              <Txt role="headline" accessibilityRole="header" style={styles.sectionTitle}>
+                {s.home.categories}
+              </Txt>
+              {categories.status === 'ready' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={openAllCategories}
+                  hitSlop={{ top: space.md, bottom: space.md, left: space.sm, right: space.sm }}
+                  style={[styles.seeAll, { flexDirection: row }]}
+                >
+                  <Txt role="action" color="signal">
+                    {s.home.seeAll}
+                  </Txt>
+                  <ForwardIcon color={colors.signal} size={size.iconSmall} strokeWidth={size.lineBold} />
+                </Pressable>
+              ) : null}
+            </View>
           )}
 
           {categories.status === 'loading' ? (
             <View style={styles.grid} accessible accessibilityLabel={s.results.loading}>
-              {[0, 1, 2].map((r) => (
+              {[0, 1].map((r) => (
                 <View key={r} style={[styles.gridRow, { flexDirection: row }]}>
-                  {[0, 1, 2].map((c) => (
-                    <Skeleton key={c} height={size.tile} round={radius.lg} style={styles.skeletonTile} />
+                  {[0, 1, 2, 3].map((c) => (
+                    <View key={c} style={styles.cell}>
+                      <Skeleton width={size.hueTile} height={size.hueTile} round={radius.md + space.xxs} />
+                    </View>
                   ))}
                 </View>
               ))}
@@ -475,8 +487,7 @@ export default function HomeScreen() {
 
           {categories.status === 'ready' ? (
             <View style={styles.grid}>
-              {/* Three to a row; the tints step along so neighbours never match. `key` on the
-                  grid changes with the level, so the tiles land again when a group opens. */}
+              {/* Four to a row, app-icon style; the level is in the key, so tiles land again when a group opens. */}
               {toRows(tiles, GRID_COLUMNS).map((cells, r) => (
                 <View key={`${openParent?.id ?? 'home'}-${r}`} style={[styles.gridRow, { flexDirection: row }]}>
                   {cells.map((tile, c) => (
@@ -484,7 +495,7 @@ export default function HomeScreen() {
                       <CategoryTile
                         icon={tile.icon}
                         label={tile.label}
-                        tint={tintAt(r + c)}
+                        hue={hueAt(tile.hueIndex)}
                         hasChildren={tile.hasChildren}
                         onPress={tile.onPress}
                       />
@@ -506,8 +517,8 @@ export default function HomeScreen() {
                   android_ripple={{ color: colors.surfaceTintStrong }}
                   style={({ pressed }) => [styles.everyone, { flexDirection: row }, pressed ? styles.everyonePressed : null]}
                 >
-                  <View style={styles.everyonePicture}>
-                    <Illustration name="pin" size={size.tileIconBox} />
+                  <View style={styles.everyoneIcon}>
+                    <Users color={colors.onPrimary} size={size.icon} strokeWidth={size.lineBold} />
                   </View>
                   <View style={styles.everyoneText}>
                     <Txt role="title">{s.home.everyone}</Txt>
@@ -515,9 +526,7 @@ export default function HomeScreen() {
                       {s.home.everyoneHint}
                     </Txt>
                   </View>
-                  <View style={styles.everyoneGo}>
-                    <ForwardIcon color={colors.onPrimary} size={size.icon} strokeWidth={size.lineBold} />
-                  </View>
+                  <ForwardIcon color={colors.text} size={size.icon} strokeWidth={size.lineBold} />
                 </Pressable>
               ) : null}
             </View>
@@ -533,6 +542,7 @@ export default function HomeScreen() {
             onPress={() => {
               if (requireSignIn(() => router.push('/join'))) router.push('/join');
             }}
+            style={styles.lastLink}
           />
         </View>
       </ScrollView>
@@ -551,21 +561,11 @@ const useStyles = makeStyles((c) => ({
     maxWidth: size.maxContent,
     alignSelf: 'center',
   },
-  // The blue behind the status bar, fixed, so the phone's white icons stay readable while Home scrolls.
-  statusStrip: {
-    backgroundColor: c.hero,
-  },
-  // The full-width blue header with rounded bottom corners. Its bottom padding leaves room
-  // for the yellow Ask card, which overlaps the edge.
-  header: {
-    backgroundColor: c.hero,
-    borderBottomLeftRadius: radius.sheet,
-    borderBottomRightRadius: radius.sheet,
+  scroll: {
     paddingHorizontal: space.lg,
-    paddingBottom: space.xxxl + size.askOverlap,
   },
-  headerInner: {
-    gap: space.md,
+  stack: {
+    gap: space.lg,
   },
   brandRow: {
     alignItems: 'center',
@@ -577,24 +577,30 @@ const useStyles = makeStyles((c) => ({
     gap: space.sm,
     flexShrink: 1,
   },
+  // The wordmark's mark: a small electric-blue dot, the centre of the signal rings.
+  brandDot: {
+    width: space.md,
+    height: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: c.signal,
+    borderWidth: size.lineMid + size.hairline,
+    borderColor: c.primarySoft,
+  },
   brandActions: {
     alignItems: 'center',
     gap: space.xxs,
   },
-  headerButton: {
-    backgroundColor: c.heroControl,
-  },
-  // Count on the heart: a small yellow pill at its top end corner, ringed in blue.
+  // Count on the heart: a small blue pill at its top end corner, ringed in the ground colour.
   savedBadge: {
     position: 'absolute',
-    top: -space.xxs,
+    top: space.none,
     minWidth: space.xl + space.xxs,
     height: space.xl + space.xxs,
     paddingHorizontal: space.xs,
     borderRadius: radius.pill,
-    backgroundColor: c.signature,
+    backgroundColor: c.signal,
     borderWidth: size.lineBold,
-    borderColor: c.hero,
+    borderColor: c.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -602,18 +608,27 @@ const useStyles = makeStyles((c) => ({
     minHeight: size.touch,
     justifyContent: 'center',
   },
-  // A see-through white pill on the blue.
+  // An outlined pill, like every unselected chip.
   language: {
+    borderWidth: size.hairline,
+    borderColor: c.border,
+    backgroundColor: c.surface,
     borderRadius: radius.pill,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
-    backgroundColor: c.heroControl,
   },
-  languagePressed: {
-    backgroundColor: c.heroControlPressed,
+  // The dark ink card that leads Home (Revolut's account card, in Haddak's words).
+  hero: {
+    backgroundColor: c.hero,
+    borderRadius: radius.sheet,
+    padding: space.xl,
+    gap: space.md,
+    overflow: 'hidden',
+    boxShadow: elevation.raised,
   },
-  question: {
-    marginTop: space.sm,
+  heroRings: {
+    position: 'absolute',
+    top: -size.heroRings / 3,
   },
   locationRow: {
     alignItems: 'center',
@@ -634,72 +649,23 @@ const useStyles = makeStyles((c) => ({
   heroChipPressed: {
     backgroundColor: c.heroControlPressed,
   },
-  body: {
-    paddingHorizontal: space.lg,
-    gap: space.lg,
+  question: {
+    marginBottom: space.xs,
   },
-  // "Ask Jarak AI": a sun-yellow card lifted over the header's lower edge.
-  ask: {
-    alignItems: 'center',
-    gap: space.md,
-    minHeight: size.askEntry + space.lg,
-    marginTop: -size.askOverlap,
-    backgroundColor: c.signature,
-    borderRadius: radius.lg,
-    paddingVertical: space.md,
-    paddingStart: space.md,
-    paddingEnd: space.md,
-    overflow: 'hidden',
-    boxShadow: elevation.card,
-  },
-  askPressed: {
-    backgroundColor: c.signaturePressed,
-    transform: [{ scale: press.scale }],
-  },
-  // Split entry: the picture and words open the assistant to type.
-  askOpen: {
-    flex: 1,
-    minWidth: 0,
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    gap: space.md,
-  },
-  askText: {
-    flex: 1,
-    minWidth: 0,
-    gap: space.xxs,
-  },
-  askName: {
-    flexShrink: 1,
-  },
-  // The round blue button with a white arrow (or microphone).
-  askGo: {
-    width: size.buttonLarge,
-    height: size.buttonLarge,
-    borderRadius: radius.pill,
-    backgroundColor: c.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  goPressed: {
-    backgroundColor: c.primaryPressed,
-  },
-  // The search bar: a tall white pill lifting off the blue, the round blue go button at its end.
+  // The search bar: a white pill on the ink card, the round electric-blue go button at its end.
   field: {
     alignItems: 'center',
-    minHeight: size.buttonLarge + space.xs,
+    minHeight: size.buttonLarge,
     backgroundColor: c.surface,
     borderRadius: radius.pill,
     borderWidth: size.lineBold,
     borderColor: c.surface,
     paddingStart: space.md,
     paddingEnd: space.xs,
-    boxShadow: elevation.raised,
   },
-  // The edge turns yellow on focus: seen clearly against the blue.
+  // The edge turns blue on focus.
   fieldFocused: {
-    borderColor: c.signature,
+    borderColor: c.signal,
   },
   fieldIcon: {
     width: size.icon + space.xs,
@@ -725,10 +691,55 @@ const useStyles = makeStyles((c) => ({
     width: size.touch - space.xs,
     height: size.touch - space.xs,
     borderRadius: radius.pill,
-    backgroundColor: c.primary,
+    backgroundColor: c.signal,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  fieldGoPressed: {
+    backgroundColor: c.signalPressed,
+  },
+  // Jarak AI: a slightly lighter block inside the card, the white round button at its end.
+  ask: {
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: size.askEntry,
+    backgroundColor: c.heroRaised,
+    borderRadius: radius.lg,
+    paddingVertical: space.md,
+    paddingStart: space.lg,
+    paddingEnd: space.md,
+  },
+  askPressed: {
+    backgroundColor: c.heroControlPressed,
+    transform: [{ scale: press.scale }],
+  },
+  askOpen: {
+    flex: 1,
+    minWidth: 0,
+    alignSelf: 'stretch',
+    justifyContent: 'center',
+  },
+  askText: {
+    gap: space.xs,
+  },
+  askTitle: {
+    alignItems: 'center',
+    gap: space.sm,
+  },
+  askName: {
+    flexShrink: 1,
+  },
+  askGo: {
+    width: size.touch,
+    height: size.touch,
+    borderRadius: radius.pill,
+    backgroundColor: c.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  askGoPressed: {
+    backgroundColor: c.surfaceTintStrong,
   },
   radiusRow: {
     alignItems: 'center',
@@ -737,10 +748,18 @@ const useStyles = makeStyles((c) => ({
   radiusChips: {
     flex: 1,
   },
-  // More air above a section title than below it.
-  sectionTitle: {
+  sectionRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: space.sm,
-    marginBottom: -space.xs,
+  },
+  sectionTitle: {
+    flexShrink: 1,
+  },
+  seeAll: {
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: size.touch,
   },
   levelHeader: {
     alignItems: 'center',
@@ -756,16 +775,14 @@ const useStyles = makeStyles((c) => ({
     gap: space.lg,
   },
   gridRow: {
-    gap: space.md,
+    gap: space.sm,
   },
   cell: {
     flex: 1,
     minWidth: 0,
+    alignItems: 'center',
   },
-  skeletonTile: {
-    flex: 1,
-  },
-  // "Everyone nearby": a wide white card with the pin picture and a round blue arrow.
+  // "Everyone nearby": a white row card with an ink icon square and an arrow.
   everyone: {
     alignItems: 'center',
     gap: space.md,
@@ -780,11 +797,11 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.surfaceInset,
     transform: [{ scale: press.scale }],
   },
-  everyonePicture: {
-    width: size.tileIconBox + space.md,
-    height: size.tileIconBox + space.md,
+  everyoneIcon: {
+    width: size.touch,
+    height: size.touch,
     borderRadius: radius.md,
-    backgroundColor: c.tintRose,
+    backgroundColor: c.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -792,12 +809,7 @@ const useStyles = makeStyles((c) => ({
     flex: 1,
     minWidth: 0,
   },
-  everyoneGo: {
-    width: size.touch,
-    height: size.touch,
-    borderRadius: radius.pill,
-    backgroundColor: c.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+  lastLink: {
+    marginTop: -space.md,
   },
 }));

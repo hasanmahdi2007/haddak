@@ -37,8 +37,8 @@ function textOf(children: unknown): string {
 }
 
 /**
- * The type scale for the app language: Urbanist roles in English, Beiruti and
- * Readex Pro in Arabic (Urbanist has no Arabic letters). Text fields use it too.
+ * The type scale for the app language: Geist roles in English, Readex Pro
+ * in Arabic (Geist has no Arabic letters). Text fields use it too.
  */
 export function useTypeScale() {
   return useI18n().rtl ? typeArabic : typeLatin;
@@ -66,7 +66,7 @@ export function Txt({
         : 'left'
       : i18n.textAlign;
   // Arabic words get the Arabic fonts, even in the English app (a provider's Arabic
-  // name, the "عربي" language pill): Urbanist has no Arabic letters.
+  // name, the "عربي" language pill): Geist has no Arabic letters.
   const arabicText = content ? contentRtl : ARABIC.test(textOf(rest.children));
   const scale = i18n.rtl || arabicText ? typeArabic : typeLatin;
   const base: TextStyle = {

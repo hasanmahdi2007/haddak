@@ -1,34 +1,30 @@
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Pressable } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import { usePressScale } from '@/lib/usePressScale';
 import { makeStyles, press, radius, size, space, useTheme } from '@/theme';
 
 import { CategoryIcon } from './CategoryIcon';
-import { groupPicture, Illustration, type Tint } from './Illustration';
 import { Txt } from './Txt';
 
 interface Props {
   icon: string;
   label: string;
-  /** The soft tint behind the picture; neighbours take different ones (`tintAt`). */
-  tint: Tint;
+  /** The group's solid colour (`hueAt`), like an app icon. */
+  hue: string;
   /** Opens a second level instead of searching. */
   hasChildren?: boolean;
   onPress: () => void;
 }
 
 /**
- * A category in the Home grid, delivery-app style: a soft tinted square with the
- * group's 3D picture in the middle, and the name under it. A category without a
- * picture (a child category) shows its line icon on a small white disc instead.
- * Pressing gives a springy shrink.
+ * A category on Home, app-icon style: a rounded square in the group's own solid colour
+ * with a white line icon, and the name under it. A subtle press shrink, nothing more.
  */
-export function CategoryTile({ icon, label, tint, hasChildren, onPress }: Props) {
+export function CategoryTile({ icon, label, hue, hasChildren, onPress }: Props) {
   const { colors } = useTheme();
   const { s, f } = useI18n();
   const styles = useStyles();
-  const picture = groupPicture(icon);
   const pressScale = usePressScale(press.scaleTile);
 
   return (
@@ -40,44 +36,31 @@ export function CategoryTile({ icon, label, tint, hasChildren, onPress }: Props)
       onPressOut={pressScale.onPressOut}
       style={styles.tile}
     >
-      <Animated.View style={{ transform: [{ scale: pressScale.scale }] }}>
-        <View style={[styles.square, { backgroundColor: colors[tint] }]}>
-          {picture ? (
-            <Illustration name={picture} size={size.tilePicture} />
-          ) : (
-            <View style={styles.iconDisc}>
-              <CategoryIcon icon={icon} color={colors.text} size={size.iconLarge} />
-            </View>
-          )}
-        </View>
+      <Animated.View style={[styles.square, { backgroundColor: hue, transform: [{ scale: pressScale.scale }] }]}>
+        <CategoryIcon icon={icon} color={colors.onPrimary} size={size.hueIcon} />
       </Animated.View>
-      {/* A long single word (Dermatologist) shrinks a little instead of breaking in the middle. */}
-      <Txt role="action" center numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.label}>
+      <Txt role="caption" center numberOfLines={2} style={styles.label}>
         {label}
       </Txt>
     </Pressable>
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles(() => ({
   tile: {
     flex: 1,
     minWidth: 0,
+    alignItems: 'center',
     gap: space.sm,
+    minHeight: size.touch,
   },
   square: {
-    height: size.tile,
-    borderRadius: radius.lg,
+    width: size.hueTile,
+    height: size.hueTile,
+    borderRadius: radius.md + space.xxs,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  iconDisc: {
-    width: size.tileIconBox + space.sm,
-    height: size.tileIconBox + space.sm,
-    borderRadius: radius.pill,
-    backgroundColor: c.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
   },
   label: {
     paddingHorizontal: space.xxs,

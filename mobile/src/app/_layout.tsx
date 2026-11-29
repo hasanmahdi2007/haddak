@@ -1,15 +1,10 @@
-import { Beiruti_600SemiBold, Beiruti_700Bold } from '@expo-google-fonts/beiruti';
+import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold } from '@expo-google-fonts/geist';
 import {
   ReadexPro_400Regular,
   ReadexPro_500Medium,
   ReadexPro_600SemiBold,
+  ReadexPro_700Bold,
 } from '@expo-google-fonts/readex-pro';
-import {
-  Rubik_400Regular,
-  Rubik_500Medium,
-  Rubik_600SemiBold,
-  Rubik_700Bold,
-} from '@expo-google-fonts/rubik';
 import { useFonts } from 'expo-font';
 import { type ErrorBoundaryProps, SplashScreen, Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -74,18 +69,17 @@ function CrashView({ retry }: { retry: () => Promise<void> }) {
 
 export default function RootLayout() {
   const { colors, dark } = useTheme();
-  // Font names here must match `fonts` in src/theme/tokens.ts: Rubik for Latin
-  // text, Beiruti and Readex Pro for Arabic (Rubik ships no Arabic here).
+  // Font names here must match `fonts` in src/theme/tokens.ts: Geist for Latin
+  // text, Readex Pro for Arabic (Geist has no Arabic letters).
   const [loaded, error] = useFonts({
-    Rubik_400Regular,
-    Rubik_500Medium,
-    Rubik_600SemiBold,
-    Rubik_700Bold,
-    Beiruti_600SemiBold,
-    Beiruti_700Bold,
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
+    Geist_700Bold,
     ReadexPro_400Regular,
     ReadexPro_500Medium,
     ReadexPro_600SemiBold,
+    ReadexPro_700Bold,
   });
   const ready = loaded || error !== null;
 

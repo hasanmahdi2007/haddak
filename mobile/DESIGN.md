@@ -2,91 +2,90 @@
 
 The visual rules for the Haddak app, as built. The code mirror of this file is `src/theme/tokens.ts`: change both together. Screens and components use tokens only, never a raw colour or size.
 
-Status: **re-designed on 2026-11-29 as "Fresh"**. The founder looked at three directions and chose the clean standard of the apps people here already use (Toters, Talabat, Careem), with one steer: *what matters most is not the layout but the visuals: pictures, colours, little animations and banners.* So the layouts stay familiar and the effort goes into colour, 3D illustrations, banners and small motion. The previous look ("Pastel": ghost white, alice blue, vanilla, black, Urbanist) is saved at git tag `design-pastel-v1` (restore with `git checkout design-pastel-v1 -- mobile/`).
+Status: **re-designed on 2026-11-29 as "Signal"**. Earlier the same day a "Fresh" look (bright blue header, 3D emoji-style pictures) was rejected by the founder as cheap and childish. He asked for an app that is *professional and clean, simple to use, but modern and futuristic*, like Toters and the best brands, with banners and a little animation. Signal was built after studying the real app screens of Toters, Talabat, Careem, Wolt, Uber, Airbnb, Revolut, Monzo and Linear (App Store listings, 2026-11-29). The look before both ("Pastel") is saved at git tag `design-pastel-v1` (restore with `git checkout design-pastel-v1 -- mobile/`).
 
-## Direction: Fresh
+## Direction: Signal
 
-A white, airy app with one confident colour. Haddak blue is the brand: the Home header, every filled button, the chosen chip, the Verified pill. Sun yellow marks Haddak's special moments. Colour you can *see* comes from pictures: glossy 3D illustrations on soft tinted squares, and banners that slide by on Home.
+White cards on a cool light-grey ground; deep ink for words, main buttons and the chosen state (Uber, Airbnb); one electric blue for trust and Haddak's own moments; amber for offers. Home opens with a dark ink hero card (Revolut's account card) carrying fine **signal rings**: concentric lines spreading from a point, Haddak's mark for "next to you" (حدّك).
 
-- **Ground and cards.** A faint cool-grey ground (`background`), white cards (`surface`) with a soft two-layer shadow. Inside a white card, insets are the ground colour.
-- **Haddak blue** (`primary`, `hero`, `trust`) is for pressing, choosing and trusting: filled buttons, the chosen chip or segment, round arrow buttons, the Verified pill, links, and the full-width Home header (white words on it).
-- **Sun yellow** (`signature`) is the highlight, always with dark words: the Ask Jarak AI card, Sponsored, offers, Available now.
-- **Four tints** (`tintBlue`, `tintSun`, `tintPeach`, `tintRose`) sit behind illustrations: category tiles and banners take them in turn, so neighbours never match.
-- **Pictures.** Every top-level category group has a 3D illustration (Microsoft Fluent Emoji 3D, MIT licence, `assets/illustrations/`, licence file beside them; mapping in `src/components/Illustration.tsx`). Banners, empty states and the Ask card use the same set. UI icons stay Lucide line icons; illustrations are pictures, never the only label of a control.
-- **Motion, a little.** Things land: cards and tiles fade up 10 dp in 280 ms, the first eight staggered by 45 ms. The banner strip slides every 4.5 s and stops while touched. Presses shrink (97 %, tiles and banners 95 %). Nothing loops on its own except the banner strip; under Reduce Motion everything appears at once and the strip stays still.
-- **Feel:** fresh, friendly, trustworthy; the polish of a big delivery app, with a Lebanese voice in the words.
+- **Ink** (`primary`, `hero`) is for pressing and choosing: filled buttons, the chosen chip or segment, the Home hero card, the "Everyone nearby" icon square.
+- **Signal blue** (`signal`, `trust`) is for trust and Haddak's moments: the Verified pill, links ("See all"), focus edges, the search go button, the banner progress bar, the brand dot.
+- **Amber** (`signature`) always carries ink words: Jarak AI's mark, Sponsored, offers, Available now.
+- **Category hues** (`hues`, `hueAt`): each everyday group is a solid rounded square in its own hue with a white line icon, like app icons. Neighbours never share a hue.
+- **Signal rings** (`SignalRings.tsx`): thin concentric circles, never filled, always decorative. On the hero card (one ring sweeps out three times when Home opens, then rests), behind every banner icon, behind empty-state icons.
+- **Banners** (`HomeBanners.tsx`): wide cards on four grounds (ink, signal blue, amber, white) with a line icon in a disc at the centre of signal rings, a title, one line and a small call-to-action pill. A thin progress bar under the strip fills while a banner shows, then the strip slides on.
+- **Motion, little and fast** (Emil Kowalski's rules): presses shrink to 97 % (tiles and banners 96 %) with a quick spring; cards fade up 8 dp in 240 ms, the first eight staggered by 40 ms; the banner strip moves every 5 s and stops when touched, under Reduce Motion, with a screen reader, or off screen. Nothing else moves on its own.
+- **Feel:** professional, calm, precise, a little futuristic; simple to use.
 - **Scene:** an Android phone in daylight, on mobile data, someone who needs a person now. Light theme, strong contrast.
-- **Refused:** gradients on UI, glass, dark neon, emoji characters as icons, green anywhere except WhatsApp's own button, motion that delays a tap.
+- **Refused (founder, 2026-11-29):** 3D, emoji-style or cartoon illustrations and anything childish ("the pictures, the models, banners and emojis look cheap"); emoji characters as icons; gradients and gloss on UI; glass; green anywhere except WhatsApp's own button (founder, 2026-11-17).
 
 ## Colour
 
-Each colour has one job. This table matches `src/theme/tokens.ts` value for value (2026-11-29). The app ships the light theme only; the dark palette stays in `tokens.ts` for reference.
+Each colour has one job. This table matches `src/theme/tokens.ts` (2026-11-29). The app ships the light theme only; the dark palette stays in `tokens.ts` for reference.
 
 | Token | Light | Job |
 |---|---|---|
-| `background` / `surfaceInset` | `#F5F7FB` | Page ground, sheets; insets inside a white card |
+| `background` / `surfaceInset` | `#F5F6F8` | Page ground, sheets; insets inside a white card |
 | `surface` | `#FFFFFF` | Cards, tiles, sections, the search bar |
-| `surfaceTint` / `surfaceTintStrong` | `#EFF2F7` / `#E3E8F0` | Fields, `tonal` buttons, skeletons, grey discs / pressed |
-| `primary` / `primaryPressed` / `onPrimary` | `#1A56F0` / `#1546C7` / `#FFFFFF` | Haddak blue: filled buttons, chosen chip or segment, round arrow buttons, counts |
-| `onPrimarySoft` | `#1A56F0` | Words of a quiet action (tonal, white, outline buttons) |
-| `primarySoft`, `accent`, `tintBlue` | `#E8EEFF` | Pale blue: info panels, done notices, Featured, positive marks |
-| `accentSoft` | `#EEF2FF` | Behind a missing photo or a name initial |
-| `accentStrong` / `accentWash` | `#1A56F0` / `rgba(26,86,240,.10)` | The map's search circle; the text cursor |
-| `trust` / `onTrust` | `#1A56F0` / `#FFFFFF` | The Verified pill and map disc |
-| `hero` / `onHero` / `onHeroMuted` | `#1A56F0` / `#FFFFFF` / `#E6EDFF` | The blue Home header and a written update block |
-| `heroControl` / `heroControlPressed` | `rgba(255,255,255,.18)` / `.30` | See-through white pills on the blue header |
-| `signature` / `signaturePressed` / `onSignature` | `#FFC83D` / `#F5B820` / `#111827` | Sun yellow: Ask Jarak AI, Sponsored, offers, Available now |
-| `signatureSoft`, `tintSun` | `#FFF4D6` | Pale sun: the claim card, a banner, a tile |
-| `signatureStrong` | `#A86F00` | Thin amber lines on white: the story ring |
-| `tintPeach` / `tintRose` | `#FFEADF` / `#FFE8EE` | Tiles and banners behind illustrations |
-| `text` / `textMuted` / `textSubtle` | `#111827` / `#4B5563` / `#4F5664` | Text |
-| `border` / `divider` / `outline` | `#E3E6EE` / `#EEF0F5` / `#80869A` | Edges of outlined chips; hairlines; control boundaries (3:1) |
-| `rating` | `#F5A400` | Rating stars (always beside the number) |
+| `surfaceTint` / `surfaceTintStrong` | `#EEF0F3` / `#E2E5EA` | Fields, `tonal` buttons, skeletons / pressed |
+| `primary` / `primaryPressed` / `onPrimary` | `#0B1020` / `#262D40` / `#FFFFFF` | Ink: filled buttons, the chosen chip or segment |
+| `signal` / `signalPressed` / `onSignal` | `#2F54EB` / `#2443C4` / `#FFFFFF` | Haddak blue: trust, links, focus, the go button, progress |
+| `signalOnInk` | `#8FA2FF` | Blue for icons and lines on the ink hero |
+| `trust` / `onTrust` | `#2F54EB` / `#FFFFFF` | The Verified pill and map disc |
+| `accent`, `primarySoft` | `#EDF1FF` | Pale blue: info panels, done notices, Featured |
+| `hero` / `heroRaised` / `onHero` / `onHeroMuted` | `#0B1020` / `#171D31` / `#FFFFFF` / `#A9B1C4` | The ink hero card, a block inside it, its words |
+| `heroControl` / `heroControlPressed` | `rgba(255,255,255,.10)` / `.18` | See-through pills on ink |
+| `heroLine`, `lineOnSignal`, `lineOnSignature`, `lineOnSurface` | see `tokens.ts` | Signal rings on each ground |
+| `signature` / `signaturePressed` / `onSignature` | `#FFB547` / `#F5A524` / `#0B1020` | Amber: Jarak AI, Sponsored, offers, Available now |
+| `signatureSoft` / `signatureStrong` | `#FFF4E2` / `#A8650A` | Pale amber block; thin amber lines on white |
+| `text` / `textMuted` / `textSubtle` | `#0B1020` / `#4F5666` / `#5B6271` | Text |
+| `border` / `divider` / `outline` | `#E4E7EC` / `#EEF0F3` / `#7E8596` | Outlined chips; hairlines; control boundaries (3:1) |
+| `rating` | `#F5A524` | Rating stars (always beside the number) |
 | `danger` family | `#D92D20` and others | Errors and the assistant's emergency block only |
-| `whatsapp` family | `#25D366` and others | The WhatsApp button only: the one green in the app |
+| `whatsapp` family | `#25D366` and others | The WhatsApp button only |
+| `hues` | 10 solid hues | Category group squares, white icon on each (3:1 or more) |
 
-Rules:
+Contrast (WCAG AA, checked 2026-11-29): text 17:1 on white and the ground; `textMuted` 6.8:1 on the ground; white on ink 19:1; white on `signal` 5.9:1; `signal` as text 5.4:1 on the ground; `signalOnInk` 7.9:1 and `onHeroMuted` 8.8:1 on ink; ink on amber 10:1; `outline` 3.4:1 on white. On amber, words are always ink.
 
-- **Blue is for pressing, choosing and trust.** Never a big decorative block, except the Home header.
-- **Yellow is a fill with dark words**, never a text colour. As a thin line it is `signatureStrong`.
-- **Tints are fills only**, with `text` on them.
-- Contrast (WCAG AA, checked 2026-11-29): `text` 15:1 or more on every fill; `textMuted` 4.9:1 or more everywhere (sun yellow included); white on `primary` 5.8:1 (pressed 7.7:1); `onHeroMuted` 4.9:1 on the header; `primary` as text on pale blue 5.0:1; `outline` 3.4:1 on white, 3.3:1 on the ground.
-- One elevation system (`elevation`): `card` (soft, two layers) on white cards; `raised` for the white search bar on the blue header; `float` for the card docked over the map. Tinted tiles and banners have none.
+Elevation (`elevation`): `card` (soft, two layers) on white cards; `raised` for the ink hero card; `float` for the card docked over the map.
 
 ## Type
 
-Latin text is **Rubik** (400, 500, 600, 700, `@expo-google-fonts/rubik`, loaded in `src/app/_layout.tsx`): soft corners that sit well next to the 3D pictures. Arabic keeps **Beiruti** (titles) and **Readex Pro** (text and controls); `Txt` picks the set. Sizes follow the system font size.
+Latin text is **Geist** (Vercel's typeface; 400, 500, 600, 700, `@expo-google-fonts/geist`, loaded in `src/app/_layout.tsx`): precise and modern. Arabic is **Readex Pro** for every role (titles in its 700). `Txt` picks the set. Sizes follow the system font size.
 
 | Role | Latin (`type`) | Arabic (`typeArabic`) | Use |
 |---|---|---|---|
-| `display` | Rubik Bold 28 / 34, -0.5 | Beiruti Bold 30 / 38 | The question on Home, a provider's name |
-| `poster` | Rubik Bold 36 / 42, -0.8 | Beiruti Bold 38 / 48 | A short written update, an offer's figure |
-| `headline` | Rubik SemiBold 20 / 26, -0.3 | Beiruti Bold 22 / 30 | Screen-bar and section titles, banner titles |
-| `title` | Rubik SemiBold 17 / 22 | Beiruti SemiBold 18 / 26 | Card names |
-| `body` / `bodyStrong` | Rubik 400 / 500, 15 / 22 | Readex Pro 400 / 500 | Reading text |
-| `action` | Rubik 500, 15 / 20 | Readex Pro 600 | Buttons, chips, tile names |
-| `data` | Rubik 500, 14 / 20 | Readex Pro 500 | Rating, distance, price |
-| `label` / `caption` / `badge` | Rubik 400 13 / 400 12 / 500 12 | Readex Pro | Supporting lines, dates, badge words |
+| `display` | Geist 600, 30 / 36, -0.9 | Readex Pro 700, 28 / 40 | The question on Home, a provider's name |
+| `poster` | Geist 600, 38 / 44, -1.2 | Readex Pro 700, 34 / 48 | A short written update, an offer's figure |
+| `headline` | Geist 600, 20 / 26, -0.4 | Readex Pro 700, 19 / 28 | Screen and section titles, banner titles |
+| `title` | Geist 600, 17 / 22, -0.2 | Readex Pro 600, 16 / 24 | Card names |
+| `body` / `bodyStrong` | Geist 400 / 500, 15 / 22 | Readex Pro 400 / 500 | Reading text |
+| `action` | Geist 500, 15 / 20 | Readex Pro 600 | Buttons, chips |
+| `data` | Geist 500, 14 / 20 | Readex Pro 500 | Rating, distance, price |
+| `label` / `caption` / `badge` | Geist 400 13 / 400 12 / 500 12 | Readex Pro | Supporting lines, tile names, badge words |
 | `bodyLarge`, `actionLarge`, `input` | 17, 17, 20 | Readex Pro | The assistant, a step bigger on purpose |
 
 ## Shape, space and motion
 
-- Radius: `md` 14 (thumbnails, illustration wells, insets), `lg` 20 (cards, tiles, banners), `sheet` 28 (the header's bottom corners, sheet tops), `pill` for buttons, fields and chips.
-- Spacing: 4-point scale; 16 at the page edge, 12 between cards and tiles.
-- Icons: Lucide line icons, 1.75 stroke. Illustrations: 3D PNGs at 192 px, shown at 40 to 72 dp.
+- Radius: `md` 14 (thumbnails, insets; category squares 16), `lg` 20 (cards, banners), `sheet` 28 (the hero card, sheet tops), `pill` for buttons, fields and chips.
+- Spacing: 4-point scale; 16 at the page edge, 12 between cards.
+- Icons: Lucide line icons, 1.75 stroke (2 at 16 dp). No pictures or illustrations.
 - Touch targets 48 dp; compact controls reach 48 with `hitSlop`.
-- Motion tokens (`motion`): `fast` 120, `base` 200, `enter` 280 with `stagger` 45 and `enterRise` 10, `banner` 4500. `FadeUp` (`src/components/FadeUp.tsx`) is the one entrance; it runs on the native driver and is skipped under Reduce Motion.
-- Press feedback: shrink to `press.scale` (tiles and banners `press.scaleTile`), white cards turn `surfaceInset`; Android keeps its ripple.
+- Motion tokens (`motion`): `fast` 120, `base` 200, `enter` 240 with `stagger` 40 and `enterRise` 8, `banner` 5000, `signal` 2600. `FadeUp` is the one entrance and `usePressScale` the one press; both run on the native driver and respect Reduce Motion (`useReduceMotion`).
 
 ## Components
 
-> Being moved to Fresh on 2026-11-29. Where an entry below still names the Pastel colours, read alice blue as the pale blue tint (`accent`), vanilla as sun yellow (`signature`) and black as Haddak blue (`primary`); the tokens already do this.
+> Being moved to Signal on 2026-11-29. Where an entry below still names the Pastel colours, read alice blue as pale blue (`accent`), vanilla as amber (`signature`) and black as ink (`primary`); the tokens already do this.
+
+- **Home hero card** (`index.tsx`): ink, `sheet` radius, `elevation.raised`; signal rings from its top end corner; the location line (blue pin, muted words, a see-through "Use my location" pill); the question in white `display`; the white search pill with the round blue go button; Jarak AI as a `heroRaised` block (amber mark, white title, muted hint, a white round button with an ink arrow or microphone).
+- **Category tile** (`CategoryTile.tsx`): a 60 dp rounded square in the group's hue with a 26 dp white line icon, the name under it in `caption`. Four to a row on Home (the eight everyday groups); "See all" in blue opens All categories. A group's own categories take its hue.
+- **Banner strip** (`HomeBanners.tsx`): see Direction. Banners: Free right now (ink, lightning), Checked by hand (blue, badge check), Prices before you call (amber, tag), Got a shop or a trade? (white, shop).
+- **State view** (`StateView.tsx`): the blue line icon on a white disc at the centre of signal rings; errors in the error colours without rings. Fades up.
 
 - **Button** (`Button.tsx`): one pill, 52 dp, shrinks to 98 % while pressed. `primary` black with white words, `whatsapp` green, `tonal` grey, `outline` (a 1 dp `border` edge, no fill), `white` (a quiet action on the ground or a pastel block), `danger` (emergency numbers only). `compact` tightens the padding for the three-button action bar. `large`: 56 dp, `actionLarge` words, a label that wraps to two lines instead of being cut.
 - **Distance control** (`RadiusChips.tsx`): four pill chips in a row, 36 dp high: outlined when not chosen, solid black with white words when chosen. Used in one row on Home and in the Results header.
 - **Verified filter** (`VerifiedFilter.tsx`): a pill whose name never changes, "Verified only", with a small switch at its end. Off (the default): an outlined pill, mid-grey track, white thumb at the start. On: a solid black pill with white words, white track, black thumb at the end with a white check. `accessibilityRole="switch"`.
 - **List / Map switch** (in `results.tsx`): an alice-blue segmented track with two labelled segments (icon and word), the chosen one a black pill with white words.
-- **Category tile** (`CategoryTile.tsx`): a white card, 104 dp high, with `elevation.card`: the 24 dp black icon in a 44 dp well (`radius.md`) at the top, the wells alternating like a chessboard between alice blue (tone `alice`) and vanilla (tone `vanilla`), the name at the bottom in `action`, and a 28 dp round black disc with a white 16 dp arrow in the corner (`size.arrowDisc`; chevron opens more choices, diagonal arrow goes to results). Every tile is white; only the wells carry colour. The grid alternates wide + narrow rows with 12 dp gaps.
 - **Badges** (`Badges.tsx`): pills, 24 dp, words in the `badge` role. Verified (solid black, white check badge and white words), Not verified (outlined grey, empty badge, muted words), Featured (alice blue, means paid), Sponsored (vanilla, black words), Hired through Haddak (alice blue, handshake), and two quiet marks with no pill around them: Founding member (a medal and the words in `textMuted`) and "Listed by the community".
 - **Open status** (`OpenStatus.tsx`): no pill. A small solid black dot plus "Open now", or an empty grey ring plus "Closed". Words are always ink. No green.
 - **Provider card** (`ProviderCard.tsx`): a white card with `elevation.card` and 12 dp padding: photo, name, "category · area", the trust line, then a `surfaceInset` strip with rating, distance and price in fixed columns. Pressed: the card turns `surfaceInset` and shrinks to 98 %. **Sponsored** variant (`sponsored: true`): the block is alice blue (its facts strip white), with a vanilla "Sponsored" pill and the sponsor's one-line hook; the API returns it first, so it sits at the top of the list. A running offer is a vanilla pill with a tag icon.
@@ -126,7 +125,6 @@ Latin text is **Rubik** (400, 500, 600, 700, `@expo-google-fonts/rubik`, loaded 
 - **Assistant card** (`AssistCard.tsx`): one of the assistant's top three, compact so two whole cards fit on a 390 x 844 screen under the question (about 222 dp each). A white `lg` block with `elevation.card`: 84 dp photo, name in `title`, "category · area" in `body` (one line), the Verified pill and open status or Available now; a slim `surfaceInset` strip with distance, price and rating in `bodyLargeStrong`; then WhatsApp and a `tonal` Call side by side, each 56 dp and half the width. Photo and name open the profile.
 - **Assistant blocks** (`app/assist.tsx`): white `lg` blocks for a question with big black choices (clarify, two places with one name), "Looking…" (spinner, `headline`, one line) and the off-topic line; the question after an answer is a white 56 dp pill with the words on one line, a grey microphone disc (when the phone can listen) and a `tonal` Edit pill; the summary is a compact alice-blue row (`title`, two lines at most, a 28 dp round black arrow) that opens the full list, with Read aloud as a 48 dp white disc at its end; notes ("we looked further", "place not found") are one short muted `body` line with a small info icon, right under the summary; emergency and errors are `dangerSoft` blocks, emergency with solid `danger` Call buttons; example sentences are white 56 dp rows with an arrow.
 - **Filter pills** (Results header): first an "Available now" switch pill that is always there (outlined with a lightning icon when off, black with an X when on); then the assistant's filters as black pills with white words and an X ("Up to $20 an hour", "Open now", "Nearest first"); a tap removes the filter.
-- **State view** (`StateView.tsx`): a white 88 dp disc with `elevation.card`, the black icon and a small vanilla dot; errors use the error colours and no shadow.
 - **Skeletons** (`Skeleton.tsx`): `surfaceTint` shapes that pulse. On Results they sit inside a white card shaped like the real one (photo, two pill lines, a Verified-sized pill, the inset facts strip), so nothing jumps when the list lands.
 
 ## Screens

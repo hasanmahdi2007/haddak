@@ -31,6 +31,16 @@ export interface ColorTokens {
   trust: string;
   onTrust: string;
 
+  /**
+   * Signal: Haddak's electric blue. Verified, links, focus, the search go button on the dark
+   * hero, the active banner progress, and Haddak's own moments. Ink stays the main action colour.
+   */
+  signal: string;
+  signalPressed: string;
+  onSignal: string;
+  /** The same blue made light enough for lines and glows on the ink hero. */
+  signalOnInk: string;
+
   /** Alice blue: the main tinted block. Featured, the sponsored card, info panels, done notices. Only ever a fill, with `onAccent` on it. */
   accent: string;
   accentSoft: string;
@@ -60,6 +70,8 @@ export interface ColorTokens {
 
   /** The alice-blue block at the top of Home and behind a written update. */
   hero: string;
+  /** A step lighter than `hero`: a block inside the dark hero card. */
+  heroRaised: string;
   /** Black words and icons on `hero`. */
   onHero: string;
   /** Grey for supporting words on `hero` (AA on it). */
@@ -67,15 +79,11 @@ export interface ColorTokens {
   /** Soft white for quiet controls inside the hero block (location, search by name), and while pressed. */
   heroControl: string;
   heroControlPressed: string;
-
-  /**
-   * Four soft tints that sit behind the 3D illustrations (category tiles) and the Home
-   * banners. Fills only, always with `text` on them; they take turns so neighbours differ.
-   */
-  tintBlue: string;
-  tintSun: string;
-  tintPeach: string;
-  tintRose: string;
+  /** The fine signal rings drawn on the hero, and on the other banner grounds. */
+  heroLine: string;
+  lineOnSignal: string;
+  lineOnSignature: string;
+  lineOnSurface: string;
 
   text: string;
   textMuted: string;
@@ -118,64 +126,71 @@ export interface ColorTokens {
 }
 
 /**
- * Light theme, "Fresh" (founder choice, 2026-11-29: "the clean standard, like Toters",
- * with the visuals doing the talking): a white page with a faint cool-grey ground,
- * Haddak blue for everything you press or choose and for the Home header, sun yellow
- * for Haddak's special moments (Jarak AI, Sponsored, offers, Available now), and four
- * soft tints behind the 3D illustrations and banners. Still no green except WhatsApp.
- * Contrast (checked 2026-11-29): text 15:1 or more on every fill; textMuted 4.9:1 or
- * more on every fill (sun yellow included); white on primary 5.8:1 (7.7:1 pressed);
- * onHeroMuted 4.9:1 on the blue header; primary as text on blueSoft 5.0:1;
- * signatureStrong 4.2:1 on white; outline 3.4:1 on white, 3.3:1 on the ground.
+ * Light theme, "Signal" (2026-11-29, after the founder rejected "Fresh" as cheap and
+ * childish and asked for professional, clean, modern and futuristic, like the best apps):
+ * white cards on a cool light-grey ground, deep ink for text, main buttons and the chosen
+ * state (Uber, Airbnb), one electric blue for trust and Haddak's own moments, amber for
+ * offers and Sponsored, and the dark ink hero card on Home (Revolut's account card).
+ * Category groups get their own solid hue (`hues`), like app icons.
+ * Still no green except WhatsApp.
+ * Contrast (checked 2026-11-29): text 17:1 or more on white and the ground; textMuted 6.8:1
+ * on the ground; white on primary 19:1; white on signal 5.9:1; signal as text 5.4:1 on the
+ * ground; signalOnInk 7.9:1 on ink; onHeroMuted 8.8:1 on ink; ink on amber 10:1;
+ * outline 3.4:1 on white.
  */
 export const lightColors: ColorTokens = {
-  background: '#F5F7FB',
+  background: '#F5F6F8',
   surface: '#FFFFFF',
-  surfaceInset: '#F5F7FB',
-  surfaceTint: '#EFF2F7',
-  surfaceTintStrong: '#E3E8F0',
+  surfaceInset: '#F5F6F8',
+  surfaceTint: '#EEF0F3',
+  surfaceTintStrong: '#E2E5EA',
 
-  primary: '#1A56F0',
-  primaryPressed: '#1546C7',
+  primary: '#0B1020',
+  primaryPressed: '#262D40',
   onPrimary: '#FFFFFF',
-  onPrimarySoft: '#1A56F0',
-  primarySoft: '#E8EEFF',
+  onPrimarySoft: '#0B1020',
+  primarySoft: '#EDF1FF',
 
-  trust: '#1A56F0',
+  trust: '#2F54EB',
   onTrust: '#FFFFFF',
 
-  accent: '#E8EEFF',
-  accentSoft: '#EEF2FF',
-  onAccent: '#111827',
-  accentStrong: '#1A56F0',
-  accentWash: 'rgba(26, 86, 240, 0.10)',
+  signal: '#2F54EB',
+  signalPressed: '#2443C4',
+  onSignal: '#FFFFFF',
+  signalOnInk: '#8FA2FF',
 
-  signature: '#FFC83D',
-  signaturePressed: '#F5B820',
-  signatureStrong: '#A86F00',
-  signatureSoft: '#FFF4D6',
-  onSignature: '#111827',
+  accent: '#EDF1FF',
+  accentSoft: '#EEF0F3',
+  onAccent: '#0B1020',
+  accentStrong: '#2F54EB',
+  accentWash: 'rgba(47, 84, 235, 0.10)',
 
-  hero: '#1A56F0',
+  signature: '#FFB547',
+  signaturePressed: '#F5A524',
+  signatureStrong: '#A8650A',
+  signatureSoft: '#FFF4E2',
+  onSignature: '#0B1020',
+
+  hero: '#0B1020',
+  heroRaised: '#171D31',
   onHero: '#FFFFFF',
-  onHeroMuted: '#E6EDFF',
-  heroControl: 'rgba(255, 255, 255, 0.18)',
-  heroControlPressed: 'rgba(255, 255, 255, 0.30)',
+  onHeroMuted: '#A9B1C4',
+  heroControl: 'rgba(255, 255, 255, 0.10)',
+  heroControlPressed: 'rgba(255, 255, 255, 0.18)',
+  heroLine: 'rgba(143, 162, 255, 0.28)',
+  lineOnSignal: 'rgba(255, 255, 255, 0.26)',
+  lineOnSignature: 'rgba(11, 16, 32, 0.14)',
+  lineOnSurface: 'rgba(47, 84, 235, 0.16)',
 
-  tintBlue: '#E8EEFF',
-  tintSun: '#FFF4D6',
-  tintPeach: '#FFEADF',
-  tintRose: '#FFE8EE',
+  text: '#0B1020',
+  textMuted: '#4F5666',
+  textSubtle: '#5B6271',
 
-  text: '#111827',
-  textMuted: '#4B5563',
-  textSubtle: '#4F5664',
+  border: '#E4E7EC',
+  divider: '#EEF0F3',
+  outline: '#7E8596',
 
-  border: '#E3E6EE',
-  divider: '#EEF0F5',
-  outline: '#80869A',
-
-  rating: '#F5A400',
+  rating: '#F5A524',
 
   danger: '#D92D20',
   dangerPressed: '#B42318',
@@ -187,12 +202,12 @@ export const lightColors: ColorTokens = {
   whatsappPressed: '#1EB958',
   onWhatsapp: '#062E17',
 
-  scrim: 'rgba(17, 24, 39, 0.64)',
+  scrim: 'rgba(11, 16, 32, 0.60)',
   onScrim: '#FFFFFF',
-  shadow: 'rgba(17, 24, 39, 0.14)',
+  shadow: 'rgba(11, 16, 32, 0.14)',
 
   qrPaper: '#FFFFFF',
-  qrInk: '#111827',
+  qrInk: '#0B1020',
 };
 
 /** Dark theme: ink ground, lighter ink blocks, the same lavender (still with dark text on it). */
@@ -212,6 +227,11 @@ export const darkColors: ColorTokens = {
   trust: '#FAFEFF',
   onTrust: '#1B1C2F',
 
+  signal: '#8FA2FF',
+  signalPressed: '#7C93FF',
+  onSignal: '#0B1020',
+  signalOnInk: '#8FA2FF',
+
   accent: '#B2A1FF',
   accentSoft: '#C0C4FF',
   onAccent: '#1B1C2F',
@@ -225,15 +245,15 @@ export const darkColors: ColorTokens = {
   onSignature: '#2A1306',
 
   hero: '#2A2C44',
+  heroRaised: '#34365A',
   onHero: '#FFFFFF',
   onHeroMuted: '#C9CBDA',
   heroControl: 'rgba(255, 255, 255, 0.10)',
   heroControlPressed: 'rgba(255, 255, 255, 0.18)',
-
-  tintBlue: '#232A4A',
-  tintSun: '#3A321C',
-  tintPeach: '#3D2A22',
-  tintRose: '#3D2430',
+  heroLine: 'rgba(143, 162, 255, 0.28)',
+  lineOnSignal: 'rgba(255, 255, 255, 0.26)',
+  lineOnSignature: 'rgba(11, 16, 32, 0.14)',
+  lineOnSurface: 'rgba(143, 162, 255, 0.20)',
 
   text: '#F3F5F4',
   textMuted: '#BBBDCB',
@@ -264,23 +284,46 @@ export const darkColors: ColorTokens = {
 };
 
 /**
+ * One solid hue per category group, like app icons: a rounded square in the hue with a
+ * white line icon. White on each is 3:1 or more (non-text contrast). No green (founder rule).
+ * Groups take them in order (`hueAt`), so neighbours differ.
+ */
+export const hues = [
+  '#E5484D', // red
+  '#2F6BFF', // blue
+  '#D97706', // amber
+  '#5B5BD6', // indigo
+  '#0A8FB0', // cyan
+  '#E93D82', // pink
+  '#475467', // slate
+  '#F2600C', // orange
+  '#9A5B34', // brown
+  '#0B84E0', // sky
+] as const;
+
+/** The hue for the nth item. */
+export function hueAt(n: number): string {
+  return hues[((n % hues.length) + hues.length) % hues.length];
+}
+
+/**
  * Font family names as loaded in src/app/_layout.tsx (useFonts).
- * Latin text is Rubik (2026-11-29, "Fresh"): soft-cornered and friendly, at home next to
- * the 3D illustrations. Rubik has no Arabic letters here, so Arabic text keeps Beiruti
- * (titles) and Readex Pro (text and controls); `Txt` picks the set.
+ * Latin text is Geist (Vercel's typeface, 2026-11-29 "Signal"): precise, modern, a little
+ * futuristic. Geist has no Arabic letters, so Arabic is Readex Pro for every role (one
+ * clean family, titles in its bold); `Txt` picks the set.
  */
 export const fonts = {
-  /** Rubik: every Latin role. */
+  /** Geist: every Latin role. */
   latin: {
-    regular: 'Rubik_400Regular',
-    medium: 'Rubik_500Medium',
-    semibold: 'Rubik_600SemiBold',
-    bold: 'Rubik_700Bold',
+    regular: 'Geist_400Regular',
+    medium: 'Geist_500Medium',
+    semibold: 'Geist_600SemiBold',
+    bold: 'Geist_700Bold',
   },
-  /** Beiruti for Arabic titles, Readex Pro for Arabic text. */
+  /** Readex Pro for all Arabic. */
   arabic: {
-    title: 'Beiruti_700Bold',
-    titleMedium: 'Beiruti_600SemiBold',
+    title: 'ReadexPro_700Bold',
+    titleMedium: 'ReadexPro_600SemiBold',
     body: 'ReadexPro_400Regular',
     bodyMedium: 'ReadexPro_500Medium',
     bodyStrong: 'ReadexPro_600SemiBold',
@@ -298,25 +341,24 @@ export interface TypeStyle {
 const L = fonts.latin;
 
 /**
- * Type roles for Latin text (Rubik). Titles are bold and a touch tight, like the
- * delivery apps people already use; reading text is regular. Rubik runs large, so
- * the sizes sit a step under the earlier Urbanist ones.
- * Sizes are scalable (sp on Android): never pass allowFontScaling={false}.
+ * Type roles for Latin text (Geist). Titles are semibold and set tight, like Uber,
+ * Revolut and Linear; reading text is regular. Sizes are scalable (sp on Android):
+ * never pass allowFontScaling={false}.
  */
 export const type = {
   /** The question on Home, a provider's name. */
-  display: { fontFamily: L.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
+  display: { fontFamily: L.semibold, fontSize: 30, lineHeight: 36, letterSpacing: -0.9 },
   /** The biggest words: a short update in the story viewer, the discount figure of an offer. */
-  poster: { fontFamily: L.bold, fontSize: 36, lineHeight: 42, letterSpacing: -0.8 },
+  poster: { fontFamily: L.semibold, fontSize: 38, lineHeight: 44, letterSpacing: -1.2 },
   /** Screen and section titles. */
-  headline: { fontFamily: L.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3 },
+  headline: { fontFamily: L.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.4 },
   /** Card names, titles inside a card. */
-  title: { fontFamily: L.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.1 },
+  title: { fontFamily: L.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
   /** Reading text. */
   body: { fontFamily: L.regular, fontSize: 15, lineHeight: 22 },
   bodyStrong: { fontFamily: L.medium, fontSize: 15, lineHeight: 22 },
   /** Buttons and chips. */
-  action: { fontFamily: L.medium, fontSize: 15, lineHeight: 20 },
+  action: { fontFamily: L.medium, fontSize: 15, lineHeight: 20, letterSpacing: -0.1 },
   /** Facts on cards: rating, distance, price. */
   data: { fontFamily: L.medium, fontSize: 14, lineHeight: 20 },
   /** Supporting lines, tile labels. */
@@ -340,10 +382,10 @@ const A = fonts.arabic;
 
 /** The same roles for Arabic text: Beiruti titles, Readex Pro text, no letter-spacing. */
 export const typeArabic = {
-  display: { fontFamily: A.title, fontSize: 30, lineHeight: 38 },
-  poster: { fontFamily: A.title, fontSize: 38, lineHeight: 48 },
-  headline: { fontFamily: A.title, fontSize: 22, lineHeight: 30 },
-  title: { fontFamily: A.titleMedium, fontSize: 18, lineHeight: 26 },
+  display: { fontFamily: A.title, fontSize: 28, lineHeight: 40 },
+  poster: { fontFamily: A.title, fontSize: 34, lineHeight: 48 },
+  headline: { fontFamily: A.title, fontSize: 19, lineHeight: 28 },
+  title: { fontFamily: A.titleMedium, fontSize: 16, lineHeight: 24 },
   body: { fontFamily: A.body, fontSize: 15, lineHeight: 24 },
   bodyStrong: { fontFamily: A.bodyMedium, fontSize: 15, lineHeight: 24 },
   action: { fontFamily: A.bodyStrong, fontSize: 15, lineHeight: 22 },
@@ -376,11 +418,11 @@ export const space = {
 export const radius = {
   /** Small tags, the Jarak AI mark. */
   sm: 10,
-  /** Thumbnails, the illustration well on a tile, insets inside a card. */
+  /** Thumbnails, category icon squares, insets inside a card. */
   md: 14,
-  /** Tiles, cards, banners, fact blocks. */
+  /** Cards, banners, fact blocks. */
   lg: 20,
-  /** The bottom corners of the blue Home header, and the top corners of a sheet. */
+  /** The dark hero card on Home, and the top corners of a sheet. */
   sheet: 28,
   /** Buttons, fields, chips, segmented controls. */
   pill: 999,
@@ -393,9 +435,9 @@ export const size = {
   /** Icon in an empty or error state, and the disc behind it. */
   stateIcon: 36,
   stateDisc: 88,
-  /** A 3D picture in an empty state, and the soft tinted disc behind it. */
-  statePicture: 80,
-  statePictureDisc: 128,
+  /** The signal rings behind it. */
+  stateRings: 200,
+
   /** Widest a centred message runs. */
   measure: 340,
   /** Primary buttons. */
@@ -404,8 +446,7 @@ export const size = {
   buttonLarge: 56,
   /** The "Ask Haddak" entry on Home. */
   askEntry: 72,
-  /** How far the yellow Ask card rises over the blue Home header's lower edge. */
-  askOverlap: 28,
+
   /** Least height of the assistant's typing field (about three lines). */
   askInput: 132,
   icon: 20,
@@ -415,12 +456,17 @@ export const size = {
   tileIcon: 28,
   /** Category tile minimum height. */
   tile: 96,
-  /** The 3D picture on a category tile, on a banner, and on the Ask Jarak AI card. */
-  tilePicture: 60,
-  bannerPicture: 96,
-  askPicture: 64,
-  /** Least height of a Home banner. */
-  banner: 136,
+  /** A category group's rounded colour square on Home, and the white icon in it. */
+  hueTile: 60,
+  hueIcon: 26,
+  /** Least height of a Home banner, and the square its line graphic is drawn in. */
+  banner: 148,
+  bannerArt: 112,
+  /** The progress bar under the banners: a segment's width, and its height. */
+  bannerDash: 22,
+  bannerDashH: 3,
+  /** The signal rings drawn on the dark hero card. */
+  heroRings: 220,
   /** The small round black "open" button in a tile's corner. */
   arrowDisc: 28,
   /** The alice-blue or vanilla well behind a tile icon. */
@@ -530,17 +576,17 @@ export const size = {
  * style, which React Native draws on Android, iOS and web alike.
  */
 export const elevation = {
-  card: '0px 1px 2px rgba(17, 24, 39, 0.04), 0px 8px 24px rgba(17, 24, 39, 0.06)',
-  float: '0px 10px 28px rgba(17, 24, 39, 0.16)',
-  /** The white search bar and Ask entry lifting off the blue Home header. */
-  raised: '0px 6px 18px rgba(10, 40, 130, 0.22)',
+  card: '0px 1px 2px rgba(11, 16, 32, 0.05), 0px 6px 20px rgba(11, 16, 32, 0.05)',
+  float: '0px 10px 28px rgba(11, 16, 32, 0.16)',
+  /** The dark hero card on Home, sitting a little higher than the cards. */
+  raised: '0px 12px 32px rgba(11, 16, 32, 0.22)',
 } as const;
 
 /** Pressed controls shrink a touch: feedback you can see on every platform. */
 export const press = {
   scale: 0.97,
-  /** Category tiles and banners give a little more, they are the app's toys. */
-  scaleTile: 0.95,
+  /** Category tiles and banners: the same subtle press. */
+  scaleTile: 0.96,
 } as const;
 
 /** Durations in milliseconds. Motion only marks a state change. */
@@ -548,13 +594,15 @@ export const motion = {
   fast: 120,
   base: 200,
   /** Cards and tiles fading up into place when a list or Home first lands. */
-  enter: 280,
+  enter: 240,
   /** The gap between one card's entrance and the next (only the first few are staggered). */
-  stagger: 45,
+  stagger: 40,
   /** How far an entering card travels up, in dp. */
-  enterRise: 10,
+  enterRise: 8,
   /** How long one Home banner stays before the strip slides to the next. */
-  banner: 4500,
+  banner: 5000,
+  /** One sweep of the signal ring on the hero card; it sweeps a few times, then rests. */
+  signal: 2600,
   skeleton: 900,
   /** How long one update stays up in the story viewer before the next one. */
   story: 6000,

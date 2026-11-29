@@ -82,6 +82,7 @@ export const ar: Strings = {
     search: 'فتّش',
     everyone: 'كل اللي حدّك',
     everyoneHint: 'كل الفئات، الأعلى تقييماً بالأول',
+    seeAll: 'الكل',
     banners: {
       availableTitle: 'فاضيين هلّق',
       availableBody: 'ناس بيقدروا يجوا اليوم.',
