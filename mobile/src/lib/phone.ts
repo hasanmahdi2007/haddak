@@ -12,25 +12,25 @@ export const PHONE_EXAMPLE = '⁦+961 70 123 456⁩';
  * "+961 70-123 456" and "00961 70 123 456" both become "+96170123456".
  * People in Lebanon usually type the local form, so "70 123 456" and
  * "03 123 456" (7 or 8 digits, with or without the leading 0) get +961 added.
- * (The same rule as the Suggest form.)
+ * Arabic-Indic digits become 0-9, and a 0 right after +961 is dropped (the
+ * backend does the same). (The same rule as the Suggest form.)
  */
 export function cleanPhone(typed: string): string {
-  // A number pasted from an Arabic contact or chat can hold Arabic-Indic digits
-  // (٠٣ ١٢٣ ٤٥٦); the backend takes only 0-9, so they are turned into those first.
-  const compact = asciiDigits(typed).replace(/[\s\-().\u200e\u200f\u2066-\u2069]/g, '');
-  if (compact.startsWith('00')) return `+${compact.slice(2)}`;
-  if (compact.startsWith('+')) return compact;
+  // Direction marks come along when a number is copied from an Arabic text.
+  const compact = westernDigits(typed).replace(/[\s\-().\u200e\u200f\u2066-\u2069]/g, '');
+  const international = compact.startsWith('00') ? `+${compact.slice(2)}` : compact;
+  if (international.startsWith('+')) {
+    // "+961 03 123 456": the local 0 kept after the country code cannot be dialled.
+    return international.startsWith('+9610') ? `+961${international.slice(5)}` : international;
+  }
   const local = compact.startsWith('0') ? compact.slice(1) : compact;
   return /^\d{7,8}$/.test(local) ? `+961${local}` : compact;
 }
 
-/** "٠٣١٢" -> "0312": Arabic-Indic (٠-٩) and Persian (۰-۹) digits become 0-9. */
-export function asciiDigits(text: string): string {
-  // Both ranges start at a code point ending in 0 (U+0660, U+06F0), so the
-  // last hex digit of the code point is the digit itself.
-  return text.replace(/[٠-٩۰-۹]/g, (digit) =>
-    String(digit.charCodeAt(0) % 16),
-  );
+/** "٧٠ ١٢٣ ٤٥٦" (Arabic-Indic or Persian digits, from an Arabic keyboard) -> "70 123 456". */
+function westernDigits(text: string): string {
+  // U+0660-0669 and U+06F0-06F9: the last hex digit of the code is the digit's value.
+  return text.replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) % 16));
 }
 
 /**

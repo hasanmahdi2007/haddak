@@ -129,7 +129,8 @@ Street capture routes (`/capture...`, 2026-11-27) are used from the phone, so th
 
 // CaptureResult (street capture, see "Street capture")
 { "outcome": "created",                        // "created" | "phone_added" | "already_listed"
-  "provider": OwnProvider,                     // the listing that now holds the shop
+  "provider": OwnProvider,                     // the listing that now holds the shop;
+                                               // verification_doc_url is always null here (an owner's proof is for the founder only)
   "claim_code": "K7M2-XQ4P",                   // one-time code for the poster, or null (listing has an owner)
   "claim_code_expires_at": "2027-01-26T10:00:00Z" }   // or null
 
@@ -175,7 +176,7 @@ A provider can be listed without being verified.
 | `POST /providers/{id}/contact-events` | Body `{"type": "view" \| "whatsapp" \| "call"}`. Returns 204. No login needed; when a valid token is sent with `whatsapp` or `call`, a hire check is also created (see "Did you hire them?"). A bad token is treated as anonymous. |
 | `POST /providers/{id}/reports` | Flag a bad listing. Body below. Returns 201 `{"id": "uuid"}`. No login. 404 if unknown or rejected. |
 | `POST /suggestions` | Suggest a provider who is not on Haddak yet. Body below. Returns 201 `{"id": "uuid"}`. No login. |
-| `POST /providers/{id}/phone-suggestions` | "Know their number? Add it": a phone number for a listing that has none. Body `{"phone": "+96170123456", "note": "…"}` (`note` optional, up to 200). Returns 201 `{"id": "uuid"}`. No login; nothing about the sender is stored. 404 if unknown or rejected; 409 if the listing has an owner or already has a phone or WhatsApp number. The founder applies it in the admin page. |
+| `POST /providers/{id}/phone-suggestions` | "Know their number? Add it": a phone number for a listing that has none. Body `{"phone": "+96170123456", "note": "…"}` (`note` optional, up to 200). Returns 201 `{"id": "uuid"}`. No login; nothing about the sender is stored. 404 if unknown or rejected; 409 if the listing has an owner or already has a phone or WhatsApp number. A number already waiting for that listing is not stored again: 201 with the waiting one's id. At most 5 different numbers wait per listing; a sixth is 409 `{"detail": "This listing already has numbers waiting for a check"}`. The founder applies it in the admin page. |
 | `GET /providers/{id}/stories` | `{"items": [Story]}`: the provider's active stories, newest first. 404 if unknown or rejected. |
 | `GET /stories/nearby` | `{"items": [StoryGroup]}`. Query: `lat`, `lng`, `radius_m` (100 to 50000), all required. Active stories of verified providers inside the circle, grouped by provider; the provider with the newest story comes first; at most 30 providers. `distance_m` is set in each provider. |
 
@@ -382,7 +383,7 @@ Create body:
   "photos": ["https://..."], "verification_doc_url": "…" }
 ```
 
-Phone numbers must be in international format (`+` and 8 to 15 digits, ASCII `0`-`9` only: Arabic-Indic digits such as `٣` are 422, because the app's WhatsApp and Call links keep only 0-9).
+Phone numbers must be in international format (`+` and 8 to 15 digits, Western digits 0-9 only: Arabic-Indic digits are 422, because WhatsApp and call links cannot dial them). A `0` right after `+961` ("+961 03 123 456") is dropped before the check, so `+96103123456` is stored as `+9613123456` (2026-11-28; no Lebanese number starts with 0 after the country code). This applies to every phone field.
 
 `verification_doc_url` is optional. How `PATCH /me/provider` treats it:
 
@@ -493,7 +494,7 @@ The list is `{"items": [AdminProvider], "total": n}`, oldest first, `status` def
         { "category": CategoryBrief, "searches": 40, "listings_with_phone": 2, "full": false } ] } ] }
 ```
 
-- Searches come from `search_log` (`SCHEMA.md`): each category search (the list's first page, not the map's bigger request or the next pages) and each category the assistant searched, counted in the area whose circle (`places.radius_m`) holds the search centre, the nearest centre when several do. Text searches without a category are not counted.
+- Searches come from `search_log` (`SCHEMA.md`): each category search (the list's first page, not the map's bigger request or the next pages) and each category the assistant searched, counted in the area whose circle (`places.radius_m`) holds the search centre, the nearest centre when several do. Text searches without a category are not counted, nor are unknown category ids. At most 30 searches per caller (user id, else IP, as in "Rate limits") and hour are counted (2026-11-28); later ones are answered as usual but not written, so one script cannot fill `search_log` or make an area look in demand. That count is kept in memory like the rate limits; nothing about the caller is stored.
 - `categories`: the area's 20 most-searched categories, most searched first (ties by category id).
 - `listings_with_phone`: public listings (not `rejected`) with a `phone` or `whatsapp`, in that category or one of its children (like search), within 1 km (`radius_m`) of the area's centre.
 - Without `place`: the 20 areas with the most searches in the window, most first. With `place`: only that area, also when it has no searches yet (`categories` is then empty); an unknown slug is 404.

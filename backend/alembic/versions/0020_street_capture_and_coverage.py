@@ -136,6 +136,10 @@ def downgrade() -> None:
         op.execute(f"DROP TABLE {table}")
     op.execute("ALTER TABLE claims DROP COLUMN method")
     op.execute("ALTER TABLE providers DROP CONSTRAINT providers_source_check")
+    # Listings made on the street stay (they are real shops with a phone).
+    # Before 0020 the closest kind is 'suggestion': added by someone who is
+    # not the owner. Without this the old CHECK below refuses those rows.
+    op.execute("UPDATE providers SET source = 'suggestion' WHERE source = 'capture'")
     op.execute(
         "ALTER TABLE providers ADD CONSTRAINT providers_source_check "
         "CHECK (source IN ('owner', 'suggestion', 'osm'))"

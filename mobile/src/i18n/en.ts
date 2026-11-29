@@ -1044,6 +1044,7 @@ export const en = {
     failed: "Couldn't send it. Check your connection and try again.",
     rateLimited: "You've sent several numbers already. Try again later.",
     notNeeded: 'This listing has a number or an owner now.',
+    queueFull: 'Numbers for this listing are already waiting for our check. Thank you!',
   },
 };
 
