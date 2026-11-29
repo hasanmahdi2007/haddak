@@ -563,6 +563,13 @@ export const size = {
   // Fresh redesign, results list, map and the shared parts (add new sizes here).
 
   // Fresh redesign, provider profile, reviews and stories (add new sizes here).
+  /** The ink header of a profile with no photos, as a share of its width; the rings drawn on it. */
+  profileInkRatio: 0.62,
+  profileRings: 320,
+  /** The round initial beside a review. */
+  reviewAvatar: 36,
+  /** The line icon disc on a sheet's thank-you block. */
+  thanksDisc: 64,
 
   // Fresh redesign, the assistant, sign-in, suggest and account screens (add new sizes here).
 

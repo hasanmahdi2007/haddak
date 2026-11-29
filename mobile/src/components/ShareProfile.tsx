@@ -4,7 +4,7 @@ import QRCode from 'react-native-qrcode-svg';
 
 import { useI18n } from '@/i18n';
 import { shareUrl } from '@/lib/links';
-import { makeStyles, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
 import { Button } from './Button';
 import { Txt } from './Txt';
@@ -82,6 +82,7 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.lg,
     paddingHorizontal: space.xl,
     paddingVertical: space.xl,
+    boxShadow: elevation.card,
   },
   foot: {
     alignItems: 'center',

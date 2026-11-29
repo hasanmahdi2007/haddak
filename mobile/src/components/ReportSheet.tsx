@@ -4,7 +4,7 @@ import { AccessibilityInfo, Pressable, TextInput, View } from 'react-native';
 
 import { api, ApiError, type ReportReason } from '@/api';
 import { useI18n } from '@/i18n';
-import { makeStyles, opacity, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
 import { Button } from './Button';
 import { Field, Notice, useInputStyle } from './Field';
@@ -76,9 +76,9 @@ export function ReportSheet({ providerId, name, unclaimed = false, initialReason
       <Sheet title={s.report.title} closeLabel={s.report.close} onClose={onClose}>
         <View style={styles.thanks} accessibilityLiveRegion="polite">
           <View style={styles.thanksDisc}>
-            <Check color={colors.onAccent} size={size.iconLarge} strokeWidth={size.strokeBold} />
+            <Check color={colors.signal} size={size.iconLarge + space.xs} strokeWidth={size.lineBold} />
           </View>
-          <Txt role="title" center>
+          <Txt role="headline" center>
             {s.report.thanksTitle}
           </Txt>
           <Txt color="textMuted" center>
@@ -98,7 +98,7 @@ export function ReportSheet({ providerId, name, unclaimed = false, initialReason
 
       <Field label={s.report.reasonLabel} error={reasonError}>
         <View accessibilityRole="radiogroup" accessibilityLabel={s.report.reasonLabel} style={styles.reasons}>
-          {(unclaimed ? UNCLAIMED_REASONS : REASONS).map((key) => {
+          {(unclaimed ? UNCLAIMED_REASONS : REASONS).map((key, i) => {
             const chosen = reason === key;
             return (
               <Pressable
@@ -111,17 +111,17 @@ export function ReportSheet({ providerId, name, unclaimed = false, initialReason
                 style={({ pressed }) => [
                   styles.reason,
                   { flexDirection: row },
-                  chosen ? styles.reasonChosen : null,
+                  i > 0 ? styles.reasonDivided : null,
                   pressed ? styles.pressed : null,
                 ]}
               >
-                {/* The round mark of a single choice: empty ring, or a white disc with a check. */}
+                {/* The round mark of a single choice: an empty ring, or an ink disc with a white check. */}
                 <View style={[styles.mark, chosen ? styles.markChosen : null]}>
                   {chosen ? (
-                    <Check color={colors.primary} size={size.iconSmall} strokeWidth={size.strokeBold} />
+                    <Check color={colors.onPrimary} size={size.iconSmall} strokeWidth={size.strokeBold} />
                   ) : null}
                 </View>
-                <Txt role="bodyStrong" color={chosen ? 'onPrimary' : 'text'} style={styles.flex}>
+                <Txt role={chosen ? 'bodyStrong' : 'body'} style={styles.flex}>
                   {s.report.reasons[key]}
                 </Txt>
               </Pressable>
@@ -159,25 +159,27 @@ const useStyles = makeStyles((c) => ({
   flex: {
     flex: 1,
   },
+  // The reasons as one white grouped list, rows split by hairlines (a radio list, like a settings screen).
   reasons: {
-    gap: space.sm,
+    backgroundColor: c.surface,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    boxShadow: elevation.card,
   },
-  // Each reason is a white pill; the chosen one turns to the primary colour.
   reason: {
     alignItems: 'center',
     gap: space.md,
     minHeight: size.touch + space.xs,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
-    borderRadius: radius.pill,
-    backgroundColor: c.surface,
     overflow: 'hidden',
   },
-  reasonChosen: {
-    backgroundColor: c.primary,
+  reasonDivided: {
+    borderTopWidth: size.hairline,
+    borderTopColor: c.divider,
   },
   pressed: {
-    opacity: opacity.pressed,
+    backgroundColor: c.surfaceInset,
   },
   mark: {
     width: size.badgeDisc,
@@ -189,23 +191,26 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
   },
   markChosen: {
-    borderColor: c.onPrimary,
-    backgroundColor: c.onPrimary,
+    borderColor: c.primary,
+    backgroundColor: c.primary,
   },
+  // The thank-you block: white, with a line icon on a pale-blue disc (no pictures).
   thanks: {
     alignItems: 'center',
     gap: space.sm,
     backgroundColor: c.surface,
     borderRadius: radius.lg,
-    padding: space.xl,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.xxl,
+    boxShadow: elevation.card,
   },
   thanksDisc: {
-    width: size.trustDisc + space.md,
-    height: size.trustDisc + space.md,
+    width: size.thanksDisc,
+    height: size.thanksDisc,
     borderRadius: radius.pill,
     backgroundColor: c.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: space.xs,
+    marginBottom: space.sm,
   },
 }));

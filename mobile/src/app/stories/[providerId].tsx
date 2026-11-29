@@ -10,14 +10,16 @@ import { api } from '@/api';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { IconButton } from '@/components/IconButton';
 import { Photo } from '@/components/Photo';
+import { SignalRings } from '@/components/SignalRings';
 import { StateView } from '@/components/StateView';
 import { Txt } from '@/components/Txt';
 import { useI18n } from '@/i18n';
+import { homeGroups, useCategories, type CategoryNode } from '@/lib/categories';
 import { isAllowedImage } from '@/lib/imageHosts';
 import { takeStoryQueue } from '@/lib/storyQueue';
 import { timeAgo } from '@/lib/time';
 import { useAsync } from '@/lib/useAsync';
-import { makeStyles, motion, opacity, radius, size, space, type TypeRole, useTheme } from '@/theme';
+import { hueAt, makeStyles, motion, opacity, radius, size, space, type TypeRole, useTheme } from '@/theme';
 
 /** A press held this long is a pause, not a tap. */
 const HOLD_MS = 220;
@@ -29,11 +31,19 @@ function roleFor(text: string): TypeRole {
   return 'headline';
 }
 
+/** The hue of a category's group, the same one Home gives that group (see the profile screen). */
+function groupHueIndex(tree: CategoryNode[], categoryId: number): number {
+  const group = tree.find((node) => node.id === categoryId || node.children.some((child) => child.id === categoryId));
+  if (!group) return 0;
+  const onHome = homeGroups(tree).findIndex((node) => node.id === group.id);
+  return onHome >= 0 ? onHome : tree.indexOf(group);
+}
+
 /**
- * One provider's updates, full screen: the page with one big block on it.
- * A written update is a alice-blue block with the words set large at the bottom;
- * an update with a photo is the photo, with the words on a white block over
- * its lower edge.
+ * One provider's updates, full screen on ink: white progress bars, the provider, then one
+ * big block. A written update is a raised ink block with Haddak's signal rings, the
+ * category's icon on its group's hue and the words set large in white at the bottom;
+ * an update with a photo is the photo, with the words on a white block over its lower edge.
  *
  * Each update stays for about six seconds. A tap on the far side (the right, in
  * English) goes to the next one, a tap on the near side goes back, and holding
@@ -51,6 +61,7 @@ export default function StoriesScreen() {
   const { colors } = useTheme();
   const { s, f, row, rtl, start, end, alignStart, categoryName } = useI18n();
   const styles = useStyles();
+  const categories = useCategories();
   const { providerId, from } = useLocalSearchParams<{ providerId: string; from?: string }>();
 
   // The row's order of providers, when opened from a row (src/lib/storyQueue.ts); else null.
@@ -160,11 +171,20 @@ export default function StoriesScreen() {
   };
 
   if (load.status !== 'ready' || count === 0 || emptyInRow) {
+    const waiting = load.status === 'loading' || emptyInRow;
     // Loading, failed, or every update has expired: a plain page with a way out.
     return (
-      <View style={[styles.plain, { paddingTop: insets.top + space.xs }]}>
+      // Loading happens on the same ink as the viewer, so nothing flashes; a problem is told on the light page.
+      <View style={[styles.plain, waiting ? styles.plainDark : null, { paddingTop: insets.top + space.xs }]}>
+        <StatusBar style={waiting ? 'light' : 'dark'} />
         <View style={[styles.plainBar, { flexDirection: row }]}>
-          <IconButton icon={X} label={s.stories.close} onPress={close} />
+          <IconButton
+            icon={X}
+            label={s.stories.close}
+            onPress={close}
+            color={waiting ? colors.onHero : undefined}
+            style={waiting ? styles.closeButton : null}
+          />
         </View>
         {load.status === 'loading' || emptyInRow ? (
           <View style={styles.column} accessible accessibilityLabel={s.stories.loading} />
@@ -196,6 +216,7 @@ export default function StoriesScreen() {
 
   const provider = load.data.provider;
   const story = stories[Math.min(index, count - 1)];
+  const hue = hueAt(groupHueIndex(categories.tree, provider.category.id));
   const ForwardIcon = rtl ? ArrowLeft : ArrowRight;
 
   // Coming from the profile, "View profile" just goes back to it instead of opening a second copy.
@@ -214,7 +235,7 @@ export default function StoriesScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.md }]}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <View style={[styles.column, styles.page]}>
         {/* One segment per update: full when seen, filling while it plays. */}
         <View
@@ -247,10 +268,10 @@ export default function StoriesScreen() {
             style={styles.avatar}
           />
           <View style={styles.headWords}>
-            <Txt role="title" numberOfLines={1} accessibilityRole="header" content>
+            <Txt role="title" color="onHero" numberOfLines={1} accessibilityRole="header" content>
               {provider.name}
             </Txt>
-            <Txt role="label" color="textMuted" numberOfLines={1}>
+            <Txt role="label" color="onHeroMuted" numberOfLines={1}>
               {timeAgo(story.created_at, s)} · {categoryName(provider.category)}
             </Txt>
           </View>
@@ -258,6 +279,7 @@ export default function StoriesScreen() {
             icon={X}
             label={s.stories.close}
             onPress={close}
+            color={colors.onHero}
             style={styles.closeButton}
           />
         </View>
@@ -281,8 +303,13 @@ export default function StoriesScreen() {
             </>
           ) : (
             <View style={styles.written}>
-              <View style={[styles.mark, { alignSelf: alignStart }]}>
-                <CategoryIcon icon={provider.category.icon} color={colors.onHero} size={size.iconLarge} />
+              <SignalRings
+                size={size.profileRings}
+                color={colors.heroLine}
+                style={[styles.rings, end(-size.profileRings / 3)]}
+              />
+              <View style={[styles.mark, { alignSelf: alignStart, backgroundColor: hue }]}>
+                <CategoryIcon icon={provider.category.icon} color={colors.onPrimary} size={size.iconLarge} />
               </View>
               <View accessibilityLiveRegion="polite">
                 <Txt role={roleFor(story.text)} color="onHero" content="block">
@@ -316,13 +343,11 @@ export default function StoriesScreen() {
             onPress={viewProfile}
             style={({ pressed }) => [styles.profile, { flexDirection: row }, pressed ? styles.dim : null]}
           >
-            <Txt role="action" color="onPrimary">
-              {s.stories.viewProfile}
-            </Txt>
-            <ForwardIcon color={colors.onPrimary} size={size.icon} strokeWidth={size.lineBold} />
+            <Txt role="action">{s.stories.viewProfile}</Txt>
+            <ForwardIcon color={colors.text} size={size.icon} strokeWidth={size.lineBold} />
           </Pressable>
           {still === false ? (
-            <Txt role="label" color="textMuted" style={styles.hint} numberOfLines={1}>
+            <Txt role="label" color="onHeroMuted" style={styles.hint} numberOfLines={1}>
               {held ? s.stories.paused : s.stories.holdHint}
             </Txt>
           ) : null}
@@ -333,14 +358,18 @@ export default function StoriesScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
+  // The viewer sits on ink, like a dark room for one update at a time.
   screen: {
     flex: 1,
-    backgroundColor: c.background,
+    backgroundColor: c.hero,
     paddingHorizontal: space.md,
   },
   plain: {
     flex: 1,
     backgroundColor: c.background,
+  },
+  plainDark: {
+    backgroundColor: c.hero,
   },
   plainBar: {
     paddingHorizontal: space.sm,
@@ -358,17 +387,18 @@ const useStyles = makeStyles((c) => ({
     gap: space.xs,
     paddingHorizontal: space.xs,
   },
+  // See-through white tracks; the seen and playing parts fill white.
   bar: {
     flex: 1,
     height: size.storyBar,
     borderRadius: radius.pill,
-    backgroundColor: c.surfaceTintStrong,
+    backgroundColor: c.heroControlPressed,
     overflow: 'hidden',
   },
   barFill: {
     height: size.storyBar,
     borderRadius: radius.pill,
-    backgroundColor: c.primary,
+    backgroundColor: c.onHero,
   },
   barFull: {
     width: '100%',
@@ -388,12 +418,13 @@ const useStyles = makeStyles((c) => ({
     minWidth: 0,
   },
   closeButton: {
-    backgroundColor: c.surfaceTint,
+    backgroundColor: c.heroControl,
   },
+  // A step lighter than the ink page, so the block reads as a card on it.
   block: {
     flex: 1,
     borderRadius: radius.sheet,
-    backgroundColor: c.hero,
+    backgroundColor: c.heroRaised,
     overflow: 'hidden',
   },
   // Held: the block dims a little, so the pause is seen as well as felt.
@@ -406,12 +437,16 @@ const useStyles = makeStyles((c) => ({
     padding: space.xxl,
     gap: space.xl,
   },
-  // The provider's category on a see-through white square inside the alice-blue block.
+  // The rings spread from the block's top end corner, as on Home's hero card.
+  rings: {
+    position: 'absolute',
+    top: -size.profileRings / 3,
+  },
+  // The provider's category: a white icon on a square in its group's hue, like Home's tiles.
   mark: {
     width: size.tileIconBox,
     height: size.tileIconBox,
     borderRadius: radius.md,
-    backgroundColor: c.heroControl,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -447,13 +482,14 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'space-between',
     gap: space.md,
   },
+  // On ink the main action is a white pill with ink words.
   profile: {
     alignItems: 'center',
     gap: space.sm,
     minHeight: size.touch,
     paddingHorizontal: space.xl,
     borderRadius: radius.pill,
-    backgroundColor: c.primary,
+    backgroundColor: c.surface,
   },
   hint: {
     flexShrink: 1,

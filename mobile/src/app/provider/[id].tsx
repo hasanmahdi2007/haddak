@@ -3,8 +3,6 @@ import { StatusBar } from 'expo-status-bar';
 import {
   ArrowLeft,
   ArrowRight,
-  Badge,
-  BadgeCheck,
   Banknote,
   Check,
   Flag,
@@ -38,10 +36,19 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, type ContactEventType, type OpeningHours, type ProviderDetail } from '@/api';
-import { AvailableTag, FeaturedTag, FoundingBadge, SponsoredTag } from '@/components/Badges';
+import {
+  AvailableTag,
+  FeaturedTag,
+  FoundingBadge,
+  NotVerifiedBadge,
+  SponsoredTag,
+  VerifiedBadge,
+} from '@/components/Badges';
 import { Button } from '@/components/Button';
 import { AddPhoneSheet } from '@/components/AddPhoneSheet';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { ClaimSheet } from '@/components/ClaimSheet';
+import { FadeUp } from '@/components/FadeUp';
 import { IconButton } from '@/components/IconButton';
 import { OfferBlock } from '@/components/OfferBlock';
 import { OpenStatus } from '@/components/OpenStatus';
@@ -50,6 +57,7 @@ import { ProviderReviews } from '@/components/ProviderReviews';
 import { ReportSheet } from '@/components/ReportSheet';
 import { ShareProfile } from '@/components/ShareProfile';
 import { Sheet } from '@/components/Sheet';
+import { SignalRings } from '@/components/SignalRings';
 import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
 import { StoryRing } from '@/components/StoryRing';
@@ -57,24 +65,76 @@ import { Txt } from '@/components/Txt';
 import { useI18n } from '@/i18n';
 import { directionsUrl, telUrl, whatsappNumber, whatsappUrl } from '@/lib/links';
 import { phoneInText } from '@/lib/phone';
+import { homeGroups, useCategories, type CategoryNode } from '@/lib/categories';
 import { useFavourites } from '@/lib/favourites';
 import { DAY_KEYS, dayKeyOf, to12Hour } from '@/lib/hours';
+import { isAllowedImage } from '@/lib/imageHosts';
 import { useLocation } from '@/lib/location';
 import { requireSignIn, useAuth } from '@/lib/auth';
 import { useAsync } from '@/lib/useAsync';
-import { elevation, makeStyles, motion, opacity, radius, size, space, useTheme } from '@/theme';
+import { elevation, hueAt, makeStyles, motion, opacity, radius, size, space, useTheme } from '@/theme';
 
-function galleryHeightFor(width: number, hasPhotos: boolean): number {
-  return Math.round(width * (hasPhotos ? size.galleryRatio : size.galleryRatioEmpty));
+/**
+ * The photos the header can really show. A link from anywhere but our own storage is never
+ * loaded (src/lib/imageHosts.ts), so it would only draw an empty block: such a profile gets
+ * the ink header instead.
+ */
+function shownPhotos(provider: ProviderDetail): string[] {
+  return provider.photos.filter((uri) => isAllowedImage(uri));
 }
 
-function Gallery({ provider, width }: { provider: ProviderDetail; width: number }) {
+function galleryHeightFor(width: number, hasPhotos: boolean): number {
+  return Math.round(width * (hasPhotos ? size.galleryRatio : size.profileInkRatio));
+}
+
+/**
+ * The hue of a provider's category group, the same one Home gives that group: its place among
+ * Home's eight groups, or else its place in the full list. A category takes its group's hue.
+ */
+function groupHueIndex(tree: CategoryNode[], categoryId: number): number {
+  const group = tree.find((node) => node.id === categoryId || node.children.some((child) => child.id === categoryId));
+  if (!group) return 0;
+  const onHome = homeGroups(tree).findIndex((node) => node.id === group.id);
+  return onHome >= 0 ? onHome : tree.indexOf(group);
+}
+
+/**
+ * No photos: a dark ink header with Haddak's signal rings spreading from the category's
+ * icon, on a square in its group's hue (like the tiles on Home), instead of an empty grey block.
+ */
+function InkHeader({ provider, width, topInset }: { provider: ProviderDetail; width: number; topInset: number }) {
+  const { colors } = useTheme();
+  const { s } = useI18n();
+  const styles = useStyles();
+  const categories = useCategories();
+  const height = galleryHeightFor(width, false);
+  const hue = hueAt(groupHueIndex(categories.tree, provider.category.id));
+  // The part not covered by the rising sheet, below the status bar: the icon sits in its middle.
+  const visible = height - size.sheetOverlap - topInset;
+
+  return (
+    <View
+      style={[styles.inkHeader, { width, height, paddingTop: topInset }]}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={s.provider.noPhoto}
+    >
+      <View style={[styles.inkCentre, { height: visible }]}>
+        <SignalRings pulse size={size.profileRings} color={colors.heroLine} style={styles.inkRings} />
+        <View style={[styles.hueSquare, { backgroundColor: hue }]}>
+          <CategoryIcon icon={provider.category.icon} color={colors.onPrimary} size={size.hueIcon} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Gallery({ provider, width, topInset }: { provider: ProviderDetail; width: number; topInset: number }) {
   const { s, f, start, row, rtl } = useI18n();
   const styles = useStyles();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const [index, setIndex] = useState(0);
-  const photos = provider.photos;
-  // Without photos the header is shorter, so the page does not open on an empty block.
+  const photos = shownPhotos(provider);
   const height = galleryHeightFor(width, photos.length > 0);
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -84,17 +144,7 @@ function Gallery({ provider, width }: { provider: ProviderDetail; width: number 
     if (next !== index) setIndex(next);
   };
 
-  if (photos.length === 0) {
-    return (
-      <Photo
-        uri={null}
-        fallbackIcon={provider.category.icon}
-        fallbackIconSize={space.huge}
-        label={s.provider.noPhoto}
-        style={{ width, height }}
-      />
-    );
-  }
+  if (photos.length === 0) return <InkHeader provider={provider} width={width} topInset={topInset} />;
 
   return (
     <View style={{ width, height }}>
@@ -154,7 +204,7 @@ function OpeningHoursSection({ hours, open }: { hours: OpeningHours; open: boole
   return (
     <View style={styles.section}>
       <View style={[styles.hoursHead, { flexDirection: row }]}>
-        <Txt role="title" accessibilityRole="header" style={styles.sectionTitle}>
+        <Txt role="headline" accessibilityRole="header" style={styles.sectionTitle}>
           {s.hours.title}
         </Txt>
         <OpenStatus open={open} role="data" />
@@ -185,9 +235,11 @@ function OpeningHoursSection({ hours, open }: { hours: OpeningHours; open: boole
               <View style={[styles.hoursDay, { flexDirection: row }]}>
                 <Txt role={isToday ? 'bodyStrong' : 'body'}>{s.hours.days[day]}</Txt>
                 {isToday ? (
-                  <Txt role="caption" color="onPrimarySoft">
-                    {s.hours.today}
-                  </Txt>
+                  <View style={styles.todayTag}>
+                    <Txt role="badge" color="onAccent">
+                      {s.hours.today}
+                    </Txt>
+                  </View>
                 ) : null}
               </View>
               <View style={{ alignItems: alignEnd }}>
@@ -255,6 +307,8 @@ export default function ProviderScreen() {
   const [pulse] = useState(() => new Animated.Value(1));
   // How far the page is scrolled; drives the solid bar behind the top controls.
   const [scrollY] = useState(() => new Animated.Value(0));
+  // True once the white bar is solid: the status bar then turns dark to stay readable.
+  const [barSolid, setBarSolid] = useState(false);
 
   // Same origin as the search (the device position, or Haret Hreik), so distances agree.
   const from = locationStatus === 'locating' ? undefined : coords;
@@ -268,7 +322,21 @@ export default function ProviderScreen() {
   }, [providerId]);
 
   const width = Math.min(window.width, size.maxContent);
-  const galleryHeight = galleryHeightFor(width, (provider?.photos.length ?? 1) > 0);
+  const galleryHeight = galleryHeightFor(width, provider ? shownPhotos(provider).length > 0 : true);
+  // The bar covers the status bar area and the row of round buttons.
+  const barHeight = insets.top + space.sm * 2 + size.touch;
+  // Fully solid when the white sheet's top edge reaches the bottom of the bar.
+  const barFadeEnd = Math.max(space.xxl, galleryHeight - size.sheetOverlap - barHeight);
+
+  // The controls and the status bar change with the white bar: follow the scroll.
+  useEffect(() => {
+    const id = scrollY.addListener(({ value }) => {
+      // React skips the render when the value did not change.
+      setBarSolid(value >= barFadeEnd - space.sm);
+    });
+    return () => scrollY.removeListener(id);
+  }, [scrollY, barFadeEnd]);
+
   const BackIcon = rtl ? ArrowRight : ArrowLeft;
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -424,25 +492,29 @@ export default function ProviderScreen() {
     rated && rated.base === provider
       ? { ...provider, avg_rating: rated.avg_rating, review_count: rated.review_count }
       : provider;
-  const hasPhotos = provider.photos.length > 0;
-  // On the alice-blue block every word is dark, whatever the theme.
-  const heroText = provider.verified ? 'onAccent' : 'text';
-  const heroMuted = provider.verified ? 'onAccent' : 'textMuted';
-  const TrustIcon = provider.verified ? BadgeCheck : Badge;
   // Shown only when the provider chose to, and only when there is something to say.
   const shownContacts = provider.contacts_this_month ?? 0;
   const pending = followView && followView.base === provider ? followView : null;
   // Signed out (for example after signing out elsewhere), nobody is "following".
   const isFollowing = auth.status === 'signedIn' && (pending?.following ?? provider.is_following);
   const followerCount = pending?.count ?? provider.follower_count;
-  // The bar covers the status bar area and the row of round buttons.
-  const barHeight = insets.top + space.sm * 2 + size.touch;
-  // Fully solid when the white sheet's top edge reaches the bottom of the bar.
-  const barFadeEnd = Math.max(space.xxl, galleryHeight - size.sheetOverlap - barHeight);
+  // The header is dark (a photo or the ink block), so the round controls on it are see-through
+  // white on ink, or the usual scrim on a photo. Once the white bar is solid they turn to plain
+  // ink icons on it.
+  const onInk = shownPhotos(provider).length === 0;
+  const controlTone = barSolid ? 'plain' : 'scrim';
+  const controlStyle = !barSolid && onInk ? styles.inkControl : null;
+  // A saved heart is filled blue: the lighter blue on the dark header, the deeper one on white.
+  const savedColor = barSolid ? colors.signal : colors.signalOnInk;
+  const hasMarks =
+    provider.founding_member || provider.available_now || provider.sponsored || provider.featured;
+  // The cards under the sheet fade up one after another, in reading order.
+  let order = 0;
+  const nextOrder = () => order++;
 
   return (
     <View style={styles.screen}>
-      <StatusBar style={hasPhotos || dark ? 'light' : 'dark'} />
+      <StatusBar style={dark || !barSolid ? 'light' : 'dark'} />
       <ScrollView
         contentContainerStyle={{ paddingBottom: space.xxxl }}
         scrollEventThrottle={16}
@@ -451,106 +523,106 @@ export default function ProviderScreen() {
         })}
       >
         <View style={styles.column}>
-          <Gallery provider={provider} width={width} />
+          <Gallery provider={provider} width={width} topInset={insets.top} />
 
-          {/* The page rises over the photo with round top corners. */}
-          <View style={styles.body}>
-            {/* The hero block: alice blue when Haddak has verified this provider (with the black
-                trust disc), white when it has not. Text on alice blue is dark in both themes. */}
-            <View style={[styles.hero, provider.verified ? styles.heroVerified : null]}>
-              <View style={[styles.heroHead, { flexDirection: row }]}>
-                <View style={styles.trustText}>
-                  <Txt role="label" color={heroMuted}>
-                    {categoryName(provider.category)} · {provider.area_name}
-                  </Txt>
-                  <Txt role="display" color={heroText} accessibilityRole="header" content>
-                    {provider.name}
-                  </Txt>
-                </View>
-                {/* The provider posted an update: their photo, ringed, opens it. */}
-                {provider.has_active_story ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={f(s.stories.open, { name: provider.name })}
-                    accessibilityHint={s.stories.openHint}
-                    onPress={() => openStories(provider)}
-                    style={({ pressed }) => (pressed ? styles.dim : null)}
-                  >
-                    <StoryRing
-                      active
-                      box={size.avatarLarge}
-                      round={radius.md}
-                      tone={provider.verified ? 'ink' : 'signature'}
-                    >
-                      <Photo
-                        uri={provider.cover_photo_url}
-                        fallbackIcon={provider.category.icon}
-                        fallbackIconSize={size.icon}
-                        style={styles.fill}
-                      />
-                    </StoryRing>
-                  </Pressable>
-                ) : null}
-              </View>
-
-              {/* A sponsored profile carries the sponsor's own line. */}
-              {provider.sponsored && provider.sponsor_hook ? (
-                <Txt role="bodyStrong" color={heroText} content="block">
-                  {provider.sponsor_hook}
+          {/* A white sheet rises over the header with round top corners: who this is and
+              whether Haddak checked them. */}
+          <View style={styles.sheet}>
+            <View style={[styles.heroHead, { flexDirection: row }]}>
+              <View style={styles.flexText}>
+                <Txt role="label" color="textMuted">
+                  {categoryName(provider.category)} · {provider.area_name}
                 </Txt>
-              ) : null}
-
-              <View
-                style={[styles.trust, { flexDirection: row }]}
-                accessible
-                accessibilityLabel={
-                  provider.verified
-                    ? `${s.badges.verified}. ${s.badges.verifiedBody}`
-                    : `${s.badges.notVerified}. ${s.badges.notVerifiedBody}`
-                }
-              >
-                <View style={[styles.trustDisc, provider.verified ? styles.trustDiscOn : null]}>
-                  <TrustIcon
-                    color={provider.verified ? colors.onTrust : colors.text}
-                    size={size.iconLarge}
-                    strokeWidth={size.lineBold}
-                  />
-                </View>
-                <View style={styles.trustText}>
-                  <Txt role="bodyStrong" color={heroText}>
-                    {provider.verified ? s.badges.verified : s.badges.notVerified}
-                  </Txt>
-                  <Txt role="label" color={heroMuted}>
-                    {provider.verified ? s.badges.verifiedBody : s.badges.notVerifiedBody}
-                  </Txt>
-                </View>
+                <Txt role="display" accessibilityRole="header" content>
+                  {provider.name}
+                </Txt>
               </View>
-
-              {/* Nobody owns this listing yet: it came from a suggestion. */}
-              {provider.claimed ? null : (
-                <View style={[styles.trust, { flexDirection: row }]}>
-                  <View style={styles.trustDisc}>
-                    <Users color={colors.text} size={size.icon} strokeWidth={size.stroke} />
-                  </View>
-                  <View style={styles.trustText}>
-                    <Txt role="bodyStrong" color={heroText}>
-                      {s.badges.community}
-                    </Txt>
-                    <Txt role="label" color={heroMuted}>
-                      {provider.data_source === 'osm' ? s.badges.communityOsmBody : s.badges.communityBody}
-                    </Txt>
-                  </View>
-                </View>
-              )}
+              {/* The provider posted an update: their photo, ringed, opens it. */}
+              {provider.has_active_story ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={f(s.stories.open, { name: provider.name })}
+                  accessibilityHint={s.stories.openHint}
+                  onPress={() => openStories(provider)}
+                  style={({ pressed }) => (pressed ? styles.dim : null)}
+                >
+                  <StoryRing active box={size.avatarLarge} round={radius.md}>
+                    <Photo
+                      uri={provider.cover_photo_url}
+                      fallbackIcon={provider.category.icon}
+                      fallbackIconSize={size.icon}
+                      style={styles.fill}
+                    />
+                  </StoryRing>
+                </Pressable>
+              ) : null}
             </View>
 
-            {/* Followers, and the Follow pill (signed out, it opens sign-in first). */}
+            {/* A sponsored profile carries the sponsor's own line. */}
+            {provider.sponsored && provider.sponsor_hook ? (
+              <Txt role="bodyStrong" content="block">
+                {provider.sponsor_hook}
+              </Txt>
+            ) : null}
+
+            {/* The trust row: the blue Verified pill (or the outlined Not verified one), then the
+                quiet marks, and one line saying what the pill means. */}
+            <View
+              style={styles.trust}
+              accessible
+              accessibilityLabel={
+                provider.verified
+                  ? `${s.badges.verified}. ${s.badges.verifiedBody}`
+                  : `${s.badges.notVerified}. ${s.badges.notVerifiedBody}`
+              }
+            >
+              <View style={[styles.badges, { flexDirection: row }]}>
+                {provider.verified ? <VerifiedBadge decorative /> : <NotVerifiedBadge decorative />}
+              </View>
+              <Txt role="label" color="textMuted">
+                {provider.verified ? s.badges.verifiedBody : s.badges.notVerifiedBody}
+              </Txt>
+            </View>
+
+            {hasMarks ? (
+              <View style={[styles.badges, { flexDirection: row }]}>
+                {provider.available_now ? <AvailableTag /> : null}
+                {provider.sponsored ? <SponsoredTag /> : null}
+                {provider.featured ? <FeaturedTag /> : null}
+                {provider.founding_member ? <FoundingBadge /> : null}
+              </View>
+            ) : null}
+
+            {/* Nobody owns this listing yet: it came from a suggestion. A quiet mark, no box. */}
+            {provider.claimed ? null : (
+              <View style={[styles.community, { flexDirection: row }]} accessible>
+                <Users color={colors.textMuted} size={size.iconSmall} strokeWidth={size.stroke} />
+                <View style={styles.flexText}>
+                  <Txt role="label">{s.badges.community}</Txt>
+                  <Txt role="label" color="textMuted">
+                    {provider.data_source === 'osm' ? s.badges.communityOsmBody : s.badges.communityBody}
+                  </Txt>
+                </View>
+              </View>
+            )}
+
+            {/* Followers (and contacts this month), and the Follow pill (signed out, it opens sign-in first). */}
             <View style={[styles.followRow, { flexDirection: row }]}>
-              <View style={[styles.contactCount, styles.trustText, { flexDirection: row }]}>
-                <Users color={colors.textSubtle} size={size.iconSmall} strokeWidth={size.stroke} />
-                <Txt role="label" color="textMuted" style={styles.trustText}>
-                  {plural(s.follow.count, followerCount)}
-                </Txt>
+              <View style={styles.flexText}>
+                <View style={[styles.countLine, { flexDirection: row }]}>
+                  <Users color={colors.textMuted} size={size.iconSmall} strokeWidth={size.stroke} />
+                  <Txt role="label" color="textMuted" style={styles.flexText}>
+                    {plural(s.follow.count, followerCount)}
+                  </Txt>
+                </View>
+                {shownContacts > 0 ? (
+                  <View style={[styles.countLine, { flexDirection: row }]}>
+                    <MessageCircle color={colors.textMuted} size={size.iconSmall} strokeWidth={size.stroke} />
+                    <Txt role="label" color="textMuted" style={styles.flexText}>
+                      {plural(s.provider.contactCount, shownContacts)}
+                    </Txt>
+                  </View>
+                ) : null}
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -581,122 +653,115 @@ export default function ProviderScreen() {
                 </Txt>
               </Pressable>
             </View>
+          </View>
 
-            {provider.active_banner ? <OfferBlock banner={provider.active_banner} /> : null}
-
-            {provider.available_now || provider.sponsored || provider.featured || provider.founding_member || shownContacts > 0 ? (
-            <View style={styles.extras}>
-              {provider.available_now || provider.sponsored || provider.featured || provider.founding_member ? (
-                <View style={[styles.badges, { flexDirection: row }]}>
-                  {provider.available_now ? <AvailableTag /> : null}
-                  {provider.sponsored ? <SponsoredTag /> : null}
-                  {provider.featured ? <FeaturedTag /> : null}
-                  {provider.founding_member ? <FoundingBadge /> : null}
-                </View>
-              ) : null}
-
-              {shownContacts > 0 ? (
-                <View style={[styles.contactCount, { flexDirection: row }]}>
-                  <Users color={colors.textSubtle} size={size.iconSmall} strokeWidth={size.stroke} />
-                  <Txt role="label" color="textMuted" style={styles.trustText}>
-                    {plural(s.provider.contactCount, shownContacts)}
+          {/* The cards on the ground under the sheet. */}
+          <View style={styles.body}>
+            {/* Rating, distance, price: three facts in one white card, in the same order as on a result card. */}
+            <FadeUp index={nextOrder()} style={styles.factsCard}>
+              <View style={[styles.facts, { flexDirection: row }]}>
+                <View
+                  style={styles.fact}
+                  accessible
+                  accessibilityLabel={[
+                    plural(s.rating.label, shown.review_count, { rating: shown.avg_rating.toFixed(1) }),
+                    provider.confirmed_hires > 0 ? plural(s.hire.confirmed, provider.confirmed_hires) : null,
+                  ]
+                    .filter(Boolean)
+                    .join('. ')}
+                >
+                  <View style={[styles.factValue, { flexDirection: row }]}>
+                    {shown.review_count > 0 ? (
+                      <Star color={colors.rating} fill={colors.rating} size={size.iconSmall} />
+                    ) : null}
+                    <Txt role="title">
+                      {shown.review_count > 0 ? shown.avg_rating.toFixed(1) : s.rating.none}
+                    </Txt>
+                  </View>
+                  <Txt role="caption" color="textMuted" center>
+                    {s.provider.rating}
                   </Txt>
-                </View>
-              ) : null}
-            </View>
-            ) : null}
-
-            {/* Rating, distance, price: three blocks, in the same order as on a result card. */}
-            <View style={[styles.facts, { flexDirection: row }]}>
-              <View
-                style={styles.fact}
-                accessible
-                accessibilityLabel={[
-                  plural(s.rating.label, shown.review_count, { rating: shown.avg_rating.toFixed(1) }),
-                  provider.confirmed_hires > 0 ? plural(s.hire.confirmed, provider.confirmed_hires) : null,
-                ]
-                  .filter(Boolean)
-                  .join('. ')}
-              >
-                <View style={[styles.factValue, { flexDirection: row }]}>
-                  {shown.review_count > 0 ? (
-                    <Star color={colors.rating} fill={colors.rating} size={size.iconSmall} />
+                  {/* "Did you hire them?" answers from the last 90 days, shown only when there are some. */}
+                  {provider.confirmed_hires > 0 ? (
+                    <Txt role="caption" color="onPrimarySoft" center style={styles.hires}>
+                      {plural(s.hire.confirmed, provider.confirmed_hires)}
+                    </Txt>
                   ) : null}
-                  <Txt role="title">
-                    {shown.review_count > 0 ? shown.avg_rating.toFixed(1) : s.rating.none}
-                  </Txt>
                 </View>
-                <Txt role="caption" color="textMuted" center>
-                  {s.provider.rating}
-                </Txt>
-                {/* "Did you hire them?" answers from the last 90 days, shown only when there are some. */}
-                {provider.confirmed_hires > 0 ? (
-                  <Txt role="caption" color="onPrimarySoft" center style={styles.hires}>
-                    {plural(s.hire.confirmed, provider.confirmed_hires)}
-                  </Txt>
-                ) : null}
-              </View>
-              {provider.distance_m !== null ? (
-                <>
+                {provider.distance_m !== null ? (
                   <View style={[styles.fact, mirror(styles.factDivided)]} accessible>
                     <View style={[styles.factValue, { flexDirection: row }]}>
-                      <MapPin color={colors.primary} size={size.iconSmall} strokeWidth={size.stroke} />
+                      <MapPin color={colors.textMuted} size={size.iconSmall} strokeWidth={size.stroke} />
                       <Txt role="title">{distance(provider.distance_m)}</Txt>
                     </View>
                     <Txt role="caption" color="textMuted" center>
                       {s.provider.distance}
                     </Txt>
                   </View>
-                </>
-              ) : null}
-              <View style={[styles.fact, styles.factWide, mirror(styles.factDivided)]} accessible>
-                <View style={[styles.factValue, { flexDirection: row }]}>
-                  <Banknote color={colors.primary} size={size.iconSmall} strokeWidth={size.stroke} />
-                  <Txt role="title" numberOfLines={2} style={styles.factText} content>
-                    {provider.price_text ?? s.provider.askPrice}
+                ) : null}
+                <View style={[styles.fact, styles.factWide, mirror(styles.factDivided)]} accessible>
+                  <View style={[styles.factValue, { flexDirection: row }]}>
+                    <Banknote color={colors.textMuted} size={size.iconSmall} strokeWidth={size.stroke} />
+                    <Txt role="title" numberOfLines={2} style={styles.factText} content>
+                      {provider.price_text ?? s.provider.askPrice}
+                    </Txt>
+                  </View>
+                  <Txt role="caption" color="textMuted" center>
+                    {s.provider.price}
                   </Txt>
                 </View>
-                <Txt role="caption" color="textMuted" center>
-                  {s.provider.price}
-                </Txt>
               </View>
-            </View>
 
-            {/* The owner's own words about their price (FAIR_PRICE.md 3.6), under their prices. */}
-            {provider.price_note ? (
-              <View style={styles.priceNote} accessible accessibilityLabel={`${s.fairPrice.noteOnProfile}: ${provider.price_note}`}>
-                <Txt role="caption" color="textMuted">
-                  {s.fairPrice.noteOnProfile}
-                </Txt>
-                <Txt role="label" content="block">
-                  {provider.price_note}
-                </Txt>
-              </View>
+              {/* The owner's own words about their price (FAIR_PRICE.md 3.6), under a hairline in the same card. */}
+              {provider.price_note ? (
+                <View
+                  style={styles.priceNote}
+                  accessible
+                  accessibilityLabel={`${s.fairPrice.noteOnProfile}: ${provider.price_note}`}
+                >
+                  <Txt role="caption" color="textMuted">
+                    {s.fairPrice.noteOnProfile}
+                  </Txt>
+                  <Txt role="label" content="block">
+                    {provider.price_note}
+                  </Txt>
+                </View>
+              ) : null}
+            </FadeUp>
+
+            {provider.active_banner ? (
+              <FadeUp index={nextOrder()}>
+                <OfferBlock banner={provider.active_banner} />
+              </FadeUp>
             ) : null}
 
             {provider.opening_hours ? (
-              <OpeningHoursSection hours={provider.opening_hours} open={provider.open_now} />
+              <FadeUp index={nextOrder()}>
+                <OpeningHoursSection hours={provider.opening_hours} open={provider.open_now} />
+              </FadeUp>
             ) : null}
 
             {provider.description ? (
-              <View style={styles.section}>
-                <Txt role="title" accessibilityRole="header">
+              <FadeUp index={nextOrder()} style={styles.section}>
+                <Txt role="headline" accessibilityRole="header">
                   {s.provider.about}
                 </Txt>
                 <Txt content="block">{provider.description}</Txt>
-              </View>
+              </FadeUp>
             ) : null}
 
-            <ProviderReviews provider={shown} onChanged={() => refreshRating(provider)} />
+            <FadeUp index={nextOrder()}>
+              <ProviderReviews provider={shown} onChanged={() => refreshRating(provider)} />
+            </FadeUp>
 
             {/* Nobody owns this listing: invite the owner to claim it, or to ask for it to be removed. */}
             {provider.claimed ? null : (
-              <View style={styles.claimCard}>
+              <FadeUp index={nextOrder()} style={styles.claimCard}>
                 <View style={[styles.claimHead, { flexDirection: row }]}>
                   <View style={styles.claimMark}>
-                    <Store color={colors.onSignature} size={size.iconSmall} strokeWidth={size.lineBold} />
+                    <Store color={colors.signatureStrong} size={size.icon} strokeWidth={size.stroke} />
                   </View>
-                  <View style={styles.trustText}>
+                  <View style={styles.flexText}>
                     <Txt role="title" accessibilityRole="header">
                       {s.claim.cardTitle}
                     </Txt>
@@ -717,7 +782,7 @@ export default function ProviderScreen() {
                     {s.claim.notYours}
                   </Txt>
                 </Pressable>
-              </View>
+              </FadeUp>
             )}
 
             {/* Reporting is rare, so it is a quiet line at the very end, not a button. */}
@@ -747,11 +812,10 @@ export default function ProviderScreen() {
               </Pressable>
             ) : null}
           </View>
-
         </View>
       </ScrollView>
 
-      {/* Once the photo has scrolled away, a solid bar fades in behind the controls
+      {/* Once the header has scrolled away, a white bar fades in behind the controls
           so they never sit on top of the text. */}
       <Animated.View
         pointerEvents="none"
@@ -768,29 +832,37 @@ export default function ProviderScreen() {
         ]}
       />
 
-      {/* Controls over the photo. */}
+      {/* Controls over the header. */}
       <View
         style={[styles.overlayBar, { top: insets.top + space.sm, flexDirection: row }]}
         pointerEvents="box-none"
       >
-        <IconButton icon={BackIcon} label={s.common.back} onPress={goBack} tone="scrim" />
+        <IconButton icon={BackIcon} label={s.common.back} onPress={goBack} tone={controlTone} style={controlStyle} />
         <View style={[styles.overlayGroup, { flexDirection: row }]}>
-          {/* The heart: outline when not saved, filled alice-blue when saved. It swells for a moment on a tap. */}
+          {/* The heart: an outline when not saved, filled blue when saved. It swells for a moment on a tap. */}
           <Animated.View style={{ transform: [{ scale: pulse }] }}>
             <IconButton
               icon={Heart}
               label={saved ? s.saved.remove : s.saved.save}
               selected={saved}
-              color={saved ? colors.accent : undefined}
-              fill={saved ? colors.accent : undefined}
+              color={saved ? savedColor : undefined}
+              fill={saved ? savedColor : undefined}
               onPress={() => toggleSaved(provider)}
-              tone="scrim"
+              tone={controlTone}
+              style={controlStyle}
             />
           </Animated.View>
-          <IconButton icon={Share2} label={s.provider.share} onPress={() => setSheet('share')} tone="scrim" />
+          <IconButton
+            icon={Share2}
+            label={s.provider.share}
+            onPress={() => setSheet('share')}
+            tone={controlTone}
+            style={controlStyle}
+          />
         </View>
       </View>
 
+      {/* The sticky action bar: WhatsApp in its own green, Call in ink, Directions outlined. */}
       <View style={[styles.dock, { paddingBottom: insets.bottom + space.md }]}>
         <View style={[styles.column, styles.dockInner]}>
           {notice ? (
@@ -823,7 +895,7 @@ export default function ProviderScreen() {
               hitSlop={{ top: space.sm, bottom: space.sm }}
               style={({ pressed }) => [styles.claimLink, pressed ? styles.dim : null]}
             >
-              <Txt role="label" center style={styles.reportText}>
+              <Txt role="label" color="signal" center style={styles.reportText}>
                 {s.addPhone.open}
               </Txt>
             </Pressable>
@@ -831,36 +903,36 @@ export default function ProviderScreen() {
           <View style={[styles.actions, { flexDirection: row }]}>
             {provider.phone ? (
               <>
-            {/* A landline has no WhatsApp; Call then takes the wide spot. */}
-            {whatsappNumber(provider.phone, provider.whatsapp) ? (
-              <Button
-                label={s.provider.whatsapp}
-                accessibilityLabel={f(s.provider.whatsappLabel, { name: provider.name })}
-                icon={MessageCircle}
-                variant="whatsapp"
-                compact
-                onPress={() => void contact('whatsapp', provider)}
-                style={styles.actionPrimary}
-              />
-            ) : null}
-            <Button
-              label={s.provider.call}
-              accessibilityLabel={f(s.provider.callLabel, { name: provider.name })}
-              icon={Phone}
-              variant="primary"
-              compact
-              onPress={() => void contact('call', provider)}
-              style={
-                whatsappNumber(provider.phone, provider.whatsapp) ? styles.actionSecondary : styles.actionPrimary
-              }
-            />
+                {/* A landline has no WhatsApp; Call then takes the wide spot. */}
+                {whatsappNumber(provider.phone, provider.whatsapp) ? (
+                  <Button
+                    label={s.provider.whatsapp}
+                    accessibilityLabel={f(s.provider.whatsappLabel, { name: provider.name })}
+                    icon={MessageCircle}
+                    variant="whatsapp"
+                    compact
+                    onPress={() => void contact('whatsapp', provider)}
+                    style={styles.actionPrimary}
+                  />
+                ) : null}
+                <Button
+                  label={s.provider.call}
+                  accessibilityLabel={f(s.provider.callLabel, { name: provider.name })}
+                  icon={Phone}
+                  variant="primary"
+                  compact
+                  onPress={() => void contact('call', provider)}
+                  style={
+                    whatsappNumber(provider.phone, provider.whatsapp) ? styles.actionSecondary : styles.actionPrimary
+                  }
+                />
               </>
             ) : null}
             <Button
               label={s.provider.directions}
               accessibilityLabel={f(s.provider.directionsLabel, { name: provider.name })}
               icon={Navigation}
-              variant="white"
+              variant="outline"
               compact
               onPress={() => void directions(provider)}
               style={styles.actionPrimary}
@@ -943,9 +1015,13 @@ const useStyles = makeStyles((c) => ({
     top: 0,
     left: 0,
     right: 0,
-    backgroundColor: c.background,
-    borderBottomWidth: 1,
+    backgroundColor: c.surface,
+    borderBottomWidth: size.hairline,
     borderBottomColor: c.border,
+  },
+  // Round controls on the ink header: see-through white, as on Home's hero card.
+  inkControl: {
+    backgroundColor: c.heroControl,
   },
   // Photo counter; it sits above the part of the photo the sheet covers.
   counter: {
@@ -956,25 +1032,42 @@ const useStyles = makeStyles((c) => ({
     paddingHorizontal: space.md,
     paddingVertical: space.xxs,
   },
-  body: {
+  // The header of a profile with no photos: ink, with the rings and the hue square in the middle.
+  inkHeader: {
+    backgroundColor: c.hero,
+    overflow: 'hidden',
+  },
+  inkCentre: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inkRings: {
+    position: 'absolute',
+  },
+  // The same rounded square as a category tile on Home.
+  hueSquare: {
+    width: size.hueTile,
+    height: size.hueTile,
+    borderRadius: radius.md + space.xxs,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // The white sheet that rises over the header: name, trust, followers.
+  sheet: {
     marginTop: -size.sheetOverlap,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
-    backgroundColor: c.background,
+    backgroundColor: c.surface,
+    paddingHorizontal: space.xl,
+    paddingTop: space.xxl,
+    paddingBottom: space.lg,
+    gap: space.md,
+  },
+  // The cards on the ground under the sheet.
+  body: {
     paddingHorizontal: space.lg,
     paddingTop: space.lg,
     gap: space.md,
-  },
-  hero: {
-    backgroundColor: c.surface,
-    borderRadius: radius.lg,
-    padding: space.xl,
-    gap: space.xs,
-    boxShadow: elevation.card,
-  },
-  heroVerified: {
-    backgroundColor: c.accent,
-    boxShadow: 'none',
   },
   heroHead: {
     alignItems: 'flex-start',
@@ -987,12 +1080,37 @@ const useStyles = makeStyles((c) => ({
   dim: {
     opacity: opacity.pressed,
   },
+  flexText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  trust: {
+    gap: space.sm,
+    marginTop: space.xs,
+  },
+  badges: {
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space.sm,
+  },
+  community: {
+    alignItems: 'flex-start',
+    gap: space.sm,
+  },
+  // Followers and Follow, under a hairline at the foot of the sheet.
   followRow: {
     alignItems: 'center',
     gap: space.md,
-    paddingHorizontal: space.xs,
+    marginTop: space.xs,
+    paddingTop: space.md,
+    borderTopWidth: size.hairline,
+    borderTopColor: c.divider,
   },
-  // The Follow pill: ink; grey once following.
+  countLine: {
+    alignItems: 'center',
+    gap: space.sm,
+  },
+  // The Follow pill: ink; a grey tonal pill once following.
   follow: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -1004,55 +1122,22 @@ const useStyles = makeStyles((c) => ({
     overflow: 'hidden',
   },
   following: {
-    backgroundColor: c.surface,
-  },
-  trust: {
-    alignItems: 'center',
-    gap: space.md,
-    marginTop: space.md,
-  },
-  // The round mark beside a trust line: black with a white check badge when verified, grey otherwise.
-  trustDisc: {
-    width: size.trustDisc,
-    height: size.trustDisc,
-    borderRadius: radius.pill,
-    backgroundColor: c.surfaceTintStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  trustDiscOn: {
-    backgroundColor: c.trust,
-  },
-  trustText: {
-    flex: 1,
-    minWidth: 0,
-  },
-  extras: {
-    gap: space.sm,
-    paddingHorizontal: space.xs,
-  },
-  badges: {
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: space.sm,
-  },
-  contactCount: {
-    alignItems: 'center',
-    gap: space.sm,
+    backgroundColor: c.surfaceTint,
   },
   hoursHead: {
     alignItems: 'center',
     gap: space.md,
+    marginBottom: space.xs,
   },
   hoursRow: {
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: space.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderRadius: radius.md,
   },
-  // Today: a faint grey band inside the white card, heavier text and the word "Today".
+  // Today: a faint grey band inside the white card, heavier text and a small pale-blue "Today" tag.
   hoursToday: {
     backgroundColor: c.surfaceInset,
   },
@@ -1061,16 +1146,25 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     gap: space.sm,
   },
+  todayTag: {
+    minHeight: size.badge - space.xs,
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: c.accent,
+  },
   hoursRange: {
     alignItems: 'center',
     gap: space.xs,
   },
   // The three facts share one white card, split by hairlines: one box instead of three.
-  facts: {
+  factsCard: {
     backgroundColor: c.surface,
     borderRadius: radius.lg,
-    paddingVertical: space.lg,
     boxShadow: elevation.card,
+  },
+  facts: {
+    paddingVertical: space.lg,
   },
   fact: {
     flex: 1,
@@ -1103,16 +1197,19 @@ const useStyles = makeStyles((c) => ({
   factText: {
     flexShrink: 1,
   },
-  // The owner's price description: plain words on the ground, under the facts card.
+  // The owner's price description, at the foot of the facts card under a hairline.
   priceNote: {
     paddingHorizontal: space.lg,
+    paddingVertical: space.md,
     gap: space.xxs,
+    borderTopWidth: size.hairline,
+    borderTopColor: c.divider,
   },
   // Each section is a white card with the one soft shadow.
   section: {
     backgroundColor: c.surface,
     borderRadius: radius.lg,
-    padding: space.lg,
+    padding: space.xl,
     gap: space.sm,
     boxShadow: elevation.card,
   },
@@ -1125,27 +1222,27 @@ const useStyles = makeStyles((c) => ({
     gap: space.sm,
     minHeight: size.touch,
     paddingHorizontal: space.lg,
+    marginTop: space.sm,
   },
   reportText: {
     textDecorationLine: 'underline',
   },
-  // "Is this your business?": a vanilla block, the signature kept for this special
-  // moment (docs: mobile/DESIGN.md, signature). No shadow: it is an invitation, not a card.
+  // "Is this your business?": calm pale amber, no shadow (an invitation, not a card),
+  // a line icon on a white square.
   claimCard: {
     gap: space.md,
-    padding: space.lg,
+    padding: space.xl,
     borderRadius: radius.lg,
-    backgroundColor: c.signature,
+    backgroundColor: c.signatureSoft,
   },
   claimHead: {
     alignItems: 'flex-start',
     gap: space.md,
   },
-  // The same small vanilla square as the Jarak AI mark.
   claimMark: {
-    width: size.jarakMark,
-    height: size.jarakMark,
-    borderRadius: radius.sm,
+    width: size.trustDisc,
+    height: size.trustDisc,
+    borderRadius: radius.md,
     backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1162,10 +1259,11 @@ const useStyles = makeStyles((c) => ({
     minHeight: size.touch,
     paddingHorizontal: space.lg,
   },
+  // The sticky action bar: white over a hairline.
   dock: {
-    backgroundColor: c.background,
+    backgroundColor: c.surface,
     borderTopWidth: size.hairline,
-    borderTopColor: c.divider,
+    borderTopColor: c.border,
     paddingHorizontal: space.md,
     paddingTop: space.md,
   },

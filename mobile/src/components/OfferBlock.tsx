@@ -4,15 +4,15 @@ import { View } from 'react-native';
 import type { Banner } from '@/api';
 import { useI18n } from '@/i18n';
 import { daysUntil } from '@/lib/time';
-import { makeStyles, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
 import { Txt } from './Txt';
 
 /**
- * A provider's running offer on their profile: a vanilla block (the signature
- * highlight, with black words) carrying the title, one sentence and when it ends.
- * The discount, when there is one, is the big black figure on a white tile at the
- * end; without it a tag icon on a small white square takes its place.
+ * A provider's running offer on their profile: an amber block (`signature`, one of
+ * amber's four jobs, always with ink words) carrying the title, one sentence and when
+ * it ends. The discount, when there is one, is the big ink figure on a white tile at
+ * the end; without it a tag icon on a small white square takes its place.
  */
 export function OfferBlock({ banner }: { banner: Banner }) {
   const { colors } = useTheme();
@@ -75,7 +75,8 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.lg,
     padding: space.md,
     gap: space.md,
-    alignItems: 'stretch',
+    alignItems: 'center',
+    boxShadow: elevation.card,
   },
   words: {
     flex: 1,
@@ -93,7 +94,7 @@ const useStyles = makeStyles((c) => ({
     minWidth: size.offerFigure,
     minHeight: size.offerFigure,
     paddingHorizontal: space.md,
-    borderRadius: radius.lg - space.xs,
+    borderRadius: radius.md,
     backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -105,6 +106,5 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    alignSelf: 'flex-start',
   },
 }));
