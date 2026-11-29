@@ -25,6 +25,11 @@ engine = create_engine(
     # with sqlalchemy.exc.TimeoutError, which main.py turns into a 503.
     pool_timeout=settings.db_pool_timeout_seconds,
     pool_recycle=settings.db_pool_recycle_seconds,
+    # Keep the query's values out of error messages. Without this a failed
+    # statement's text ends with "[parameters: {'lat': ..., 'phone': ...}]",
+    # and that text reaches the logs and the error tracker, which must never
+    # hold positions, phone numbers or reviews (app/error_tracking.py).
+    hide_parameters=True,
     connect_args={
         # Always talk to the database in UTC, so timestamps come back as "...Z".
         "options": "-c timezone=utc",

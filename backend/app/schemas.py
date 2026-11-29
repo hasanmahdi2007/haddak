@@ -107,7 +107,9 @@ def check_capture_photo_url(url: str | None) -> str | None:
 #   - each day has at most 3 ranges,
 #   - each range is exactly two "HH:MM" texts between 00:00 and 23:59.
 DayName = Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-ClockTime = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+# [0-9], not \d: pydantic's \d also matches Arabic-Indic digits ("0٩:٣٠"),
+# which would be stored and then never compare right against real times.
+ClockTime = Annotated[str, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
 DayRanges = Annotated[list[tuple[ClockTime, ClockTime]], Field(max_length=3)]
 OpeningHours = dict[DayName, DayRanges]
 

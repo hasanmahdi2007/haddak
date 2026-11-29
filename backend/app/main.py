@@ -59,6 +59,13 @@ def docs_urls(current: Settings) -> dict[str, str | None]:
 
 app = FastAPI(title="Haddak API", version="1.0.0", **docs_urls(settings))
 
+# Middleware runs outside-in in the REVERSE order of adding: the last one added
+# sees the request first. The body limit is added first, so it sits inside the
+# others: its 413 still gets the X-Request-ID, the log line, nosniff and CORS
+# headers. It still refuses the body before any route reads it (none of the
+# middleware here reads the body).
+app.add_middleware(BodySizeLimit)
+
 app.middleware("http")(log_requests)
 
 
@@ -88,9 +95,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Added last, so it runs first: an oversized body is refused before anything else.
-app.add_middleware(BodySizeLimit)
 
 
 @app.exception_handler(RequestValidationError)
@@ -143,20 +147,26 @@ def error_response(request: Request, status_code: int, detail: str) -> JSONRespo
     return response
 
 
-def text_with_nul_byte(error: Exception) -> bool:
-    """True when a request sent text containing the NUL character (code 0).
-    Postgres text cannot hold it, and the driver (psycopg) refuses it before
-    the query even leaves: that is the sender's mistake, not ours."""
+NUL_IN_TEXT = "Text may not contain the character U+0000."
+
+
+def nul_in_text(error: Exception) -> bool:
+    """True when the database driver refused a string holding U+0000.
+
+    Postgres text cannot store that character, and JSON ("\\u0000") or a URL
+    ("%00") can carry it into any text field. It is the caller's mistake, not
+    ours: without this check every such request was a 500 and an error report,
+    so a script could fill the error tracker and hide real crashes."""
     return isinstance(error, DataError) and "NUL (0x00)" in str(error.orig)
 
 
 @app.exception_handler(SQLAlchemyError)
 def database_error_handler(request: Request, error: SQLAlchemyError) -> JSONResponse:
-    """Any database error a route did not handle itself: 422 for text with a
-    NUL character in it (any field, any route), 503 when the database is
-    unavailable (the app may retry), 500 otherwise."""
-    if text_with_nul_byte(error):
-        return error_response(request, 422, "Text cannot contain the NUL character.")
+    """Any database error a route did not handle itself: 503 when the
+    database is unavailable (the app may retry), 500 otherwise."""
+    if nul_in_text(error):
+        errors_logger.warning("U+0000 in text on %s %s", request.method, request.url.path)
+        return error_response(request, 422, NUL_IN_TEXT)
     errors_logger.error("database error on %s %s", request.method, request.url.path, exc_info=error)
     if database_unavailable(error):
         return error_response(request, 503, DATABASE_BUSY)

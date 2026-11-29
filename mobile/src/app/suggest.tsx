@@ -31,38 +31,19 @@ import { StateView } from '@/components/StateView';
 import { Txt, useTypeScale } from '@/components/Txt';
 import { useI18n } from '@/i18n';
 import { useCategories } from '@/lib/categories';
+// The same phone rules as every other form (one copy, so they cannot drift apart).
+import { cleanPhone, PHONE_EXAMPLE, PHONE_PATTERN as PHONE } from '@/lib/phone';
 import { makeStyles, radius, size, space, type as typeScale, useTheme } from '@/theme';
 
 /** Limits of POST /suggestions (docs/API.md). */
 const NAME_MAX = 100;
 const AREA_MAX = 100;
 const NOTE_MAX = 500;
-/** International format: "+" and 8 to 15 digits. */
-const PHONE = /^\+\d{8,15}$/;
-/**
- * The example number, wrapped in "left-to-right isolate" marks so that inside an
- * Arabic sentence the plus sign and the digit groups keep their order.
- */
-const PHONE_EXAMPLE = '⁦+961 70 123 456⁩';
-
 /** How many category rows show before the list scrolls. */
 const VISIBLE_CATEGORIES = 5;
 
 // Web only: the field's own ink edge shows focus, so the browser's ring is turned off.
 const NO_FOCUS_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
-
-/**
- * "+961 70-123 456" and "00961 70 123 456" both become "+96170123456".
- * People in Lebanon usually type the local form, so "70 123 456" and
- * "03 123 456" (7 or 8 digits, with or without the leading 0) get +961 added.
- */
-function cleanPhone(typed: string): string {
-  const compact = typed.replace(/[\s\-().]/g, '');
-  if (compact.startsWith('00')) return `+${compact.slice(2)}`;
-  if (compact.startsWith('+')) return compact;
-  const local = compact.startsWith('0') ? compact.slice(1) : compact;
-  return /^\d{7,8}$/.test(local) ? `+961${local}` : compact;
-}
 
 type FieldKey = 'name' | 'phone' | 'category' | 'area' | 'note';
 type Failure = 'rateLimited' | 'other';

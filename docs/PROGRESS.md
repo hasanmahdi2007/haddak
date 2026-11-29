@@ -30,7 +30,7 @@ Current: 0 real providers (app not released). Seed data only.
 Red-team pass over P1 and M10; every fix has a test that failed first (`backend/tests/test_search_hardening.py`).
 
 - B40 done: a `q` of only spaces, "ـــ", punctuation or emoji gets 422 instead of matching everyone; control characters in `q` get 422 (a NUL byte answered 500). The app's search boxes and the results screen use the same rule (`isSearchableText`).
-- Text with a NUL character in any request now answers 422, not 500.
+- Text with a NUL character in any request now answers 422, not 500 (the same fix as r3; r3's wording kept).
 - Job names are matched as whole words in Python instead of Postgres `\m...\M`, which never matched Arabic under a `C` collation.
 - Survey percentiles were cut to 2 decimals and kept float noise, so ties like $0.125 or $0.225 rounded down; now exact.
 - `usual_price` is worked out on the first search page only (later pages: `null`), saving 4 to 7 queries per "load more".
@@ -38,6 +38,13 @@ Red-team pass over P1 and M10; every fix has a test that failed first (`backend/
 - `price_note` is kept as one line: line breaks become spaces, bidi override and isolate characters are removed, control characters refused; the admin page shows it.
 - Import: `--include-unapproved` is refused when the URL carries `host`/`hostaddr`/`service` or the environment has `PGHOSTADDR`/`PGSERVICE` (each could reach a remote database while the address says localhost); estimates outside their job's sanity range or twice in a sheet stop the import; `curtains.install-window` sanity minimum is now $0 (its estimate starts at $0, installation is usually free).
 - Mock mode rounds usual prices like the backend.
+
+### 2026-11-28 — Review r3: OSM import, Arabic and English, cross-cutting security
+
+- OSM import (B32): a re-run no longer wipes a phone that street capture or an applied phone suggestion added (OSM still had none); `--prune` now deletes only `unverified` rows and keeps any listing with a claim code (printed poster), street capture, hire check or phone suggestion; a region that comes back empty stops a `--lebanon` run. Phone tags with Arabic-Indic digits, direction marks, labels or extensions are read correctly.
+- Backend: phones and opening-hours times accept only digits 0-9 (Python's and pydantic's `\d` also took ٠-٩, which broke wa.me and tel: links); U+0000 in any text is 422 instead of a 500 plus an error report; database error texts leave out the statement's values (`hide_parameters`), so lat/lng and phone numbers no longer reach the logs and Sentry; 413 answers carry `X-Request-ID`, nosniff and CORS.
+- App: phone fields read Arabic-Indic digits; the "couldn't start the call" notice keeps the + in place in Arabic. Checked clean: en/ar keys and placeholders (865 each), no hard-coded English in screens, icon buttons labelled, `mirror()` used on every start/end style, Android and web bundles (`expo export`), `npm audit` and `pip-audit` (no findings), no secrets in tracked files or history, every route matches `API.md`, forged tokens refused.
+- Verified: 1,030 backend tests pass after merging main (R1 included), `ruff` clean, `tsc` clean, `expo lint` clean, Android bundle builds.
 
 ### 2026-11-28 — Fair price phase 1 (P1): the usual price at the top of search results
 
