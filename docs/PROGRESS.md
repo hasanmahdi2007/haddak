@@ -10,7 +10,7 @@ What has been built, how it was checked, and what is still open. Newest entry fi
 | GitHub | Public repo https://github.com/hasanmahdi2007/haddak; CI (backend, mobile), weekly encrypted backup, uptime check, Dependabot |
 | Database | Local: Postgres + PostGIS in Docker, seeded. Production: Supabase (Frankfurt), migrations up to 0019 (0020 and 0021 wait for the next deploy), 143 categories, 7,875 OpenStreetMap listings |
 | Backend | All version 1 endpoints plus assistant, claims, account deletion and policy pages plus street capture and fair price (1095 tests); production image checked against the live database |
-| Mobile app | All version 1 screens built ("Pastel" design: ghost white, alice blue, vanilla and black, Urbanist; English and Arabic), plus sign-in, sign-up, stats, reviews, report, share/QR, stories, Jarak AI, hire checks, "Available now" and the poster. Checked in mock web builds; phone tests pending. Microphone needs a development build (in progress) |
+| Mobile app | All version 1 screens built; re-designed 2026-11-29/30 as "Signal" with the "Midnight Glow" palette and the new haddak logo (midnight ink, deep teal, aqua, warm glow; Geist and Readex Pro; English and Arabic). Branch `design/fresh`, not merged to main yet. The old "Pastel" look is at tag `design-pastel-v1` |
 | Hosting | Database live in Frankfurt; API live on Render (`haddak-api.onrender.com`); still to do: Gmail sender and email template, backup secrets, first APK (`DEPLOY.md`) |
 
 ## Validation benchmark (from `PROJECT.md`)
@@ -22,6 +22,14 @@ The app is judged in the first area by this, not by code:
 - Cannot get 50 free listings → rethink.
 
 Current: 0 real providers (app not released). Seed data only.
+
+## 2026-11-30: Redesign "Signal", the Midnight Glow palette and the haddak logo
+
+- **Why:** the founder asked for a full modern redesign. A first "Fresh" try (bright blue, 3D emoji-style pictures) was rejected as cheap and childish. He then asked for professional, clean, simple, a little futuristic, after real research, and later for the palette of a reference logo plus a new logo.
+- **Research:** real App Store screens of Toters, Talabat, Careem, Wolt, Uber, Airbnb, Revolut, Monzo and Linear (Playwright); the Taste Engine brand corpus and the local competitors' colours (Toters `#25917D` with orange, Careem `#00E784`, Deliveroo `#00CCBC`) to check the palette is ours.
+- **Built:** midnight hero card with signal rings and an aqua glow on Home; app-icon category squares; banner strip with a progress bar; Geist for Latin text; motion kept small (fade-up entrances, spring presses, all off under Reduce Motion); the haddak wordmark (the second d, "the one next to you", lit in aqua) and the dd app icon set (`assets/brand/`, `assets/icon.png`, Android adaptive layers). Every screen restyled by four parallel agents, merged on `design/fresh`. DESIGN.md rewritten (Direction, Colour, Logo, Type, Components, Screens).
+- **Checked:** `tsc` and `expo lint` clean after every merge; web build screenshots at 390 x 844 in English and Arabic for Home, Results, profile, All categories, Saved, assistant, sign-in, Following, My business, the business form and the poster chrome.
+- **Not checked yet:** an Android device (Expo Go), the native map pins, the new app icon (needs a new EAS build), the claim thank-you states and the capture form (need a team account).
 
 ## Log
 
