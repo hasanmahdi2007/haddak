@@ -18,6 +18,7 @@ import { VerifiedFilter } from '@/components/VerifiedFilter';
 import { useI18n } from '@/i18n';
 import { useCategories } from '@/lib/categories';
 import { useLocation } from '@/lib/location';
+import { clipText, isSearchableText } from '@/lib/normalize';
 import { groupDigits } from '@/lib/numbers';
 import { formatPrice } from '@/lib/price';
 import { parseRadius, radiusPhrase, widerRadius, type RadiusM } from '@/lib/radius';
@@ -98,9 +99,10 @@ export default function ResultsScreen() {
 
   const categoryId = params.category_id ? Number(params.category_id) : undefined;
   const category = categoryId !== undefined ? byId.get(categoryId) : undefined;
-  // The name typed on Home. The backend takes 2 to 60 characters; anything else is dropped.
-  const typed = (params.q ?? '').trim().slice(0, 60);
-  const q = typed.length >= 2 ? typed : undefined;
+  // The name typed on Home. The backend takes 2 to 60 characters with a letter or digit;
+  // anything else is dropped (a link with q="ـــ" would only get a 422).
+  const typed = clipText((params.q ?? '').trim(), 60);
+  const q = isSearchableText(typed) ? typed : undefined;
   const [radiusM, setRadiusM] = useState<RadiusM>(() => parseRadius(params.radius));
   const [mode, setMode] = useState<ViewMode>('list');
   // Everyone by default, verified first (founder decision 2026-11-17); "Verified only" is
