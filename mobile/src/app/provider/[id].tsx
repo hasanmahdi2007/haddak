@@ -55,7 +55,7 @@ import { StateView } from '@/components/StateView';
 import { StoryRing } from '@/components/StoryRing';
 import { Txt } from '@/components/Txt';
 import { useI18n } from '@/i18n';
-import { directionsUrl, telUrl, whatsappUrl } from '@/lib/links';
+import { directionsUrl, telUrl, whatsappNumber, whatsappUrl } from '@/lib/links';
 import { phoneInText } from '@/lib/phone';
 import { useFavourites } from '@/lib/favourites';
 import { DAY_KEYS, dayKeyOf, to12Hour } from '@/lib/hours';
@@ -276,9 +276,11 @@ export default function ProviderScreen() {
     // An OpenStreetMap listing may have no number; its buttons are hidden then.
     const phone = target.phone;
     if (!phone) return;
+    const chatNumber = whatsappNumber(phone, target.whatsapp);
+    if (type === 'whatsapp' && !chatNumber) return; // its button is hidden for landlines
     api.logContactEvent(target.id, type).catch(() => undefined);
     const url =
-      type === 'whatsapp' ? whatsappUrl(target.whatsapp ?? phone, s.provider.greeting) : telUrl(phone);
+      type === 'whatsapp' && chatNumber ? whatsappUrl(chatNumber, s.provider.greeting) : telUrl(phone);
     try {
       await Linking.openURL(url);
       setNotice(null);
@@ -829,15 +831,18 @@ export default function ProviderScreen() {
           <View style={[styles.actions, { flexDirection: row }]}>
             {provider.phone ? (
               <>
-            <Button
-              label={s.provider.whatsapp}
-              accessibilityLabel={f(s.provider.whatsappLabel, { name: provider.name })}
-              icon={MessageCircle}
-              variant="whatsapp"
-              compact
-              onPress={() => void contact('whatsapp', provider)}
-              style={styles.actionPrimary}
-            />
+            {/* A landline has no WhatsApp; Call then takes the wide spot. */}
+            {whatsappNumber(provider.phone, provider.whatsapp) ? (
+              <Button
+                label={s.provider.whatsapp}
+                accessibilityLabel={f(s.provider.whatsappLabel, { name: provider.name })}
+                icon={MessageCircle}
+                variant="whatsapp"
+                compact
+                onPress={() => void contact('whatsapp', provider)}
+                style={styles.actionPrimary}
+              />
+            ) : null}
             <Button
               label={s.provider.call}
               accessibilityLabel={f(s.provider.callLabel, { name: provider.name })}
@@ -845,7 +850,9 @@ export default function ProviderScreen() {
               variant="primary"
               compact
               onPress={() => void contact('call', provider)}
-              style={styles.actionSecondary}
+              style={
+                whatsappNumber(provider.phone, provider.whatsapp) ? styles.actionSecondary : styles.actionPrimary
+              }
             />
               </>
             ) : null}

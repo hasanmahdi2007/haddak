@@ -25,6 +25,14 @@ Current: 0 real providers (app not released). Seed data only.
 
 ## Log
 
+### 2026-11-29 — Red-team review merged (R1, R2, R3) and WhatsApp for landlines
+
+- R1 (street capture, claims, phone suggestions, admin): a capture of an owned listing no longer returns the owner's private proof link; at most 30 searches per caller an hour are written to `search_log` (it could fill the 500 MB free plan); unknown category ids no longer log errors; phone numbers accept only 0-9 and drop a 0 after +961; one listing holds at most 5 waiting suggested numbers and the same number is stored once; 0020's downgrade works with captured listings; capture save waits at most 20 s for a stuck photo. Checked clean: every admin route needs the key (constant-time compare), claim codes (40 bits, hashed, single use, two people at once give one owner), admin and HTML pages escape text, RLS on all 0020 tables, no admin key in the app.
+- Production checked read-only: `postgres` bypasses RLS, so sign photo uploads will work after `storage_setup.sql`; collation is `en_US.UTF-8`, so Arabic job matching was not affected by R2's collation finding; no stored phone has characters other than + and 0-9.
+- WhatsApp for landlines: 584 of the 628 production numbers are landlines, which have no WhatsApp. The profile now shows only Call for them and the assistant says the number is a landline (`isLebaneseLandline`, `whatsappNumber` in `mobile/src/lib/links.ts`; API.md "Links the app builds itself").
+- Open items from the reviews: B41-B44 in `TASKS.md`.
+- Verified on main after all three merges: 1,124 backend tests pass, ruff clean, tsc clean, expo lint clean.
+
 ### 2026-11-28 — Review R2: text search, fair price phase 1 and paging
 
 Red-team pass over P1 and M10; every fix has a test that failed first (`backend/tests/test_search_hardening.py`).

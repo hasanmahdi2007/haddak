@@ -610,7 +610,7 @@ Details (app side in `mobile/src/lib/upload.ts`):
 
 ## Links the app builds itself
 
-- WhatsApp: `https://wa.me/<number without +>?text=<prefilled greeting>`
+- WhatsApp: `https://wa.me/<number without +>?text=<prefilled greeting>`. The number is `whatsapp`, or `phone` when `whatsapp` is null, except that a Lebanese landline (`+961` then 1 or 4–9 then 6 digits) has no WhatsApp: the profile then shows only Call, and the assistant says the number is a landline (2026-11-29; 584 of the 628 imported numbers are landlines).
 - Call: `tel:<number>`
 - Share: `https://haddak.app/p/<slug>` (domain not registered yet; the QR code encodes this link)
 - Opening a share code inside the app: `haddak://p/<slug>` (the app's `scheme`) looks the code up with `GET /providers/by-slug/{slug}` and opens the profile. With `?claim=<code>` (the owner's strip of a claim poster) the profile opens its claim sheet with the code filled in. The https link will open the app the same way once the domain and Android app links exist.

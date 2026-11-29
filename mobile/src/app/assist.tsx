@@ -38,7 +38,7 @@ import { Txt, useTypeScale } from '@/components/Txt';
 import { useI18n } from '@/i18n';
 import { useCategories } from '@/lib/categories';
 import { EMERGENCY_NUMBERS } from '@/lib/emergency';
-import { telUrl, whatsappUrl } from '@/lib/links';
+import { telUrl, whatsappNumber, whatsappUrl } from '@/lib/links';
 import { phoneInText } from '@/lib/phone';
 import { parseRadius, radiusPhrase, widerRadius } from '@/lib/radius';
 import {
@@ -169,11 +169,17 @@ export default function AssistScreen() {
       setNotice(s.provider.noPhone);
       return;
     }
+    // A landline has no WhatsApp: say so instead of opening a chat that fails.
+    const chatNumber = whatsappNumber(phone, detail.whatsapp);
+    if (type === 'whatsapp' && !chatNumber) {
+      setNotice(f(s.provider.landlineNoWhatsapp, { phone: phoneInText(phone) }));
+      return;
+    }
     api.logContactEvent(provider.id, type).catch(() => undefined);
     const url =
-      type === 'whatsapp'
+      type === 'whatsapp' && chatNumber
         ? // The assistant's draft when there is one, otherwise the usual greeting.
-          whatsappUrl(detail.whatsapp ?? phone, draft ?? s.provider.greeting)
+          whatsappUrl(chatNumber, draft ?? s.provider.greeting)
         : telUrl(phone);
     try {
       await Linking.openURL(url);

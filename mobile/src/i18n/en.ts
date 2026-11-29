@@ -258,6 +258,7 @@ export const en = {
     photo: 'Photo {i} of {n}',
     noPhoto: 'No photos yet',
     whatsappFailed: "Couldn't open WhatsApp. Try calling instead.",
+    landlineNoWhatsapp: '{phone} is a landline, so no WhatsApp. Call instead.',
     callFailed: "Couldn't start the call. The number is {phone}.",
     notFoundTitle: "This profile isn't available",
     notFoundBody: 'It may have been removed, or the link is wrong.',

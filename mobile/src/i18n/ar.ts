@@ -262,6 +262,7 @@ export const ar: Strings = {
     photo: 'صورة {i} من {n}',
     noPhoto: 'ما في صور بعد',
     whatsappFailed: 'ما قدرنا نفتح واتساب. جرّب الاتصال.',
+    landlineNoWhatsapp: '{phone} خط أرضي، ما عليه واتساب. اتّصل أحسن.',
     callFailed: 'ما قدرنا نبدأ الاتصال. الرقم: {phone}',
     notFoundTitle: 'هالصفحة مش متوفّرة',
     notFoundBody: 'يمكن انشالت، أو الرابط غلط.',

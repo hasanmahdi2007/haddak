@@ -6,6 +6,25 @@ export function whatsappUrl(number: string, greeting: string): string {
   return `https://wa.me/${digits}?text=${encodeURIComponent(greeting)}`;
 }
 
+/**
+ * True for a Lebanese landline: +961, one area digit (1 or 4-9), then 6 digits.
+ * Mobiles are +961 3 xxxxxx or +961 70/71/76/78/79/81 xxxxxx. Landlines have
+ * no WhatsApp, and most OpenStreetMap numbers are landlines (584 of 628, 2026-11-29).
+ */
+export function isLebaneseLandline(number: string): boolean {
+  return /^\+961[14-9]\d{6}$/.test(number.replace(/[^\d+]/g, ''));
+}
+
+/**
+ * The number WhatsApp should open, or null when there is none: the listing's
+ * own WhatsApp number, otherwise its phone unless that is a landline.
+ */
+export function whatsappNumber(phone: string | null, whatsapp: string | null): string | null {
+  if (whatsapp) return whatsapp;
+  if (!phone || isLebaneseLandline(phone)) return null;
+  return phone;
+}
+
 /** tel:<number> */
 export function telUrl(number: string): string {
   return `tel:${number.replace(/[^\d+]/g, '')}`;
