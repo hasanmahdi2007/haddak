@@ -25,6 +25,13 @@ Current: 0 real providers (app not released). Seed data only.
 
 ## Log
 
+### 2026-11-28 — Review r3: OSM import, Arabic and English, cross-cutting security
+
+- OSM import (B32): a re-run no longer wipes a phone that street capture or an applied phone suggestion added (OSM still had none); `--prune` now deletes only `unverified` rows and keeps any listing with a claim code (printed poster), street capture, hire check or phone suggestion; a region that comes back empty stops a `--lebanon` run. Phone tags with Arabic-Indic digits, direction marks, labels or extensions are read correctly.
+- Backend: phones and opening-hours times accept only digits 0-9 (Python's and pydantic's `\d` also took ٠-٩, which broke wa.me and tel: links); U+0000 in any text is 422 instead of a 500 plus an error report; database error texts leave out the statement's values (`hide_parameters`), so lat/lng and phone numbers no longer reach the logs and Sentry; 413 answers carry `X-Request-ID`, nosniff and CORS.
+- App: phone fields read Arabic-Indic digits; the "couldn't start the call" notice keeps the + in place in Arabic. Checked clean: en/ar keys and placeholders (865 each), no hard-coded English in screens, icon buttons labelled, `mirror()` used on every start/end style, Android and web bundles (`expo export`), `npm audit` and `pip-audit` (no findings), no secrets in tracked files or history, every route matches `API.md`, forged tokens refused.
+- Verified: backend tests (see the commit), `ruff`, `tsc`, `expo lint`.
+
 ### 2026-11-28 — Fair price phase 1 (P1): the usual price at the top of search results
 
 - Migration 0021 adds `price_jobs` (342 jobs from `backend/data/price_jobs.csv`, 113 main jobs, at most one per category), `price_estimates`, `price_survey` (RLS on all three), `places.region` (from the 26-district table) and `providers.price_note` (optional, 140 characters).
