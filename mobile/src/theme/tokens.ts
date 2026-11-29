@@ -567,6 +567,12 @@ export const size = {
   // Fresh redesign, the assistant, sign-in, suggest and account screens (add new sizes here).
 
   // Fresh redesign, the business owner screens and forms (add new sizes here).
+  /** The small rounded square with a line icon beside a section title in the business form and My business. */
+  sectionIcon: 36,
+  /** A see-through or white pill on the ink hero card of My business (48 dp to the finger through hitSlop). */
+  heroPill: 40,
+  /** The signal rings around the pin in the web stand-in of the pin map. */
+  pinRings: 160,
 } as const;
 
 /**

@@ -1,3 +1,4 @@
+import { Zap } from 'lucide-react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 
@@ -5,7 +6,7 @@ import { api, ApiError, type AvailableHours, type OwnProvider } from '@/api';
 import { useI18n } from '@/i18n';
 import type { Strings } from '@/i18n/en';
 import { to12Hour } from '@/lib/hours';
-import { elevation, makeStyles, opacity, radius, size, space } from '@/theme';
+import { elevation, makeStyles, press, radius, size, space, useTheme } from '@/theme';
 
 import { AvailableTag } from './Badges';
 import { Notice } from './Field';
@@ -41,6 +42,7 @@ function isOn(own: OwnProvider): boolean {
  * Picking another duration while it is on starts the count again from now.
  */
 export function AvailableNowSection({ own, onSaved }: { own: OwnProvider; onSaved: (own: OwnProvider) => void }) {
+  const { colors } = useTheme();
   const { s, f, plural, row } = useI18n();
   const styles = useStyles();
   const [hours, setHours] = useState<AvailableHours>(2);
@@ -99,17 +101,23 @@ export function AvailableNowSection({ own, onSaved }: { own: OwnProvider; onSave
 
   return (
     <View style={styles.section}>
-      <View style={styles.head}>
-        <View style={[styles.title, { flexDirection: row }]}>
-          <Txt role="headline" accessibilityRole="header" style={styles.flex}>
-            {s.business.availableTitle}
-          </Txt>
-          {/* The same tag customers see on the card, while it is on. */}
-          {on ? <AvailableTag decorative /> : null}
+      {/* Amber is this switch's colour: the lightning square, and the tag while it is on. */}
+      <View style={[styles.head, { flexDirection: row }]}>
+        <View style={styles.mark}>
+          <Zap color={colors.onSignature} fill={colors.onSignature} size={size.iconSmall} strokeWidth={size.lineBold} />
         </View>
-        <Txt role="label" color="textMuted">
-          {s.business.availableNote}
-        </Txt>
+        <View style={styles.words}>
+          <View style={[styles.title, { flexDirection: row }]}>
+            <Txt role="headline" accessibilityRole="header" style={styles.flex}>
+              {s.business.availableTitle}
+            </Txt>
+            {/* The same tag customers see on the card, while it is on. */}
+            {on ? <AvailableTag decorative /> : null}
+          </View>
+          <Txt role="label" color="textMuted">
+            {s.business.availableNote}
+          </Txt>
+        </View>
       </View>
 
       <SwitchRow
@@ -137,7 +145,12 @@ export function AvailableNowSection({ own, onSaved }: { own: OwnProvider; onSave
                 accessibilityState={{ checked: chosen, disabled: busy }}
                 onPress={() => chooseHours(n)}
                 hitSlop={{ top: size.segmentSlop, bottom: size.segmentSlop }}
-                style={({ pressed }) => [styles.pill, chosen ? styles.pillChosen : null, pressed ? styles.dim : null]}
+                style={({ pressed }) => [
+                  styles.pill,
+                  chosen ? styles.pillChosen : null,
+                  pressed ? styles.pressed : null,
+                  pressed && !chosen ? styles.pillPressed : null,
+                ]}
               >
                 <Txt role="action" color={chosen ? 'onPrimary' : 'text'} numberOfLines={1}>
                   {plural(s.business.availableHours, n)}
@@ -163,8 +176,24 @@ const useStyles = makeStyles((c) => ({
     boxShadow: elevation.card,
   },
   head: {
+    alignItems: 'flex-start',
+    gap: space.md,
+  },
+  // The amber square with a filled ink lightning, like the Available now tag.
+  mark: {
+    width: size.sectionIcon,
+    height: size.sectionIcon,
+    borderRadius: radius.sm,
+    backgroundColor: c.signature,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  words: {
+    flex: 1,
+    minWidth: 0,
     gap: space.xxs,
-    paddingHorizontal: space.xs,
+    minHeight: size.sectionIcon,
+    justifyContent: 'center',
   },
   title: {
     alignItems: 'center',
@@ -182,7 +211,7 @@ const useStyles = makeStyles((c) => ({
   pills: {
     gap: space.sm,
   },
-  // Three equal pill chips: outlined, the chosen one solid black, like the offer's day pills.
+  // Three equal pill chips: outlined, the chosen one solid ink, like the offer's day pills.
   pill: {
     flex: 1,
     minHeight: size.segment + space.xs,
@@ -197,7 +226,10 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.primary,
     borderColor: c.primary,
   },
-  dim: {
-    opacity: opacity.pressed,
+  pillPressed: {
+    backgroundColor: c.surfaceInset,
+  },
+  pressed: {
+    transform: [{ scale: press.scale }],
   },
 }));

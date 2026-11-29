@@ -225,7 +225,7 @@ interface ProofProps {
 
 /**
  * The optional proof: one photo of a certificate, licence or the shop front,
- * kept private. Empty, it is one grey block that opens the photo picker.
+ * kept private. Empty, it is one dashed block that opens the photo picker.
  * Chosen, it shows the photo with Change and Remove.
  */
 export function ProofPicker({ value, onChange, verified = false }: ProofProps) {
@@ -271,7 +271,7 @@ export function ProofPicker({ value, onChange, verified = false }: ProofProps) {
           ]}
         >
           <View style={styles.proofIcon}>
-            <FileCheck2 color={colors.onAccent} size={size.icon} strokeWidth={size.stroke} />
+            <FileCheck2 color={colors.signal} size={size.icon} strokeWidth={size.stroke} />
           </View>
           <View style={styles.flexGap}>
             <Txt role="action">{s.join.addProof}</Txt>
@@ -371,15 +371,19 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
     backgroundColor: c.scrim,
   },
+  // "Add photo" and the empty proof: a faint block with a dashed control edge, an empty slot to fill.
   add: {
-    backgroundColor: c.surfaceTint,
+    backgroundColor: c.surfaceInset,
+    borderWidth: size.lineMid,
+    borderStyle: 'dashed',
+    borderColor: c.outline,
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.xs,
     padding: space.xs,
   },
   addPressed: {
-    backgroundColor: c.surfaceTintStrong,
+    backgroundColor: c.surfaceTint,
   },
   disabled: {
     opacity: opacity.disabled,
@@ -392,7 +396,10 @@ const useStyles = makeStyles((c) => ({
     gap: space.lg,
     padding: space.lg,
     borderRadius: radius.lg,
-    backgroundColor: c.surfaceTint,
+    backgroundColor: c.surfaceInset,
+    borderWidth: size.lineMid,
+    borderStyle: 'dashed',
+    borderColor: c.outline,
     overflow: 'hidden',
   },
   proofIcon: {

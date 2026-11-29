@@ -1,18 +1,40 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft, ArrowRight, FileCheck2, LockKeyhole, Pencil, Printer, Store, Trash2, WifiOff } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Badge,
+  Eye,
+  FileCheck2,
+  Handshake,
+  LockKeyhole,
+  type LucideIcon,
+  Megaphone,
+  MessageCircle,
+  MessageSquareText,
+  Pencil,
+  Phone,
+  Printer,
+  Store,
+  Tag,
+  Trash2,
+  Users,
+  WifiOff,
+} from 'lucide-react-native';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, ApiError, type Banner, type OwnProvider, type ProviderStats, type Story } from '@/api';
 import { AvailableNowSection } from '@/components/AvailableNowSection';
-import { NotVerifiedBadge, SponsoredTag, VerifiedBadge } from '@/components/Badges';
+import { SponsoredTag, VerifiedBadge } from '@/components/Badges';
 import { Button } from '@/components/Button';
+import { FadeUp } from '@/components/FadeUp';
 import { Field, Notice, useInputStyle } from '@/components/Field';
 import { IconButton } from '@/components/IconButton';
 import { OfferBlock } from '@/components/OfferBlock';
 import { Photo } from '@/components/Photo';
+import { SignalRings } from '@/components/SignalRings';
 import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
 import { Txt } from '@/components/Txt';
@@ -20,7 +42,7 @@ import { useI18n } from '@/i18n';
 import type { Strings } from '@/i18n/en';
 import { requireSignIn, useAuth } from '@/lib/auth';
 import { timeAgo } from '@/lib/time';
-import { elevation, makeStyles, opacity, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, opacity, press, radius, size, space, useTheme } from '@/theme';
 
 /** Limits from docs/API.md ("Stories and banners", "sponsor_hook"). */
 const STORY_TEXT_MAX = 280;
@@ -158,7 +180,7 @@ export default function MyBusinessScreen() {
   } else if (!signedIn || load.status === 'loading') {
     body = (
       <View style={styles.page} accessible accessibilityLabel={s.business.title}>
-        <Skeleton height={space.huge * 2} round={radius.lg} />
+        <Skeleton height={space.huge * 4} round={radius.sheet} />
         <Skeleton height={space.huge * 4} round={radius.lg} />
         <Skeleton height={space.huge * 3} round={radius.lg} />
       </View>
@@ -205,26 +227,11 @@ export default function MyBusinessScreen() {
             contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
           >
             <View style={[styles.column, styles.page]}>
-              <Header own={load.own} />
-              {/* The two quiet actions share one row as white pills, under the listing they act on. */}
-              <View style={[styles.headerActions, { flexDirection: row }]}>
-                <Button
-                  label={s.join.editListing}
-                  icon={Pencil}
-                  variant="white"
-                  compact
-                  onPress={() => router.push('/business-edit')}
-                  style={styles.headerAction}
-                />
-                <Button
-                  label={s.business.poster}
-                  icon={Printer}
-                  variant="white"
-                  compact
-                  onPress={() => router.push({ pathname: '/poster/[slug]', params: { slug: load.own.slug } })}
-                  style={styles.headerAction}
-                />
-              </View>
+              <Header
+                own={load.own}
+                onEdit={() => router.push('/business-edit')}
+                onPoster={() => router.push({ pathname: '/poster/[slug]', params: { slug: load.own.slug } })}
+              />
               {/* Open to every owner, verified or not: it only says "I can come now". */}
               <AvailableNowSection own={load.own} onSaved={setOwn} />
               <StatsSection own={load.own} version={version} />
@@ -237,7 +244,7 @@ export default function MyBusinessScreen() {
               ) : (
                 <View style={[styles.locked, { flexDirection: row }]}>
                   <View style={styles.lockedIcon}>
-                    <LockKeyhole color={colors.onAccent} size={size.icon} strokeWidth={size.stroke} />
+                    <LockKeyhole color={colors.signal} size={size.icon} strokeWidth={size.stroke} />
                   </View>
                   <View style={styles.flexGap}>
                     <Txt role="title" color="onAccent" accessibilityRole="header">
@@ -264,57 +271,139 @@ export default function MyBusinessScreen() {
   );
 }
 
-/** The listing itself: an alice-blue block when verified (with the black Verified pill), white otherwise. */
-function Header({ own }: { own: OwnProvider }) {
-  const { s, row, categoryName } = useI18n();
+/**
+ * The listing itself, as the ink hero card (Revolut's account card): fine signal rings
+ * from its top end corner, the photo and the trust pill, the name in white, then the
+ * two things an owner does with the listing as compact pills (Edit white, Poster see-through).
+ */
+function Header({ own, onEdit, onPoster }: { own: OwnProvider; onEdit: () => void; onPoster: () => void }) {
+  const { colors } = useTheme();
+  const { s, row, end, categoryName } = useI18n();
   const styles = useStyles();
   const verified = own.status === 'verified';
   return (
-    <View style={[styles.header, verified ? styles.headerVerified : null, { flexDirection: row }]}>
-      <Photo uri={own.cover_photo_url} fallbackIcon={own.category.icon} style={styles.headerPhoto} />
-      <View style={styles.flexGap}>
-        <Txt role="headline" color={verified ? 'onAccent' : 'text'} numberOfLines={2} content>
-          {own.name}
-        </Txt>
-        <Txt role="label" color={verified ? 'onAccent' : 'textMuted'} numberOfLines={1}>
-          {`${categoryName(own.category)} · ${own.area_name}`}
-        </Txt>
+    <FadeUp style={styles.hero}>
+      <SignalRings color={colors.heroLine} style={[styles.heroRings, end(-size.heroRings / 3)]} />
+      <View style={[styles.heroTop, { flexDirection: row }]}>
+        <Photo uri={own.cover_photo_url} fallbackIcon={own.category.icon} style={styles.heroPhoto} />
         <View style={[styles.badges, { flexDirection: row }]}>
-          {verified ? <VerifiedBadge /> : <NotVerifiedBadge />}
-          {verified ? null : (
-            <Txt role="caption" color="textMuted">
-              {s.business.status[own.status]}
-            </Txt>
+          {verified ? (
+            <VerifiedBadge />
+          ) : (
+            // Not verified yet: a quiet see-through pill saying where the check stands.
+            <View
+              style={[styles.heroStatus, { flexDirection: row }]}
+              accessible
+              accessibilityLabel={s.business.status[own.status]}
+            >
+              <Badge color={colors.onHeroMuted} size={size.iconSmall} strokeWidth={size.lineBold} />
+              <Txt role="badge" color="onHero">
+                {s.business.status[own.status]}
+              </Txt>
+            </View>
           )}
           {own.sponsored ? <SponsoredTag /> : null}
         </View>
       </View>
-    </View>
+      <View style={styles.heroWords}>
+        <Txt role="display" color="onHero" numberOfLines={2} content>
+          {own.name}
+        </Txt>
+        <Txt role="label" color="onHeroMuted" numberOfLines={1}>
+          {`${categoryName(own.category)} · ${own.area_name}`}
+        </Txt>
+      </View>
+      <View style={[styles.heroActions, { flexDirection: row }]}>
+        <HeroPill label={s.join.editListing} icon={Pencil} tone="white" onPress={onEdit} />
+        <HeroPill label={s.business.poster} icon={Printer} tone="clear" onPress={onPoster} />
+      </View>
+    </FadeUp>
   );
 }
 
-/** A white block with a title, an optional figure at its end, and a one-line note. */
-function Section({ title, aside, note, children }: { title: string; aside?: string; note?: string; children: ReactNode }) {
+/** A compact pill on the ink card: white with ink words, or see-through with white words. 48 dp with its hitSlop. */
+function HeroPill({
+  label,
+  icon: Icon,
+  tone,
+  onPress,
+}: {
+  label: string;
+  icon: LucideIcon;
+  tone: 'white' | 'clear';
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
   const { row } = useI18n();
   const styles = useStyles();
+  const white = tone === 'white';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      hitSlop={(size.touch - size.heroPill) / 2}
+      style={({ pressed }) => [
+        styles.heroPill,
+        { flexDirection: row },
+        white ? styles.heroPillWhite : styles.heroPillClear,
+        pressed ? (white ? styles.heroPillWhitePressed : styles.heroPillClearPressed) : null,
+      ]}
+    >
+      <Icon color={white ? colors.text : colors.onHero} size={size.iconSmall} strokeWidth={size.lineBold} />
+      <Txt role="action" color={white ? 'text' : 'onHero'} numberOfLines={1} style={styles.heroPillLabel}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+/**
+ * A white card for one part of the business: a small line icon in a rounded square
+ * (pale blue, or amber for the offer), the title with an optional figure at its end,
+ * and a one-line note.
+ */
+function Section({
+  icon: Icon,
+  tone = 'accent',
+  title,
+  aside,
+  note,
+  children,
+}: {
+  icon: LucideIcon;
+  tone?: 'accent' | 'signature';
+  title: string;
+  aside?: string;
+  note?: string;
+  children: ReactNode;
+}) {
+  const { colors } = useTheme();
+  const { row } = useI18n();
+  const styles = useStyles();
+  const amber = tone === 'signature';
   return (
     <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <View style={[styles.sectionTitle, { flexDirection: row }]}>
-          <Txt role="headline" accessibilityRole="header" style={styles.flex}>
-            {title}
-          </Txt>
-          {aside ? (
+      <View style={[styles.sectionHead, { flexDirection: row }]}>
+        <View style={[styles.sectionIcon, amber ? styles.sectionIconAmber : null]}>
+          <Icon color={amber ? colors.onSignature : colors.signal} size={size.iconSmall} strokeWidth={size.lineBold} />
+        </View>
+        <View style={styles.flexTight}>
+          <View style={[styles.sectionTitle, { flexDirection: row }]}>
+            <Txt role="headline" accessibilityRole="header" style={styles.shrink}>
+              {title}
+            </Txt>
+            {aside ? (
+              <Txt role="label" color="textMuted">
+                {aside}
+              </Txt>
+            ) : null}
+          </View>
+          {note ? (
             <Txt role="label" color="textMuted">
-              {aside}
+              {note}
             </Txt>
           ) : null}
         </View>
-        {note ? (
-          <Txt role="label" color="textMuted">
-            {note}
-          </Txt>
-        ) : null}
       </View>
       {children}
     </View>
@@ -328,14 +417,13 @@ type Feedback = { tone: 'error' | 'success'; text: string } | null;
 
 /**
  * This month's numbers (GET /me/provider/stats) and the follower count (from the
- * listing itself): pastel tiles with a figure and its name, as in the founder's
- * reference dashboard: alice blue, vanilla and white (outlined) in turn. No chart.
+ * listing itself), as clean white tiles on the ground: a small line icon and the
+ * name, then the figure big in `display`. No chart, no colour: the numbers speak.
  */
 function StatsSection({ own, version }: { own: OwnProvider; version: number }) {
+  const { colors } = useTheme();
   const { s, row, language } = useI18n();
   const styles = useStyles();
-  // The tiles take alice blue, vanilla and white in turn.
-  const STAT_TONES = [styles.statAlice, styles.statVanilla, styles.statWhite];
   const [result, setResult] = useState<{ key: string; stats: ProviderStats | 'error' } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const key = `${own.id}:${version}:${attempt}`;
@@ -366,16 +454,27 @@ function StatsSection({ own, version }: { own: OwnProvider; version: number }) {
         })
       : undefined;
 
-  const figures: [string, number | null][] = [
-    [s.join.statsViews, stats && stats !== 'error' ? stats.views : null],
-    [s.join.statsWhatsapp, stats && stats !== 'error' ? stats.whatsapp : null],
-    [s.join.statsCalls, stats && stats !== 'error' ? stats.calls : null],
-    [s.join.statsFollowers, own.follower_count],
-    [s.join.statsHires, stats && stats !== 'error' ? stats.confirmed_hires : null],
+  const figures: [string, LucideIcon, number | null][] = [
+    [s.join.statsViews, Eye, stats && stats !== 'error' ? stats.views : null],
+    [s.join.statsWhatsapp, MessageCircle, stats && stats !== 'error' ? stats.whatsapp : null],
+    [s.join.statsCalls, Phone, stats && stats !== 'error' ? stats.calls : null],
+    [s.join.statsFollowers, Users, own.follower_count],
+    [s.join.statsHires, Handshake, stats && stats !== 'error' ? stats.confirmed_hires : null],
   ];
 
   return (
-    <Section title={s.join.statsTitle} aside={month} note={`${s.join.statsNote} ${s.join.statsHiresNote}`}>
+    <View style={styles.group}>
+      {/* The heading sits on the ground: the tiles are the cards. */}
+      <View style={[styles.groupHead, { flexDirection: row }]}>
+        <Txt role="headline" accessibilityRole="header" style={styles.flex}>
+          {s.join.statsTitle}
+        </Txt>
+        {month ? (
+          <Txt role="label" color="textMuted">
+            {month}
+          </Txt>
+        ) : null}
+      </View>
       {stats === 'error' ? (
         <>
           <Notice tone="error">{s.join.statsError}</Notice>
@@ -383,27 +482,30 @@ function StatsSection({ own, version }: { own: OwnProvider; version: number }) {
         </>
       ) : null}
       <View style={[styles.stats, { flexDirection: row }]}>
-        {figures.map(([label, value], i) => (
-          <View
-            key={label}
-            style={[styles.stat, STAT_TONES[i % STAT_TONES.length]]}
-            accessible
-            accessibilityLabel={value === null ? label : `${label}: ${value}`}
-          >
-            {value === null ? (
-              <Skeleton height={space.xxxl} round={radius.md} />
-            ) : (
-              <Txt role="display" ltr>
-                {String(value)}
-              </Txt>
-            )}
-            <Txt role="label" color="textMuted">
-              {label}
-            </Txt>
-          </View>
+        {figures.map(([label, Icon, value], i) => (
+          <FadeUp key={label} index={i} style={styles.statCell}>
+            <View style={styles.stat} accessible accessibilityLabel={value === null ? label : `${label}: ${value}`}>
+              <View style={[styles.statName, { flexDirection: row }]}>
+                <Icon color={colors.textMuted} size={size.iconSmall} strokeWidth={size.lineBold} />
+                <Txt role="label" color="textMuted" numberOfLines={1} style={styles.flex}>
+                  {label}
+                </Txt>
+              </View>
+              {value === null ? (
+                <Skeleton height={space.xxxl} width={space.huge} round={radius.sm} />
+              ) : (
+                <Txt role="display" ltr>
+                  {String(value)}
+                </Txt>
+              )}
+            </View>
+          </FadeUp>
         ))}
       </View>
-    </Section>
+      <Txt role="caption" color="textMuted" style={styles.groupNote}>
+        {`${s.join.statsNote} ${s.join.statsHiresNote}`}
+      </Txt>
+    </View>
   );
 }
 
@@ -501,6 +603,7 @@ function StoriesSection({ own }: { own: OwnProvider }) {
 
   return (
     <Section
+      icon={MessageSquareText}
       title={s.business.storiesTitle}
       aside={stories ? f(s.business.storiesCount, { n: count }) : undefined}
       note={s.business.storiesNote}
@@ -525,7 +628,7 @@ function StoriesSection({ own }: { own: OwnProvider }) {
               aria-invalid={textError ? true : undefined}
               multiline
               maxLength={STORY_TEXT_MAX}
-              selectionColor={colors.primary}
+              selectionColor={colors.signal}
               style={inputStyle(focused === 'text', textError, true)}
             />
           </Field>
@@ -545,7 +648,7 @@ function StoriesSection({ own }: { own: OwnProvider }) {
               keyboardType="url"
               inputMode="url"
               maxLength={IMAGE_URL_MAX}
-              selectionColor={colors.primary}
+              selectionColor={colors.signal}
               // A link reads left to right in Arabic too.
               style={[inputStyle(focused === 'image', imageError), styles.ltr]}
             />
@@ -688,7 +791,7 @@ function OfferSection({ own, onSaved }: { own: OwnProvider; onSaved: (own: OwnPr
   const discountError = showErrors ? discountProblem : null;
 
   return (
-    <Section title={s.business.offerTitle} note={s.business.offerNote}>
+    <Section icon={Tag} tone="signature" title={s.business.offerTitle} note={s.business.offerNote}>
       {banner && !editing ? (
         <>
           {/* Exactly what customers see on the profile. */}
@@ -725,7 +828,7 @@ function OfferSection({ own, onSaved }: { own: OwnProvider; onSaved: (own: OwnPr
               accessibilityLabel={s.business.offerName}
               aria-invalid={titleError ? true : undefined}
               maxLength={OFFER_TITLE_MAX}
-              selectionColor={colors.primary}
+              selectionColor={colors.signal}
               style={inputStyle(focused === 'title', titleError)}
             />
           </Field>
@@ -740,7 +843,7 @@ function OfferSection({ own, onSaved }: { own: OwnProvider; onSaved: (own: OwnPr
               accessibilityLabel={s.business.offerText}
               multiline
               maxLength={OFFER_TEXT_MAX}
-              selectionColor={colors.primary}
+              selectionColor={colors.signal}
               style={inputStyle(focused === 'text', null, true)}
             />
           </Field>
@@ -758,7 +861,7 @@ function OfferSection({ own, onSaved }: { own: OwnProvider; onSaved: (own: OwnPr
               keyboardType="number-pad"
               inputMode="numeric"
               maxLength={2}
-              selectionColor={colors.primary}
+              selectionColor={colors.signal}
               style={[inputStyle(focused === 'discount', discountError), styles.short, styles.ltr]}
             />
           </Field>
@@ -857,6 +960,7 @@ function HookSection({ own, onSaved }: { own: OwnProvider; onSaved: (own: OwnPro
 
   return (
     <Section
+      icon={Megaphone}
       title={s.business.hookTitle}
       aside={until ? f(s.business.sponsoredUntil, { date: until }) : s.business.notSponsored}
     >
@@ -870,7 +974,7 @@ function HookSection({ own, onSaved }: { own: OwnProvider; onSaved: (own: OwnPro
           placeholderTextColor={colors.textSubtle}
           accessibilityLabel={s.business.hookLabel}
           maxLength={HOOK_MAX}
-          selectionColor={colors.primary}
+          selectionColor={colors.signal}
           style={inputStyle(focused)}
         />
       </Field>
@@ -918,34 +1022,77 @@ const useStyles = makeStyles((c) => ({
   inset: {
     paddingHorizontal: space.xl,
   },
-  header: {
-    alignItems: 'center',
+  // The ink hero card (as on Home): the listing, its trust pill and its two actions.
+  hero: {
+    backgroundColor: c.hero,
+    borderRadius: radius.sheet,
+    padding: space.xl,
     gap: space.lg,
-    padding: space.lg,
-    borderRadius: radius.lg,
-    backgroundColor: c.surface,
-    boxShadow: elevation.card,
+    overflow: 'hidden',
+    boxShadow: elevation.raised,
   },
-  headerActions: {
-    gap: space.sm,
+  heroRings: {
+    position: 'absolute',
+    top: -size.heroRings / 3,
   },
-  headerAction: {
-    flex: 1,
+  heroTop: {
+    alignItems: 'center',
+    gap: space.md,
   },
-  headerVerified: {
-    backgroundColor: c.accent,
-  },
-  headerPhoto: {
-    width: size.thumb,
-    height: size.thumb,
+  heroPhoto: {
+    width: size.avatarLarge,
+    height: size.avatarLarge,
     borderRadius: radius.md,
   },
   badges: {
+    flex: 1,
+    minWidth: 0,
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: space.sm,
-    marginTop: space.xs,
   },
+  // "Proof being checked" / "Not verified yet" on ink: a see-through pill, the Verified pill's shape.
+  heroStatus: {
+    height: size.badge,
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: c.heroControl,
+  },
+  heroWords: {
+    gap: space.xs,
+  },
+  heroActions: {
+    flexWrap: 'wrap',
+    gap: space.sm,
+  },
+  heroPill: {
+    minHeight: size.heroPill,
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    flexShrink: 1,
+  },
+  heroPillLabel: {
+    flexShrink: 1,
+  },
+  heroPillWhite: {
+    backgroundColor: c.surface,
+  },
+  heroPillWhitePressed: {
+    backgroundColor: c.surfaceTintStrong,
+    transform: [{ scale: press.scale }],
+  },
+  heroPillClear: {
+    backgroundColor: c.heroControl,
+  },
+  heroPillClearPressed: {
+    backgroundColor: c.heroControlPressed,
+    transform: [{ scale: press.scale }],
+  },
+  // Not verified yet: a pale-blue information block, the lock on a white square.
   locked: {
     alignItems: 'flex-start',
     gap: space.lg,
@@ -965,30 +1112,40 @@ const useStyles = makeStyles((c) => ({
   lockedAction: {
     marginTop: space.sm,
   },
-  // Two figures to a row; each a pastel tile inside the white block.
+  // "This month": a heading on the ground, white tiles, a footnote.
+  group: {
+    gap: space.md,
+    marginTop: space.sm,
+  },
+  groupHead: {
+    alignItems: 'baseline',
+    gap: space.sm,
+    paddingHorizontal: space.xs,
+  },
+  groupNote: {
+    paddingHorizontal: space.xs,
+  },
+  // Two tiles to a row; the fifth takes the whole row.
   stats: {
     flexWrap: 'wrap',
-    gap: space.sm,
+    gap: space.md,
   },
-  stat: {
+  statCell: {
     flexGrow: 1,
     flexBasis: '40%',
-    gap: space.xxs,
+  },
+  stat: {
+    gap: space.sm,
     padding: space.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    backgroundColor: c.surface,
+    boxShadow: elevation.card,
   },
-  statAlice: {
-    backgroundColor: c.accent,
+  statName: {
+    alignItems: 'center',
+    gap: space.xs + space.xxs,
   },
-  statVanilla: {
-    backgroundColor: c.signature,
-  },
-  // White on the white block, so it gets a light grey edge instead of a fill.
-  statWhite: {
-    borderWidth: size.hairline,
-    borderColor: c.border,
-  },
-  // Each part of the business is one white block on the ghost-white ground.
+  // Each part of the business is one white card on the light-grey ground.
   section: {
     backgroundColor: c.surface,
     borderRadius: radius.lg,
@@ -997,12 +1154,38 @@ const useStyles = makeStyles((c) => ({
     boxShadow: elevation.card,
   },
   sectionHead: {
-    gap: space.xxs,
-    paddingHorizontal: space.xs,
+    alignItems: 'flex-start',
+    gap: space.md,
   },
+  // The topic's line icon on a small pale-blue square (amber for the offer).
+  sectionIcon: {
+    width: size.sectionIcon,
+    height: size.sectionIcon,
+    borderRadius: radius.sm,
+    backgroundColor: c.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionIconAmber: {
+    backgroundColor: c.signature,
+  },
+  flexTight: {
+    flex: 1,
+    minWidth: 0,
+    gap: space.xxs,
+    // Centres a one-line title on the icon square.
+    minHeight: size.sectionIcon,
+    justifyContent: 'center',
+  },
+  // A long figure ("Not sponsored right now") moves under the title instead of squeezing it.
   sectionTitle: {
     alignItems: 'baseline',
-    gap: space.sm,
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    columnGap: space.sm,
+  },
+  shrink: {
+    flexShrink: 1,
   },
   form: {
     gap: space.lg,
@@ -1013,13 +1196,14 @@ const useStyles = makeStyles((c) => ({
   short: {
     width: size.button * 2,
   },
+  // The seven day chips share one row.
   days: {
-    flexWrap: 'wrap',
-    gap: space.sm,
+    gap: space.xs,
   },
-  // Outlined day chips; the chosen one solid black.
+  // Outlined day chips; the chosen one solid ink.
   day: {
-    width: size.segment + space.xs,
+    flex: 1,
+    minWidth: 0,
     height: size.segment + space.xs,
     borderRadius: radius.pill,
     borderWidth: size.hairline,

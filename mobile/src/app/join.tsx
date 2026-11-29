@@ -5,14 +5,16 @@ import { AccessibilityInfo, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, type ProviderStatus } from '@/api';
+import { FadeUp } from '@/components/FadeUp';
 import { IconButton } from '@/components/IconButton';
 import { ProviderForm } from '@/components/ProviderForm';
+import { SignalRings } from '@/components/SignalRings';
 import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
 import { Txt } from '@/components/Txt';
 import { useI18n } from '@/i18n';
 import { requireSignIn, useAuth } from '@/lib/auth';
-import { makeStyles, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
 /**
  * "List your business": a signed-in user without a listing creates one
@@ -23,7 +25,7 @@ export default function JoinScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { s, row, rtl } = useI18n();
+  const { s, row, rtl, end, alignStart } = useI18n();
   const styles = useStyles();
   const auth = useAuth();
   const signedIn = auth.status === 'signedIn';
@@ -111,16 +113,20 @@ export default function JoinScreen() {
       <ProviderForm
         mode="create"
         header={
-          // What this screen is for: one alice-blue block, as on Suggest (icon, then words).
-          <View style={styles.intro}>
-            <Store color={colors.onAccent} size={size.tileIcon} strokeWidth={size.stroke} />
+          // What this screen is for: the ink hero card, as on Home, with the signal rings
+          // at its top end corner: the shop icon on a raised square, the title, one sentence.
+          <FadeUp style={styles.intro}>
+            <SignalRings color={colors.heroLine} style={[styles.introRings, end(-size.heroRings / 3)]} />
+            <View style={[styles.introIcon, { alignSelf: alignStart }]}>
+              <Store color={colors.signalOnInk} size={size.icon} strokeWidth={size.lineBold} />
+            </View>
             <View style={styles.introWords}>
-              <Txt role="display" color="onAccent" accessibilityRole="header">
+              <Txt role="display" color="onHero" accessibilityRole="header">
                 {s.join.title}
               </Txt>
-              <Txt color="onAccent">{s.join.intro}</Txt>
+              <Txt color="onHeroMuted">{s.join.intro}</Txt>
             </View>
-          </View>
+          </FadeUp>
         }
         onSaved={(own) => {
           setDone(own.status);
@@ -151,12 +157,27 @@ const useStyles = makeStyles((c) => ({
     gap: space.md,
   },
   intro: {
-    backgroundColor: c.accent,
+    backgroundColor: c.hero,
     borderRadius: radius.sheet,
     padding: space.xl,
     gap: space.xl,
+    overflow: 'hidden',
+    boxShadow: elevation.raised,
+  },
+  introRings: {
+    position: 'absolute',
+    top: -size.heroRings / 3,
+  },
+  // A step lighter than the card, like the Jarak AI block on Home.
+  introIcon: {
+    width: size.tileIconBox,
+    height: size.tileIconBox,
+    borderRadius: radius.md,
+    backgroundColor: c.heroRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   introWords: {
-    gap: space.xs,
+    gap: space.sm,
   },
 }));

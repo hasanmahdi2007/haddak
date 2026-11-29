@@ -1,5 +1,14 @@
 import * as Location from 'expo-location';
-import { LocateFixed } from 'lucide-react-native';
+import {
+  BriefcaseBusiness,
+  Clock,
+  Images,
+  LocateFixed,
+  type LucideIcon,
+  MapPin,
+  Phone,
+  ShieldCheck,
+} from 'lucide-react-native';
 import { useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import {
   AccessibilityInfo,
@@ -63,7 +72,7 @@ interface Props {
   mode: 'create' | 'edit';
   /** The saved listing, when editing. */
   initial?: OwnProvider;
-  /** Drawn at the top of the scrolling page (the alice-blue intro block when creating). */
+  /** Drawn at the top of the scrolling page (the ink intro card when creating). */
   header?: ReactNode;
   onSaved: (own: OwnProvider) => void;
 }
@@ -230,9 +239,10 @@ async function createOnce(body: ProviderCreateInput): Promise<OwnProvider> {
 
 /**
  * The business form, used to create a listing (`join.tsx`) and to edit it
- * (`business-edit.tsx`). One white block per topic on the ghost-white ground:
- * what you do, how people reach you, where you are, opening hours, photos,
- * proof. The send button is docked under the page, above the keyboard.
+ * (`business-edit.tsx`). One white card per topic on the light-grey ground, each
+ * with its line icon on a pale-blue square: what you do, how people reach you,
+ * where you are, opening hours, photos, proof. The ink send button is docked
+ * under the page, above the keyboard.
  *
  * Errors stay hidden until the first try to send; after that they update while typing.
  */
@@ -445,13 +455,9 @@ export function ProviderForm({ mode, initial, header, onSaved }: Props) {
         {/* The only child of the scrolling page, so a position measured inside it is a scroll position. */}
         <View ref={contentRef} collapsable={false} style={[styles.column, styles.page]}>
           {header}
-          {mode === 'edit' && initial?.status === 'verified' ? (
-            <Txt role="label" color="textMuted">
-              {s.join.badgeRecheck}
-            </Txt>
-          ) : null}
+          {mode === 'edit' && initial?.status === 'verified' ? <Notice tone="info">{s.join.badgeRecheck}</Notice> : null}
 
-          <Section title={s.join.sectionAbout}>
+          <Section icon={BriefcaseBusiness} title={s.join.sectionAbout}>
             <View ref={categoryBox} collapsable={false}>
               <Field label={s.join.category} error={shown(problems.category)}>
                 <CategoryPicker
@@ -561,7 +567,7 @@ export function ProviderForm({ mode, initial, header, onSaved }: Props) {
             </Field>
           </Section>
 
-          <Section title={s.join.sectionContact}>
+          <Section icon={Phone} title={s.join.sectionContact}>
             <Field label={s.join.phone} hint={f(s.join.phoneHint, { example })} error={shown(problems.phone)}>
               <FormInput
                 inputRef={phoneRef}
@@ -598,7 +604,7 @@ export function ProviderForm({ mode, initial, header, onSaved }: Props) {
             <SwitchRow label={s.join.showCount} hint={s.join.showCountHint} value={showCount} onChange={setShowCount} />
           </Section>
 
-          <Section title={s.join.sectionPlace}>
+          <Section icon={MapPin} title={s.join.sectionPlace}>
             <Field label={s.join.area} hint={s.join.areaHint} error={shown(problems.area)}>
               <FormInput
                 inputRef={areaRef}
@@ -625,7 +631,7 @@ export function ProviderForm({ mode, initial, header, onSaved }: Props) {
             {locateFailed ? <Notice tone="info">{s.join.locationFailed}</Notice> : null}
           </Section>
 
-          <Section title={s.join.sectionHours}>
+          <Section icon={Clock} title={s.join.sectionHours}>
             <SwitchRow label={s.join.hoursToggle} hint={s.join.hoursToggleHint} value={hoursOn} onChange={setHoursOn} />
             {hoursOn ? (
               <View ref={hoursBox} collapsable={false}>
@@ -634,7 +640,7 @@ export function ProviderForm({ mode, initial, header, onSaved }: Props) {
             ) : null}
           </Section>
 
-          <Section title={s.join.sectionPhotos} note={s.join.photosNote}>
+          <Section icon={Images} title={s.join.sectionPhotos} note={s.join.photosNote}>
             <PhotoPicker
               value={photos}
               onChange={setPhotos}
@@ -643,7 +649,7 @@ export function ProviderForm({ mode, initial, header, onSaved }: Props) {
             />
           </Section>
 
-          <Section title={s.join.sectionProof} note={s.join.proofNote}>
+          <Section icon={ShieldCheck} title={s.join.sectionProof} note={s.join.proofNote}>
             {proofNotice ? <Notice tone="info">{proofNotice}</Notice> : null}
             <ProofPicker value={proof} onChange={setProof} verified={initial?.status === 'verified'} />
           </Section>
@@ -669,20 +675,30 @@ export function ProviderForm({ mode, initial, header, onSaved }: Props) {
   );
 }
 
-/** A white block on the ghost-white ground: a title, an optional one-line note, then its fields. */
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+/**
+ * A white card on the light-grey ground: the topic's line icon on a small pale-blue
+ * square, the title and an optional one-line note beside it, then its fields.
+ */
+function Section({ icon: Icon, title, note, children }: { icon: LucideIcon; title: string; note?: string; children: ReactNode }) {
+  const { colors } = useTheme();
+  const { row } = useI18n();
   const styles = useStyles();
   return (
     <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <Txt role="headline" accessibilityRole="header">
-          {title}
-        </Txt>
-        {note ? (
-          <Txt role="label" color="textMuted">
-            {note}
+      <View style={[styles.sectionHead, { flexDirection: row }]}>
+        <View style={styles.sectionIcon}>
+          <Icon color={colors.signal} size={size.iconSmall} strokeWidth={size.lineBold} />
+        </View>
+        <View style={styles.sectionWords}>
+          <Txt role="headline" accessibilityRole="header">
+            {title}
           </Txt>
-        ) : null}
+          {note ? (
+            <Txt role="label" color="textMuted">
+              {note}
+            </Txt>
+          ) : null}
+        </View>
       </View>
       {children}
     </View>
@@ -703,7 +719,7 @@ interface ChipGroupProps<T extends string> {
 
 /**
  * One choice from a few, as pill chips (like the distance chips): outlined when
- * not chosen, solid black with white words when chosen. 36 dp to the eye, 48 dp
+ * not chosen, solid ink with white words when chosen. 36 dp to the eye, 48 dp
  * to the finger through hitSlop. Wraps to a second line on a narrow phone.
  */
 function ChipGroup<T extends string>({ label, options, value, onChange, text, clearable, style }: ChipGroupProps<T>) {
@@ -746,7 +762,10 @@ interface FormInputProps extends Omit<TextInputProps, 'style'> {
   onReveal: (node: InputHost | null) => void;
 }
 
-/** A grey pill field (a block when multiline) that keeps itself above the keyboard when focused. */
+/**
+ * A grey pill field (a block when multiline) that keeps itself above the keyboard when
+ * focused. Its edges (focus, error) come from Field.tsx.
+ */
 function FormInput({ error, ltr, inputRef, onReveal, multiline, ...rest }: FormInputProps) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -765,7 +784,7 @@ function FormInput({ error, ltr, inputRef, onReveal, multiline, ...rest }: FormI
       }}
       onBlur={() => setFocused(false)}
       placeholderTextColor={colors.textSubtle}
-      selectionColor={colors.primary}
+      selectionColor={colors.signal}
       accessibilityHint={error ?? rest.accessibilityHint}
       aria-invalid={error ? true : undefined}
       style={[inputStyle(focused, error, multiline), ltr ? styles.ltr : null]}
@@ -797,8 +816,24 @@ const useStyles = makeStyles((c) => ({
     boxShadow: elevation.card,
   },
   sectionHead: {
+    alignItems: 'flex-start',
+    gap: space.md,
+  },
+  sectionIcon: {
+    width: size.sectionIcon,
+    height: size.sectionIcon,
+    borderRadius: radius.sm,
+    backgroundColor: c.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Centres a one-line title on the icon square; a note runs under it.
+  sectionWords: {
+    flex: 1,
+    minWidth: 0,
     gap: space.xxs,
-    paddingHorizontal: space.xs,
+    minHeight: size.sectionIcon,
+    justifyContent: 'center',
   },
   ltr: {
     writingDirection: 'ltr',
@@ -821,6 +856,7 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.pill,
     borderWidth: size.hairline,
     borderColor: c.border,
+    backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -832,8 +868,11 @@ const useStyles = makeStyles((c) => ({
   chipPressed: {
     backgroundColor: c.surfaceInset,
   },
+  // The dock: white over a hairline, like a bottom bar, so the ink button stands clear of the page.
   dock: {
-    backgroundColor: c.background,
+    backgroundColor: c.surface,
+    borderTopWidth: size.hairline,
+    borderTopColor: c.border,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
   },

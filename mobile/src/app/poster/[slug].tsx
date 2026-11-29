@@ -17,7 +17,7 @@ import { ar } from '@/i18n/ar';
 import { en } from '@/i18n/en';
 import { claimUrl, shareUrl } from '@/lib/links';
 import { useAsync } from '@/lib/useAsync';
-import { makeStyles, radius, size, space, useTheme, type TypeRole } from '@/theme';
+import { elevation, makeStyles, radius, size, space, useTheme, type TypeRole } from '@/theme';
 
 /** The app's general link, for the building poster (the domain is not registered yet). */
 const APP_URL = 'https://haddak.app';
@@ -102,7 +102,7 @@ export default function PosterScreen() {
           <BuildingPoster url={url} width={paperWidth} />
         )}
         <Button label={s.poster.share} icon={Share2} onPress={share} />
-        {canPrint ? <Button label={s.poster.print} icon={Printer} variant="tonal" onPress={() => window.print()} /> : null}
+        {canPrint ? <Button label={s.poster.print} icon={Printer} variant="white" onPress={() => window.print()} /> : null}
         <Txt role="label" color="textMuted" center>
           {canPrint ? s.poster.printWebHint : s.poster.printHint}
         </Txt>
@@ -126,7 +126,7 @@ export default function PosterScreen() {
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}>
         <View style={[styles.column, styles.page]}>
-          {/* Which poster: a grey pill track with two segments, like List / Map on Results. */}
+          {/* Which poster: a white pill track with two segments, the chosen one ink. */}
           <View style={[styles.track, { flexDirection: row }]} accessibilityRole="tablist" accessibilityLabel={s.poster.kindLabel}>
             {kinds.map(({ key, label, icon: Icon }) => {
               const active = kind === key;
@@ -139,7 +139,12 @@ export default function PosterScreen() {
                   onPress={() => setKind(key)}
                   hitSlop={{ top: size.segmentSlop, bottom: size.segmentSlop }}
                   android_ripple={{ color: colors.surfaceTintStrong }}
-                  style={[styles.segment, { flexDirection: row }, active ? styles.segmentActive : null]}
+                  style={({ pressed }) => [
+                    styles.segment,
+                    { flexDirection: row },
+                    active ? styles.segmentActive : null,
+                    pressed && !active ? styles.segmentPressed : null,
+                  ]}
                 >
                   <Icon color={active ? colors.onPrimary : colors.text} size={size.iconSmall} strokeWidth={size.lineBold} />
                   <Txt role="label" color={active ? 'onPrimary' : 'text'} numberOfLines={1}>
@@ -332,12 +337,13 @@ const useStyles = makeStyles((c) => ({
     paddingTop: space.sm,
     gap: space.lg,
   },
-  // A segmented control: alice-blue track, the chosen segment a black pill.
+  // A segmented control: a white track on the ground, the chosen segment an ink pill.
   track: {
     padding: space.xs,
     gap: space.xs,
     borderRadius: radius.pill,
-    backgroundColor: c.accent,
+    backgroundColor: c.surface,
+    boxShadow: elevation.card,
   },
   segment: {
     flex: 1,
@@ -351,6 +357,9 @@ const useStyles = makeStyles((c) => ({
   },
   segmentActive: {
     backgroundColor: c.primary,
+  },
+  segmentPressed: {
+    backgroundColor: c.surfaceTint,
   },
   // The sheet of paper: pure white with dark ink in both themes (qrPaper / qrInk).
   paper: {

@@ -19,7 +19,7 @@ interface Props {
  * small switch at the end. The switch is the one from the "Verified only"
  * filter (VerifiedFilter.tsx): off is a mid-grey track with an empty thumb at
  * the start; on is an ink track with a white thumb and a check at the end.
- * The block itself stays grey; the on state is the black track.
+ * The block itself stays grey (a step darker while pressed); the on state is the ink track.
  *
  * The whole block is the touch target. To a screen reader it is a switch.
  */
@@ -38,7 +38,7 @@ export function SwitchRow({ label, hint, value, onChange }: Props) {
       aria-checked={value}
       onPress={() => onChange(!value)}
       android_ripple={{ color: colors.surfaceTintStrong }}
-      style={[styles.block, { flexDirection: row }]}
+      style={({ pressed }) => [styles.block, { flexDirection: row }, pressed ? styles.pressed : null]}
     >
       <View style={styles.words}>
         <Txt role="bodyStrong">{label}</Txt>
@@ -75,6 +75,9 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.md,
     backgroundColor: c.surfaceInset,
     overflow: 'hidden',
+  },
+  pressed: {
+    backgroundColor: c.surfaceTint,
   },
   words: {
     flex: 1,
