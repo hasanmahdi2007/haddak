@@ -136,7 +136,7 @@ export function HoursEditor({ value, onChange, errorDay, onFieldFocus }: Props) 
                 keyboardType="number-pad"
                 inputMode="numeric"
                 maxLength={5}
-                selectionColor={colors.primary}
+                selectionColor={colors.signal}
                 // Times read left to right in Arabic too.
                 style={[inputStyle(focused === id, wrong ? 'error' : null), styles.time]}
               />
@@ -145,7 +145,7 @@ export function HoursEditor({ value, onChange, errorDay, onFieldFocus }: Props) 
         };
 
         return (
-          <View key={day} style={styles.day}>
+          <View key={day} style={[styles.day, day === DAY_KEYS[0] ? null : styles.dayDivided]}>
             <Pressable
               accessibilityRole="switch"
               accessibilityLabel={dayName}
@@ -201,11 +201,16 @@ const useStyles = makeStyles((c) => ({
     minWidth: 0,
   },
   list: {
-    gap: space.xs,
+    gap: space.none,
   },
+  // One grouped list: the days split by hairlines.
   day: {
     gap: space.sm,
-    paddingBottom: space.sm,
+    paddingVertical: space.sm,
+  },
+  dayDivided: {
+    borderTopWidth: size.hairline,
+    borderTopColor: c.divider,
   },
   dayHead: {
     minHeight: size.touch,
@@ -251,5 +256,6 @@ const useStyles = makeStyles((c) => ({
   },
   copy: {
     alignSelf: 'center',
+    marginTop: space.xs,
   },
 }));

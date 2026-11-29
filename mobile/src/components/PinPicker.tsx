@@ -90,7 +90,7 @@ const useStyles = makeStyles((c) => ({
     height: size.mapPicker,
     borderRadius: radius.lg,
     overflow: 'hidden',
-    backgroundColor: c.surfaceTint,
+    backgroundColor: c.surfaceInset,
   },
   // Pinned to all four edges: a native map sized by flex alone can measure as zero on Android.
   map: {

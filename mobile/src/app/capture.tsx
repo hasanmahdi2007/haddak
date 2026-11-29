@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft, ArrowRight, Camera, KeyRound, LogIn, MapPin, RefreshCw } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, Camera, CircleCheck, KeyRound, LogIn, MapPin, RefreshCw } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Image, KeyboardAvoidingView, Platform, ScrollView, Share, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,7 +21,7 @@ import { cleanPhone, PHONE_EXAMPLE, PHONE_PATTERN } from '@/lib/phone';
 import { withTimeout } from '@/lib/timeout';
 import { uploadImage } from '@/lib/upload';
 import { useAsync } from '@/lib/useAsync';
-import { makeStyles, radius, size, space, useTheme } from '@/theme';
+import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
 /** Give up on a GPS fix after this long; "Pin again" tries once more. */
 const PIN_TIMEOUT_MS = 15000;
@@ -127,7 +127,7 @@ function CaptureForm() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { s, f, row } = useI18n();
+  const { s, f, row, mirror } = useI18n();
   const styles = useStyles();
   const inputStyle = useInputStyle();
   const nameRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -267,7 +267,12 @@ function CaptureForm() {
     return (
       <ScrollView contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + space.xxl }]}>
         <View style={[styles.result, changed ? styles.resultDone : styles.resultSame]} accessibilityLiveRegion="polite">
-          <Txt role="title" color={changed ? 'onAccent' : 'text'}>
+          {changed ? (
+            <View style={[styles.resultMark, { flexDirection: row }]}>
+              <CircleCheck color={colors.signal} size={size.iconLarge} strokeWidth={size.lineBold} />
+            </View>
+          ) : null}
+          <Txt role="headline" color={changed ? 'onAccent' : 'text'}>
             {outcomeTitle(result)}
           </Txt>
           <Txt role="bodyStrong" color={changed ? 'onAccent' : 'text'}>
@@ -304,9 +309,14 @@ function CaptureForm() {
       >
         {/* The sign: one big target to open the camera, then the picture with Retake. */}
         <View style={styles.block}>
-          <Txt role="title" accessibilityRole="header">
-            {s.capture.photo}
-          </Txt>
+          <View style={[styles.blockHead, { flexDirection: row }]}>
+            <View style={styles.blockIcon}>
+              <Camera color={colors.signal} size={size.iconSmall} strokeWidth={size.lineBold} />
+            </View>
+            <Txt role="title" accessibilityRole="header" style={styles.flex}>
+              {s.capture.photo}
+            </Txt>
+          </View>
           {photo ? (
             <>
               <Image
@@ -330,8 +340,14 @@ function CaptureForm() {
         </View>
 
         {/* The pin: from the phone's GPS, never typed. */}
-        <View style={[styles.pinRow, { flexDirection: row }]}>
-          <MapPin color={colors.text} size={size.icon} strokeWidth={size.stroke} />
+        <View style={[mirror(styles.pinRow), { flexDirection: row }]}>
+          <View style={[styles.blockIcon, pin.state === 'failed' ? styles.blockIconProblem : null]}>
+            <MapPin
+              color={pin.state === 'failed' ? colors.danger : colors.signal}
+              size={size.iconSmall}
+              strokeWidth={size.lineBold}
+            />
+          </View>
           <Txt role="label" color={pin.state === 'failed' ? 'danger' : 'text'} style={styles.flex} accessibilityLiveRegion="polite">
             {pin.state === 'locating'
               ? s.capture.pinLocating
@@ -361,7 +377,7 @@ function CaptureForm() {
               accessibilityLabel={s.capture.name}
               maxLength={100}
               returnKeyType="next"
-              selectionColor={colors.primary}
+              selectionColor={colors.signal}
               style={inputStyle(focused === 'name')}
             />
           </Field>
@@ -377,7 +393,7 @@ function CaptureForm() {
               keyboardType="phone-pad"
               inputMode="tel"
               maxLength={24}
-              selectionColor={colors.primary}
+              selectionColor={colors.signal}
               // A phone number reads left to right in Arabic too.
               style={[inputStyle(focused === 'phone'), styles.ltr]}
             />
@@ -425,26 +441,45 @@ const useStyles = makeStyles((c) => ({
     paddingTop: space.sm,
     gap: space.md,
   },
-  // White blocks on the ground, one per topic, like the business form.
+  // White cards on the ground, one per topic, like the business form.
   block: {
-    gap: space.md,
+    gap: space.lg,
     padding: space.lg,
     borderRadius: radius.lg,
     backgroundColor: c.surface,
+    boxShadow: elevation.card,
+  },
+  blockHead: {
+    alignItems: 'center',
+    gap: space.md,
+  },
+  // The topic's line icon on a small pale-blue square, as in the business form.
+  blockIcon: {
+    width: size.sectionIcon,
+    height: size.sectionIcon,
+    borderRadius: radius.sm,
+    backgroundColor: c.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  blockIconProblem: {
+    backgroundColor: c.dangerSoft,
   },
   photo: {
     width: '100%',
     aspectRatio: 1 / size.capturePhotoRatio,
     borderRadius: radius.md,
-    backgroundColor: c.accentSoft,
+    backgroundColor: c.surfaceInset,
   },
   pinRow: {
     alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.md,
+    gap: space.md,
+    paddingStart: space.md,
+    paddingEnd: space.sm,
     paddingVertical: space.sm,
     borderRadius: radius.lg,
     backgroundColor: c.surface,
+    boxShadow: elevation.card,
   },
   ltr: {
     writingDirection: 'ltr',
@@ -456,19 +491,25 @@ const useStyles = makeStyles((c) => ({
     alignSelf: 'center',
     gap: space.sm,
     paddingHorizontal: space.lg,
-    paddingTop: space.sm,
-    backgroundColor: c.background,
+    paddingTop: space.md,
+    backgroundColor: c.surface,
+    borderTopWidth: size.hairline,
+    borderTopColor: c.border,
   },
-  // Done: alice blue, like the app's other done notices. Nothing changed: plain white.
+  // Done: pale blue with a blue check, like the app's other done notices. Nothing changed: a plain white card.
   result: {
     gap: space.sm,
     padding: space.xl,
     borderRadius: radius.sheet,
+  },
+  resultMark: {
+    marginBottom: space.xs,
   },
   resultDone: {
     backgroundColor: c.accent,
   },
   resultSame: {
     backgroundColor: c.surface,
+    boxShadow: elevation.card,
   },
 }));

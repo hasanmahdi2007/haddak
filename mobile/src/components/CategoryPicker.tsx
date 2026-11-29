@@ -89,7 +89,7 @@ export function CategoryPicker({ label, value, onChange, error, onSearchFocus }:
               accessibilityLabel={s.join.categorySearch}
               autoCorrect={false}
               returnKeyType="search"
-              selectionColor={colors.primary}
+              selectionColor={colors.signal}
               style={[styles.searchInput, font, NO_FOCUS_RING, { textAlign, writingDirection }]}
             />
           </View>
@@ -155,10 +155,10 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     gap: space.sm,
   },
-  // The choices: a grey block with a white search pill inset at its top.
+  // The choices: a faint grey block with a white search pill inset at its top.
   panel: {
     borderRadius: radius.lg,
-    backgroundColor: c.surfaceTint,
+    backgroundColor: c.surfaceInset,
     overflow: 'hidden',
     paddingBottom: space.sm,
   },
@@ -169,6 +169,8 @@ const useStyles = makeStyles((c) => ({
     margin: space.sm,
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
+    borderWidth: size.hairline,
+    borderColor: c.border,
     backgroundColor: c.surface,
   },
   searchInput: {
@@ -191,6 +193,6 @@ const useStyles = makeStyles((c) => ({
     paddingVertical: space.xs,
   },
   pressed: {
-    backgroundColor: c.surfaceTintStrong,
+    backgroundColor: c.surfaceTint,
   },
 }));
