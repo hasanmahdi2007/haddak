@@ -7,6 +7,7 @@ import { setStoryQueue } from '@/lib/storyQueue';
 import { timeAgo } from '@/lib/time';
 import { makeStyles, opacity, radius, size, space } from '@/theme';
 
+import { useCategoryHue } from './CategoryIcon';
 import { Photo } from './Photo';
 import { StoryRing } from './StoryRing';
 import { Txt } from './Txt';
@@ -54,6 +55,22 @@ export function StoriesRow({ coords, radiusM, ready, onOpen }: Props) {
   if (groups.length === 0) return null;
 
   return <StoriesStrip title={s.stories.nearby} groups={groups} onOpen={onOpen} />;
+}
+
+/**
+ * No photo: the first letter of the name in white on the colour of the provider's
+ * category group (a slate square when the group is not known yet).
+ */
+function Initial({ provider }: { provider: ProviderSummary }) {
+  const styles = useStyles();
+  const hue = useCategoryHue(provider.category.icon, provider.category.id);
+  return (
+    <View style={[styles.fill, styles.initial, hue ? { backgroundColor: hue } : null]}>
+      <Txt role="headline" color="onPrimary" center content>
+        {provider.name.trim().charAt(0).toUpperCase()}
+      </Txt>
+    </View>
+  );
 }
 
 interface StripProps {
@@ -107,15 +124,11 @@ export function StoriesStrip({ title, groups, onOpen, style }: StripProps) {
                 <Photo
                   uri={provider.cover_photo_url}
                   fallbackIcon={provider.category.icon}
+                  categoryId={provider.category.id}
                   style={styles.fill}
                 />
               ) : (
-                // No photo: the first letter of the name on the alice-blue block.
-                <View style={[styles.fill, styles.initial]}>
-                  <Txt role="headline" color="onAccent" center content>
-                    {provider.name.trim().charAt(0).toUpperCase()}
-                  </Txt>
-                </View>
+                <Initial provider={provider} />
               )}
             </StoryRing>
             <View style={styles.words}>
@@ -159,7 +172,7 @@ const useStyles = makeStyles((c) => ({
     alignSelf: 'stretch',
   },
   initial: {
-    backgroundColor: c.accentSoft,
+    backgroundColor: c.textSubtle,
     alignItems: 'center',
     justifyContent: 'center',
   },

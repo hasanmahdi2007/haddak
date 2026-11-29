@@ -1,11 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft, ArrowRight, Badge, List, Map as MapIcon, SearchX, WifiOff, X, Zap } from 'lucide-react-native';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, type PriceCurrency, type PriceUnit, type ProviderSummary, type SearchSort } from '@/api';
 import { Button } from '@/components/Button';
+import { FadeUp } from '@/components/FadeUp';
 import { IconButton } from '@/components/IconButton';
 import { ProviderCard } from '@/components/ProviderCard';
 import { RadiusChips } from '@/components/RadiusChips';
@@ -23,7 +24,7 @@ import { groupDigits } from '@/lib/numbers';
 import { formatPrice } from '@/lib/price';
 import { parseRadius, radiusPhrase, widerRadius, type RadiusM } from '@/lib/radius';
 import { useAsync } from '@/lib/useAsync';
-import { usePagedSearch, type PagedParams } from '@/lib/usePagedSearch';
+import { PAGE_SIZE, usePagedSearch, type PagedParams } from '@/lib/usePagedSearch';
 import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
 type ViewMode = 'list' | 'map';
@@ -46,24 +47,26 @@ const MAP_LIMIT = 100;
 /** Fewer results than this, with a wider distance left: offer it under the list (UX rules, 2026-11-24). */
 const FEW_RESULTS = 5;
 
-/** A loading card in the shape of ProviderCard: photo, two lines, a badge, the facts strip. */
+/** A loading card in the shape of ProviderCard: photo, name, "category · area", the facts line, the Verified pill. */
 function CardSkeleton() {
   const styles = useStyles();
   const { row } = useI18n();
   return (
-    <View style={styles.skeletonCard}>
-      <View style={[styles.skeletonTop, { flexDirection: row }]}>
-        <Skeleton width={size.thumb} height={size.thumb} round={radius.md} />
-        <View style={styles.skeletonLines}>
-          {/* Shaped like the card: name, "category · area", then the Verified pill. */}
-          <Skeleton width="70%" height={space.lg + space.xxs} round={radius.pill} />
-          <Skeleton width="45%" height={space.md} round={radius.pill} />
-          <Skeleton width={size.thumb} height={size.badge} round={radius.pill} style={styles.skeletonPill} />
-        </View>
+    <View style={[styles.skeletonCard, { flexDirection: row }]}>
+      <Skeleton width={size.thumb} height={size.thumb} round={radius.md} />
+      <View style={styles.skeletonLines}>
+        <Skeleton width="70%" height={space.lg + space.xxs} round={radius.pill} />
+        <Skeleton width="50%" height={space.md} round={radius.pill} />
+        <Skeleton width="62%" height={space.md} round={radius.pill} />
+        <Skeleton width={size.thumb} height={size.badge} round={radius.pill} style={styles.skeletonPill} />
       </View>
-      <View style={styles.skeletonFacts} />
     </View>
   );
+}
+
+/** A list row: it fades up when it came with the first page; rows of later pages just appear. */
+function ListEntrance({ animate, index, children }: { animate: boolean; index: number; children: ReactNode }) {
+  return animate ? <FadeUp index={index}>{children}</FadeUp> : <View>{children}</View>;
 }
 
 export default function ResultsScreen() {
@@ -200,6 +203,8 @@ export default function ResultsScreen() {
   // and only when browsing a category or everyone (a search by name stays a plain list).
   // Each one is taken out of the list below, so nobody is shown twice.
   const items = search.items;
+  // Cards fade up as the first page lands (the list is new then); the next 20 just appear.
+  const firstPage = new Set(items.slice(0, PAGE_SIZE).map((item) => item.id));
   const sponsoredItems = q ? [] : items.filter((item) => item.sponsored).slice(0, MAX_SPONSORED);
   const sponsoredIds = new Set(sponsoredItems.map((item) => item.id));
   const listItems = items.filter((item) => !sponsoredIds.has(item.id));
@@ -214,21 +219,13 @@ export default function ResultsScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      {/* One header: who and how many, the List / Map switch, then distance and the verified filter. */}
+      {/* One header: back and the List / Map switch, the title and count, then distance and the filters. */}
       <View style={styles.header}>
         <View style={styles.column}>
           <View style={[mirror(styles.bar), { flexDirection: row }]}>
             <IconButton icon={BackIcon} label={s.common.back} onPress={goBack} />
-            <View style={styles.titles}>
-              <Txt role="headline" numberOfLines={1} accessibilityRole="header">
-                {title}
-              </Txt>
-              <Txt role="label" color="textMuted" numberOfLines={1} accessibilityLiveRegion="polite">
-                {subtitle}
-              </Txt>
-            </View>
 
-            {/* List / Map: both words always on screen, the chosen one filled ink. */}
+            {/* List / Map: a white segmented track, both words always on screen, the chosen one filled ink. */}
             <View
               accessibilityRole="tablist"
               accessibilityLabel={s.results.viewToggle}
@@ -246,7 +243,7 @@ export default function ResultsScreen() {
                     onPress={() => chooseMode(key)}
                     // 36 dp to the eye; hitSlop makes the touch target 48.
                     hitSlop={{ top: size.segmentSlop, bottom: size.segmentSlop }}
-                    android_ripple={{ color: colors.accentSoft }}
+                    android_ripple={{ color: colors.surfaceTintStrong }}
                     style={[styles.switchItem, { flexDirection: row }, active ? styles.switchActive : null]}
                   >
                     <Icon
@@ -263,13 +260,20 @@ export default function ResultsScreen() {
             </View>
           </View>
 
-          <View style={[styles.filters, { flexDirection: row }]}>
-            <RadiusChips value={radiusM} onChange={setRadiusM} style={styles.radius} />
-            <VerifiedFilter verifiedOnly={verifiedOnly} onChange={setVerifiedOnly} />
+          <View style={styles.titles}>
+            <Txt role="display" numberOfLines={2} accessibilityRole="header">
+              {title}
+            </Txt>
+            <Txt role="label" color="textMuted" numberOfLines={1} accessibilityLiveRegion="polite">
+              {subtitle}
+            </Txt>
           </View>
 
+          <RadiusChips value={radiusM} onChange={setRadiusM} style={styles.radius} />
+
           <View style={[styles.extraFilters, { flexDirection: row }]}>
-            {/* Always there: outlined when off; on, it turns black like the other filters. */}
+            <VerifiedFilter verifiedOnly={verifiedOnly} onChange={setVerifiedOnly} />
+            {/* Always there: a white chip when off; on, it turns ink like the other filters. */}
             <Pressable
               accessibilityRole="switch"
               accessibilityLabel={s.results.availableFilter}
@@ -391,8 +395,8 @@ export default function ResultsScreen() {
             data={listItems}
             keyExtractor={(item) => item.id}
             // `plain`: a sponsored provider outside the section is drawn as an ordinary card.
-            renderItem={({ item }) => (
-              <>
+            renderItem={({ item, index }) => (
+              <ListEntrance animate={firstPage.has(item.id)} index={index}>
                 {item.id === firstUnverifiedId ? (
                   <View
                     style={[styles.unverifiedHead, { flexDirection: row }]}
@@ -400,8 +404,8 @@ export default function ResultsScreen() {
                     accessibilityRole="header"
                     accessibilityLabel={`${s.results.unverifiedDivider}. ${s.results.unverifiedDividerBody}`}
                   >
-                    <Badge color={colors.textSubtle} size={size.iconSmall} strokeWidth={size.stroke} />
-                    <Txt role="label" color="text">
+                    <Badge color={colors.textMuted} size={size.iconSmall} strokeWidth={size.lineBold} />
+                    <Txt role="bodyStrong" color="text">
                       {s.results.unverifiedDivider}
                     </Txt>
                     <Txt role="label" color="textMuted" style={styles.unverifiedBody} numberOfLines={2}>
@@ -415,7 +419,7 @@ export default function ResultsScreen() {
                   onPress={() => openProvider(item)}
                   onOpenStory={() => openStory(item)}
                 />
-              </>
+              </ListEntrance>
             )}
             ListHeaderComponent={
               sponsoredItems.length > 0 ? (
@@ -426,21 +430,22 @@ export default function ResultsScreen() {
                     accessibilityRole="header"
                     accessibilityLabel={s.sponsored.sectionLabel}
                   >
-                    <Txt role="title">{s.sponsored.section}</Txt>
+                    <Txt role="headline">{s.sponsored.section}</Txt>
                     <Txt role="label" color="textMuted">
                       {s.sponsored.sectionNote}
                     </Txt>
                   </View>
-                  {sponsoredItems.map((item) => (
-                    <ProviderCard
-                      key={item.id}
-                      provider={item}
-                      onPress={() => openProvider(item)}
-                      onOpenStory={() => openStory(item)}
-                    />
+                  {sponsoredItems.map((item, index) => (
+                    <FadeUp key={item.id} index={index}>
+                      <ProviderCard
+                        provider={item}
+                        onPress={() => openProvider(item)}
+                        onOpenStory={() => openStory(item)}
+                      />
+                    </FadeUp>
                   ))}
                   {listItems.length > 0 ? (
-                    <Txt role="title" accessibilityRole="header" style={styles.restHead}>
+                    <Txt role="headline" accessibilityRole="header" style={styles.restHead}>
                       {s.sponsored.rest}
                     </Txt>
                   ) : null}
@@ -456,10 +461,13 @@ export default function ResultsScreen() {
                 {/* Few results and a wider distance left: offer it, never a dead end. */}
                 {offerWider && wider ? (
                   <View style={styles.few}>
+                    <View style={styles.fewIcon}>
+                      <MapIcon color={colors.onSignal} size={size.icon} strokeWidth={size.lineBold} />
+                    </View>
                     <Txt role="title" color="onAccent">
                       {plural(s.results.few, search.total, { where: radiusPhrase(s, radiusM) })}
                     </Txt>
-                    <Txt role="body" color="textMuted">
+                    <Txt role="body" color="onAccent">
                       {s.results.fewBody}
                     </Txt>
                     <Button
@@ -521,8 +529,11 @@ const useStyles = makeStyles((c) => ({
     maxWidth: size.maxContent,
     alignSelf: 'center',
   },
+  // The header sits on the ground; a hairline under it marks where the list scrolls.
   header: {
     paddingBottom: space.md,
+    borderBottomWidth: size.hairline,
+    borderBottomColor: c.border,
   },
   content: {
     flex: 1,
@@ -530,20 +541,26 @@ const useStyles = makeStyles((c) => ({
   },
   bar: {
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: space.xs,
     // The back button has its own 12 dp of air around the arrow, so the bar starts closer to the edge.
     paddingStart: space.xs,
     paddingEnd: space.lg,
     paddingTop: space.xs,
-    paddingBottom: space.sm,
   },
+  // The title in `display`, like a large page title, with the count under it.
   titles: {
-    flex: 1,
-    minWidth: 0,
+    gap: space.xxs,
+    paddingHorizontal: space.lg,
+    paddingTop: space.xs,
+    paddingBottom: space.lg,
   },
-  // List / Map: an alice-blue segmented track; the chosen segment is a black pill with white words.
+  // List / Map: a white segmented track with a light edge (as on sign-in); the chosen segment
+  // is an ink pill with white words.
   switch: {
-    backgroundColor: c.accent,
+    backgroundColor: c.surface,
+    borderWidth: size.hairline,
+    borderColor: c.border,
     borderRadius: radius.pill,
     padding: space.xxs,
     gap: space.xxs,
@@ -560,20 +577,16 @@ const useStyles = makeStyles((c) => ({
   switchActive: {
     backgroundColor: c.primary,
   },
-  filters: {
-    alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-  },
   radius: {
-    flex: 1,
+    marginHorizontal: space.lg,
   },
-  // The assistant's filters: black pills (the selected state) with an X that removes them.
+  // The filter chips: Verified only, Available now, then the assistant's filters as ink
+  // pills (the chosen state) with an X that removes them.
   extraFilters: {
     flexWrap: 'wrap',
     gap: space.sm,
     paddingHorizontal: space.lg,
-    paddingTop: space.md,
+    paddingTop: space.sm,
   },
   extraFilter: {
     minHeight: size.segment,
@@ -584,15 +597,15 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.primary,
     overflow: 'hidden',
   },
-  // Off: an outlined pill, like every unselected chip.
+  // Off: a white chip with a light grey edge, like every unchosen chip.
   extraFilterOff: {
-    backgroundColor: 'transparent',
+    backgroundColor: c.surface,
     borderWidth: size.hairline,
     borderColor: c.border,
   },
   list: {
     paddingHorizontal: space.lg,
-    paddingTop: space.xs,
+    paddingTop: space.lg,
   },
   separator: {
     height: space.md,
@@ -607,12 +620,21 @@ const useStyles = makeStyles((c) => ({
     gap: space.sm,
     minHeight: size.touch,
   },
-  // "Only 3 places within 1 km": the alice-blue info block with a black button to go wider.
+  // "Only 3 places within 1 km": the pale-blue info block, a blue map square, and an ink button to go wider.
   few: {
     backgroundColor: c.accent,
     borderRadius: radius.lg,
     padding: space.xl,
     gap: space.sm,
+  },
+  fewIcon: {
+    width: size.touch - space.sm,
+    height: size.touch - space.sm,
+    borderRadius: radius.md,
+    backgroundColor: c.signal,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.xs,
   },
   fewButton: {
     marginTop: space.sm,
@@ -626,22 +648,19 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'baseline',
     justifyContent: 'space-between',
     gap: space.md,
-    paddingHorizontal: space.xs,
   },
   restHead: {
     marginTop: space.lg,
-    paddingHorizontal: space.xs,
   },
   // "Not verified yet: Haddak hasn't checked these": a hairline and one quiet line, no box.
   unverifiedHead: {
     alignItems: 'center',
     gap: space.sm,
-    marginTop: space.sm,
+    marginTop: space.md,
     marginBottom: space.md,
-    paddingTop: space.md,
-    paddingHorizontal: space.xs,
+    paddingTop: space.lg,
     borderTopWidth: size.hairline,
-    borderTopColor: c.divider,
+    borderTopColor: c.border,
   },
   unverifiedBody: {
     flex: 1,
@@ -657,17 +676,10 @@ const useStyles = makeStyles((c) => ({
   skeletonPill: {
     marginTop: space.xs,
   },
-  skeletonTop: {
-    gap: space.md,
-  },
   skeletonLines: {
     flex: 1,
     gap: space.sm,
-    paddingTop: space.xs,
-  },
-  skeletonFacts: {
-    height: space.xxl + space.lg,
-    borderRadius: radius.md,
-    backgroundColor: c.surfaceInset,
+    paddingTop: space.xxs,
   },
 }));
+

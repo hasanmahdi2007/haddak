@@ -561,6 +561,11 @@ export const size = {
   timeField: 84,
 
   // Fresh redesign, results list, map and the shared parts (add new sizes here).
+  /** A row on Saved: the photo (or the category's colour square) at its start. */
+  savedThumb: 56,
+  /** A group's colour square on All categories (white icon inside), and the small one on a filtered group's title. */
+  groupSquare: 44,
+  groupSquareSmall: 32,
 
   // Fresh redesign, provider profile, reviews and stories (add new sizes here).
 

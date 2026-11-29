@@ -1,8 +1,9 @@
-import { Banknote, MapPin } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Animated, Pressable, View } from 'react-native';
 
 import type { ProviderSummary } from '@/api';
 import { useI18n } from '@/i18n';
+import { usePressScale } from '@/lib/usePressScale';
 import { elevation, makeStyles, opacity, press, radius, size, space, useTheme } from '@/theme';
 
 import {
@@ -21,6 +22,9 @@ import { Rating } from './Rating';
 import { StoryRing } from './StoryRing';
 import { Txt } from './Txt';
 
+// The press shrink runs on the card itself, so the list's layout never moves.
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 interface Props {
   provider: ProviderSummary;
   onPress: () => void;
@@ -33,25 +37,68 @@ interface Props {
   plain?: boolean;
 }
 
+/** A small middle dot between two facts; screen readers skip it. */
+function FactDot() {
+  return (
+    <Txt role="data" color="textSubtle" accessibilityElementsHidden importantForAccessibility="no">
+      ·
+    </Txt>
+  );
+}
+
 /**
- * One search result: a white card lifted off the ground by the one soft shadow.
- * Top: photo, name, "category · area", then the trust line. A verified provider
- * gets the black Verified pill; one that is not gets the grey "Not verified" pill,
- * and "Listed by the community" when nobody has claimed the listing.
- * Bottom: a faint inset strip that keeps rating, distance and price in the same three
- * columns on every card, so a list can be compared at a glance.
+ * The facts, tidy, as food and travel apps write them: "★ 4.7 (55) · 700 m" on one
+ * line (the star in the rating colour beside its number), then the price on its own
+ * line, since providers type it themselves and it can be long ("Service from $25").
+ * Shared with the card docked on the map.
+ */
+export function ProviderFacts({ provider }: { provider: ProviderSummary }) {
+  const { row, distance } = useI18n();
+  const styles = useStyles();
+  return (
+    <View style={styles.factsBlock}>
+      <View style={[styles.facts, { flexDirection: row }]}>
+        <Rating rating={provider.avg_rating} count={provider.review_count} />
+        {provider.distance_m !== null ? (
+          <>
+            <FactDot />
+            <Txt role="data" numberOfLines={1}>
+              {distance(provider.distance_m)}
+            </Txt>
+          </>
+        ) : null}
+      </View>
+      {provider.price_text ? (
+        <Txt role="data" numberOfLines={2} content>
+          {provider.price_text}
+        </Txt>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * One search result, at the level of the big delivery and travel apps: a white card on
+ * the ground with the one soft shadow. The photo at the start (or, without one, the
+ * category's white icon on its group's colour square); then the name in `title`,
+ * "category · area" muted, the facts line, and the trust line: the blue Verified pill
+ * (or the outlined "Not verified" one, and "Listed by the community" when nobody has
+ * claimed the listing), the paid marks, and the open status or Available now.
  *
- * Sponsored (paid, shown above the results): the same card as a solid alice-blue
- * block, with a small vanilla "Sponsored" pill and one line written by the sponsor.
- * Text on alice-blue is dark in both themes.
+ * Sponsored (paid, shown in its own section above the results): the same white card
+ * with the amber "Sponsored" pill, and the sponsor's one line in a pale amber strip
+ * along its bottom.
  *
- * A provider with an update gets a ring around the photo (StoryRing), and one
- * with a running offer gets an ink tag with the offer's title.
+ * A provider with an update gets a thin blue ring around the photo (StoryRing), and
+ * one with a running offer gets an amber tag with the offer's title.
+ * Pressed, the card springs down to 97 %.
  */
 export function ProviderCard({ provider, onPress, onOpenStory, plain = false }: Props) {
   const { colors } = useTheme();
   const { s, f, row, plural, categoryName, distance } = useI18n();
   const styles = useStyles();
+  const pressScale = usePressScale(press.scale);
+  const [pressed, setPressed] = useState(false);
   const place = `${categoryName(provider.category)} · ${provider.area_name}`;
   const sponsored = provider.sponsored === true && !plain;
   const hasStory = provider.has_active_story === true;
@@ -79,7 +126,7 @@ export function ProviderCard({ provider, onPress, onOpenStory, plain = false }: 
     .join(', ');
 
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={spoken}
       accessibilityHint={s.results.openProfile}
@@ -98,43 +145,41 @@ export function ProviderCard({ provider, onPress, onOpenStory, plain = false }: 
         else onPress();
       }}
       onPress={onPress}
+      onPressIn={() => {
+        setPressed(true);
+        pressScale.onPressIn();
+      }}
+      onPressOut={() => {
+        setPressed(false);
+        pressScale.onPressOut();
+      }}
       android_ripple={{ color: colors.surfaceTint }}
-      style={({ pressed }) => [
-        styles.card,
-        pressed ? styles.pressed : null,
-        sponsored ? styles.sponsored : null,
-        sponsored && pressed ? styles.sponsoredPressed : null,
-      ]}
+      style={[styles.card, pressed ? styles.pressed : null, { transform: [{ scale: pressScale.scale }] }]}
     >
       <View style={[styles.top, { flexDirection: row }]}>
-        {/* The ring is ink on the alice-blue sponsored card, vanilla everywhere else. */}
         <Pressable
           disabled={!canOpenStory}
           onPress={onOpenStory}
           accessible={false}
-          style={({ pressed }) => (pressed ? styles.thumbPressed : null)}
+          style={({ pressed: photoPressed }) => (photoPressed ? styles.thumbPressed : null)}
         >
-          <StoryRing
-            active={hasStory}
-            box={size.thumb}
-            round={radius.md}
-            tone={sponsored ? 'ink' : 'signature'}
-          >
-            <Photo uri={provider.cover_photo_url} fallbackIcon={provider.category.icon} style={styles.thumb} />
+          <StoryRing active={hasStory} box={size.thumb} round={radius.md}>
+            <Photo
+              uri={provider.cover_photo_url}
+              fallbackIcon={provider.category.icon}
+              categoryId={provider.category.id}
+              style={styles.thumb}
+            />
           </StoryRing>
         </Pressable>
         <View style={styles.main}>
-          <Txt role="title" color={sponsored ? 'onAccent' : 'text'} numberOfLines={2} content>
+          <Txt role="title" numberOfLines={2} content>
             {provider.name}
           </Txt>
-          <Txt role="label" color={sponsored ? 'onAccent' : 'textMuted'} numberOfLines={1}>
+          <Txt role="label" color="textMuted" numberOfLines={1}>
             {place}
           </Txt>
-          {sponsored && provider.sponsor_hook ? (
-            <Txt role="bodyStrong" color="onAccent" numberOfLines={2} content>
-              {provider.sponsor_hook}
-            </Txt>
-          ) : null}
+          <ProviderFacts provider={provider} />
           {provider.banner_title ? (
             <View style={[styles.offer, { flexDirection: row }]}>
               <OfferTag title={provider.banner_title} />
@@ -146,42 +191,20 @@ export function ProviderCard({ provider, onPress, onOpenStory, plain = false }: 
             {provider.featured && !sponsored ? <FeaturedTag /> : null}
             {provider.founding_member && !sponsored ? <FoundingBadge /> : null}
             {provider.claimed || sponsored ? null : <CommunityLabel />}
-            {provider.available_now ? (
-              <AvailableTag decorative />
-            ) : (
-              <OpenStatus open={provider.open_now} onPastel={sponsored} />
-            )}
+            {provider.available_now ? <AvailableTag decorative /> : <OpenStatus open={provider.open_now} />}
           </View>
         </View>
       </View>
 
-      <View style={[styles.facts, sponsored ? styles.factsOnAccent : null, { flexDirection: row }]}>
-        <View style={[styles.fact, styles.factRating, { flexDirection: row }]}>
-          <Rating rating={provider.avg_rating} count={provider.review_count} />
+      {/* The sponsor's own line, in a pale amber strip: paid words, clearly set apart. */}
+      {sponsored && provider.sponsor_hook ? (
+        <View style={styles.hook}>
+          <Txt role="bodyStrong" numberOfLines={2} content>
+            {provider.sponsor_hook}
+          </Txt>
         </View>
-        <View style={[styles.fact, styles.factDistance, { flexDirection: row }]}>
-          {provider.distance_m !== null ? (
-            <>
-              <MapPin color={colors.textSubtle} size={size.iconSmall} strokeWidth={size.stroke} />
-              <Txt role="data" numberOfLines={1}>
-                {distance(provider.distance_m)}
-              </Txt>
-            </>
-          ) : null}
-        </View>
-        <View style={[styles.fact, styles.factPrice, { flexDirection: row }]}>
-          {provider.price_text ? (
-            <>
-              <Banknote color={colors.textSubtle} size={size.iconSmall} strokeWidth={size.stroke} />
-              {/* Prices are typed by providers and can be long: two lines rather than cut off. */}
-              <Txt role="data" numberOfLines={2} style={styles.priceText} content>
-                {provider.price_text}
-              </Txt>
-            </>
-          ) : null}
-        </View>
-      </View>
-    </Pressable>
+      ) : null}
+    </AnimatedPressable>
   );
 }
 
@@ -196,14 +219,6 @@ const useStyles = makeStyles((c) => ({
   },
   pressed: {
     backgroundColor: c.surfaceInset,
-    transform: [{ scale: press.scale }],
-  },
-  sponsored: {
-    backgroundColor: c.accent,
-  },
-  sponsoredPressed: {
-    backgroundColor: c.accent,
-    opacity: opacity.pressed,
   },
   top: {
     gap: space.md,
@@ -216,13 +231,23 @@ const useStyles = makeStyles((c) => ({
   thumbPressed: {
     opacity: opacity.pressed,
   },
-  offer: {
-    marginTop: space.xs,
-  },
   main: {
     flex: 1,
     minWidth: 0,
     gap: space.xxs,
+  },
+  factsBlock: {
+    gap: space.xxs,
+    marginTop: space.xxs,
+  },
+  facts: {
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: space.xs + space.xxs,
+    rowGap: space.xxs,
+  },
+  offer: {
+    marginTop: space.xs,
   },
   badges: {
     flexWrap: 'wrap',
@@ -231,34 +256,10 @@ const useStyles = makeStyles((c) => ({
     rowGap: space.xs,
     marginTop: space.sm,
   },
-  // The faint inset strip inside the white card (white on the alice-blue sponsored card).
-  facts: {
-    backgroundColor: c.surfaceInset,
+  hook: {
+    backgroundColor: c.signatureSoft,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
-    gap: space.sm,
-  },
-  factsOnAccent: {
-    backgroundColor: c.surface,
-  },
-  fact: {
-    alignItems: 'center',
-    gap: space.xs,
-    minHeight: space.xxl,
-  },
-  // Fixed proportions: the columns line up from card to card.
-  factRating: {
-    flex: 5,
-  },
-  factDistance: {
-    flex: 4,
-  },
-  factPrice: {
-    flex: 8,
-  },
-  priceText: {
-    flex: 1,
-    minWidth: 0,
   },
 }));

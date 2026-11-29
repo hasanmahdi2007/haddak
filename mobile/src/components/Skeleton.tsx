@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useReduceMotion } from '@/lib/useReduceMotion';
 import { motion, opacity, radius, useTheme } from '@/theme';
 
 interface Props {
@@ -10,23 +11,15 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-/** A placeholder block that pulses gently while content loads. Still when Reduce Motion is on. */
+/**
+ * A soft grey (`surfaceTint`) placeholder that breathes gently while content loads: the
+ * only motion in the app that repeats. Still when Reduce Motion is on. Draw skeletons
+ * inside the same white card the content will have, so nothing jumps when it lands.
+ */
 export function Skeleton({ width = '100%', height, round = radius.sm, style }: Props) {
   const { colors } = useTheme();
+  const reduceMotion = useReduceMotion();
   const [pulse] = useState(() => new Animated.Value(1));
-  const [reduceMotion, setReduceMotion] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (active) setReduceMotion(enabled);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (reduceMotion) return undefined;
@@ -47,7 +40,7 @@ export function Skeleton({ width = '100%', height, round = radius.sm, style }: P
   return (
     <Animated.View
       style={[
-        { width, height, borderRadius: round, backgroundColor: colors.surfaceTint, opacity: pulse },
+        { width, height, borderRadius: round, backgroundColor: colors.surfaceTint, opacity: reduceMotion ? 1 : pulse },
         style,
       ]}
     />

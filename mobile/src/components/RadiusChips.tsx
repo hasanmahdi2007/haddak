@@ -14,8 +14,8 @@ interface Props {
 
 /**
  * One choice of four: 500 m, 1 km, 5 km, City.
- * A row of pill chips: outlined (light grey edge, no fill) when not chosen, solid
- * black with white words when chosen.
+ * A row of pill chips, the app's one chip language: white with a light grey edge when
+ * not chosen, solid ink with white words when chosen (Home, Results, filters).
  * Each segment is 36 dp high to the eye; hitSlop above and below makes the touch
  * target 48 dp without making the control any taller.
  */
@@ -67,6 +67,7 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.pill,
     borderWidth: size.hairline,
     borderColor: c.border,
+    backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.xs,
@@ -77,6 +78,6 @@ const useStyles = makeStyles((c) => ({
     borderColor: c.primary,
   },
   segmentPressed: {
-    backgroundColor: c.surfaceInset,
+    backgroundColor: c.surfaceTint,
   },
 }));

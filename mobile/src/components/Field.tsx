@@ -10,14 +10,15 @@ import { Txt, useTypeScale } from './Txt';
 /**
  * The form parts shared by sign-in and My business. They follow the Suggest form
  * (src/app/suggest.tsx): a label set in to line up with the typed text, a grey
- * pill field whose edge turns ink on focus and red on an error, then a hint or
+ * pill field whose edge turns signal blue on focus (Haddak's focus colour, as on Home's
+ * search bar) and red on an error, then a hint or
  * the error under it.
  */
 
 /** Space between the edge of a pill field and the text inside it. */
 export const FIELD_INSET = space.xl;
 
-// Web only: the field's own ink edge shows focus, so the browser's ring is turned off.
+// Web only: the field's own blue edge shows focus, so the browser's ring is turned off.
 const NO_FOCUS_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 interface FieldProps {
@@ -101,7 +102,7 @@ type NoticeTone = 'error' | 'info' | 'success';
 
 const NOTICE_ICON: Record<NoticeTone, LucideIcon> = { error: CircleAlert, info: Info, success: CircleCheck };
 
-/** A short message in its own block: red-soft for a failure, white for information, alice blue for done. */
+/** A short message in its own block: red-soft for a failure, white for information, pale blue (`accent`) for done. */
 export function Notice({ tone = 'error', children }: { tone?: NoticeTone; children: string }) {
   const { colors } = useTheme();
   const { row } = useI18n();
@@ -166,7 +167,7 @@ const useStyles = makeStyles((c) => ({
     textAlignVertical: 'top',
   },
   focused: {
-    borderColor: c.primary,
+    borderColor: c.signal,
   },
   errorEdge: {
     borderColor: c.danger,

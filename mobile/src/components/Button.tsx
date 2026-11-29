@@ -1,8 +1,9 @@
 import type { LucideIcon } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { ActivityIndicator, Animated, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useI18n } from '@/i18n';
+import { usePressScale } from '@/lib/usePressScale';
 import { makeStyles, opacity, press, radius, size, space, useTheme, type ColorTokens } from '@/theme';
 
 import { Txt } from './Txt';
@@ -15,16 +16,21 @@ const VARIANTS: Record<
   ButtonVariant,
   { bg: ColorName | null; pressed: ColorName; fg: ColorName; border: ColorName | null }
 > = {
+  // Ink with white words: the main action on any screen.
   primary: { bg: 'primary', pressed: 'primaryPressed', fg: 'onPrimary', border: null },
   whatsapp: { bg: 'whatsapp', pressed: 'whatsappPressed', fg: 'onWhatsapp', border: null },
+  // Soft grey with ink words: a second action beside a primary one.
   tonal: { bg: 'surfaceTint', pressed: 'surfaceTintStrong', fg: 'onPrimarySoft', border: null },
-  // An outlined pill: a light grey edge and no fill; the words say what it does.
-  outline: { bg: null, pressed: 'surfaceTint', fg: 'primary', border: 'border' },
+  // A thin ink edge and ink words, no fill (Airbnb's "Show all"): it reads on white and on the ground.
+  outline: { bg: null, pressed: 'surfaceTint', fg: 'primary', border: 'primary' },
   // Emergency numbers only.
   danger: { bg: 'danger', pressed: 'dangerPressed', fg: 'onDanger', border: null },
-  // A quiet action on a grey or pastel block.
+  // A quiet action on the grey ground or on a pale-blue or amber block.
   white: { bg: 'surface', pressed: 'surfaceTintStrong', fg: 'onPrimarySoft', border: null },
 };
+
+// The press shrink runs on the button itself, so its size and place stay the caller's.
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 interface ButtonProps {
   label: string;
@@ -46,7 +52,10 @@ interface ButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** The one button shape in the app: a pill. Variants change colour only. */
+/**
+ * The one button shape in the app: a pill. Variants change colour only. Pressed, it
+ * darkens a step and springs down to 97 % (and back), the app's one press.
+ */
 export function Button({
   label,
   onPress,
@@ -65,20 +74,30 @@ export function Button({
   const { colors } = useTheme();
   const { row, rtl } = useI18n();
   const styles = useStyles();
+  const pressScale = usePressScale(press.scale);
+  const [pressed, setPressed] = useState(false);
   const v = VARIANTS[variant];
   const fg = colors[v.fg];
   const inactive = disabled || loading;
 
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
+      onPressIn={() => {
+        setPressed(true);
+        pressScale.onPressIn();
+      }}
+      onPressOut={() => {
+        setPressed(false);
+        pressScale.onPressOut();
+      }}
       android_ripple={{ color: colors[v.pressed] }}
-      style={({ pressed }) => [
+      style={[
         styles.base,
         compact ? styles.compact : null,
         large ? styles.large : null,
@@ -86,8 +105,8 @@ export function Button({
         v.bg ? { backgroundColor: colors[pressed ? v.pressed : v.bg] } : null,
         !v.bg && pressed ? { backgroundColor: colors[v.pressed] } : null,
         v.border ? { borderWidth: size.hairline, borderColor: colors[v.border] } : null,
-        pressed ? styles.pressed : null,
         disabled ? styles.disabled : null,
+        { transform: [{ scale: pressScale.scale }] },
         style,
       ]}
     >
@@ -115,7 +134,7 @@ export function Button({
           </Txt>
         </>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -144,9 +163,6 @@ const useStyles = makeStyles(() => ({
   },
   label: {
     flexShrink: 1,
-  },
-  pressed: {
-    transform: [{ scale: press.scale }],
   },
   disabled: {
     opacity: opacity.disabled,
