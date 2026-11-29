@@ -82,6 +82,20 @@ export const ar: Strings = {
     search: 'فتّش',
     everyone: 'كل اللي حدّك',
     everyoneHint: 'كل الفئات، الأعلى تقييماً بالأول',
+    banners: {
+      availableTitle: 'فاضيين هلّق',
+      availableBody: 'ناس بيقدروا يجوا اليوم.',
+      availableCta: 'شوف مين',
+      verifiedTitle: 'مفحوصين باليد',
+      verifiedBody: 'بس اللي ورّجونا إثبات.',
+      verifiedCta: 'شوف الموثّقين',
+      pricesTitle: 'السعر قبل ما تتّصل',
+      pricesBody: 'اعرف قدّيش بتكلّف الشغلة عادةً.',
+      pricesCta: 'تصفّح',
+      businessTitle: 'عندك محل أو صنعة؟',
+      businessBody: 'سجّلها ببلاش وخلّي جيرانك يلاقوك.',
+      businessCta: 'سجّلها',
+    },
   },
 
   categories: {

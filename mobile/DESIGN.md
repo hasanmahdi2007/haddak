@@ -2,95 +2,85 @@
 
 The visual rules for the Haddak app, as built. The code mirror of this file is `src/theme/tokens.ts`: change both together. Screens and components use tokens only, never a raw colour or size.
 
-Status: rebuilt on 2026-11-16 after the founder rejected the earlier teal design; refined and re-coloured several times on 2026-11-17. **Re-themed on 2026-11-17 as "Pastel"** (founder approval, from his reference: a soft, modern pastel dashboard): ghost-white ground, white and alice-blue blocks, vanilla as the signature highlight, eerie black for actions and the selected state, Urbanist for Latin text. Same day, the founder removed honeydew: **no green anywhere** except WhatsApp's own button. This replaces the purple and tangerine palette everywhere.
+Status: **re-designed on 2026-11-29 as "Fresh"**. The founder looked at three directions and chose the clean standard of the apps people here already use (Toters, Talabat, Careem), with one steer: *what matters most is not the layout but the visuals: pictures, colours, little animations and banners.* So the layouts stay familiar and the effort goes into colour, 3D illustrations, banners and small motion. The previous look ("Pastel": ghost white, alice blue, vanilla, black, Urbanist) is saved at git tag `design-pastel-v1` (restore with `git checkout design-pastel-v1 -- mobile/`).
 
-## Direction: Pastel
+## Direction: Fresh
 
-A ghost-white page with white cards and pastel blocks on it, black for everything you press or have chosen. Very round, mostly flat: colour blocks do the separating, shadows are barely there.
+A white, airy app with one confident colour. Haddak blue is the brand: the Home header, every filled button, the chosen chip, the Verified pill. Sun yellow marks Haddak's special moments. Colour you can *see* comes from pictures: glossy 3D illustrations on soft tinted squares, and banners that slide by on Home.
 
-- **Ghost white** (`background`) is the page. **White** (`surface`) is a plain card. **Alice blue** (`accent`, `hero`) is the main tinted block: the Home hero, the List / Map track, info panels, the sponsored card, done notices, a verified profile's hero. **Vanilla** (`signature`) is the highlight: Jarak AI, Sponsored, offers, "Available now". **Eerie black** (`primary`) is filled buttons, the selected chip or segment, round arrow buttons and the Verified pill.
-- **Chips:** outlined when not chosen (1 dp `border` edge, no fill), solid black with white words when chosen. Distance, filters, the hours and day choices.
-- **Round black arrow buttons** (black disc, white arrow): the Ask entry's send, the corner of every category tile, "Everyone nearby", the assistant's summary row.
-- **The surface rule.** On the ground: white cards (`elevation.card`, now very soft) and pastel blocks (no shadow). Inside a white card: a faint `surfaceInset` (ghost white) inset, or a pastel tile; a white tile inside a white card gets a `border` edge instead of a fill. Never a grey block inside a grey block.
-- **Feel:** calm, light, crafted; clean and airy, like a well-made dashboard.
-- **Scene:** a person on an Android phone in daylight, in the street or at home, who needs someone now. Light theme with strong contrast.
-- **Signature:** vanilla for Haddak's special moments, and the small black Verified pill for trust.
-- **Refused:** green tints (honeydew, mint), purple, tangerine, gradients, glass, heavy shadows, coloured side stripes, white text on pastel, pastel as a text or line colour, a list-of-rows look.
+- **Ground and cards.** A faint cool-grey ground (`background`), white cards (`surface`) with a soft two-layer shadow. Inside a white card, insets are the ground colour.
+- **Haddak blue** (`primary`, `hero`, `trust`) is for pressing, choosing and trusting: filled buttons, the chosen chip or segment, round arrow buttons, the Verified pill, links, and the full-width Home header (white words on it).
+- **Sun yellow** (`signature`) is the highlight, always with dark words: the Ask Jarak AI card, Sponsored, offers, Available now.
+- **Four tints** (`tintBlue`, `tintSun`, `tintPeach`, `tintRose`) sit behind illustrations: category tiles and banners take them in turn, so neighbours never match.
+- **Pictures.** Every top-level category group has a 3D illustration (Microsoft Fluent Emoji 3D, MIT licence, `assets/illustrations/`, licence file beside them; mapping in `src/components/Illustration.tsx`). Banners, empty states and the Ask card use the same set. UI icons stay Lucide line icons; illustrations are pictures, never the only label of a control.
+- **Motion, a little.** Things land: cards and tiles fade up 10 dp in 280 ms, the first eight staggered by 45 ms. The banner strip slides every 4.5 s and stops while touched. Presses shrink (97 %, tiles and banners 95 %). Nothing loops on its own except the banner strip; under Reduce Motion everything appears at once and the strip stays still.
+- **Feel:** fresh, friendly, trustworthy; the polish of a big delivery app, with a Lebanese voice in the words.
+- **Scene:** an Android phone in daylight, on mobile data, someone who needs a person now. Light theme, strong contrast.
+- **Refused:** gradients on UI, glass, dark neon, emoji characters as icons, green anywhere except WhatsApp's own button, motion that delays a tap.
 
 ## Colour
 
-Each colour has one job. This table matches `src/theme/tokens.ts` value for value (checked 2026-11-17). The app ships the light theme only; the dark palette stays in `tokens.ts` for reference.
+Each colour has one job. This table matches `src/theme/tokens.ts` value for value (2026-11-29). The app ships the light theme only; the dark palette stays in `tokens.ts` for reference.
 
 | Token | Light | Job |
 |---|---|---|
-| `background` | `#F6F5FA` Ghost White | Page ground, sheets |
-| `surface` | `#FFFFFF` White | Plain cards, tiles, sections, the Ask entry, the card over the map |
-| `surfaceInset` | `#F6F5FA` | Insets inside a white card: facts strip, today's hours, my review, posted updates, the switch row, pressed cards |
-| `surfaceTint` / `surfaceTintStrong` | `#EEEDF3` / `#E3E2E9` | Fields, `tonal` buttons, skeletons, grey close discs / their pressed state |
-| `primary` / `primaryPressed` / `onPrimary` | `#212121` / `#3A3A3A` / `#FFFFFF` | Eerie Black: filled buttons, the selected chip or segment, round arrow buttons, the saved count, applied filters |
-| `onPrimarySoft` | `#212121` | Words and icons of a quiet action on grey |
-| `primarySoft` | `#D8DFE9` | Alice blue for positive marks: the confirmed-hires and "Hired through Haddak" pills |
-| `trust` / `onTrust` | `#212121` / `#FFFFFF` | The Verified pill and the verified map disc: black with a white check and white words. Small marks only |
-| `accent` / `onAccent` | `#D8DFE9` Alice Blue / `#212121` | The main tinted block: Featured, the sponsored card, List / Map and poster tracks, intro blocks, info panels, done notices, a verified profile or listing block, stat tiles, the assistant's summary row |
-| `accentSoft` | `#E6EBF2` | The block behind a missing photo or a name initial |
-| `accentStrong` / `accentWash` | `#4F6077` / `rgba(79, 96, 119, 0.12)` | Slate edge and fill of the map's search circle; the text cursor |
-| `hero` / `onHero` / `onHeroMuted` | `#D8DFE9` / `#212121` / `#55575E` | The alice-blue Home block (and a written update in the story viewer): black words, grey supporting line |
-| `heroControl` / `heroControlPressed` | `rgba(255, 255, 255, 0.65)` / `#FFFFFF` | Soft white pills with black words inside the hero ("Use my location", "Search by name") |
-| `signature` / `onSignature` | `#EFF0A3` Vanilla / `#212121` | The highlight: the Jarak AI mark, Sponsored, offer pills and the offer block, "Available now", stat tiles, the claim card, the sponsored map mark |
-| `signaturePressed` | `#E2E388` | Vanilla while held |
-| `signatureStrong` | `#8A851C` | Deep olive-yellow for thin lines on white, the ground or vanilla: the story ring, the sponsored ring on a map pin |
-| `signatureSoft` | `#F7F7D4` | A pale vanilla wash (kept for future use) |
-| `text` / `textMuted` / `textSubtle` | `#212121` / `#55575E` / `#5A5C63` | Text |
-| `border` | `#D6D5DD` | The light grey edge of outlined chips and pills, and of a white tile inside a white card |
-| `divider` | `#ECEBF1` | Hairlines inside a white card and above the profile action bar |
-| `outline` | `#8A8C93` | Control boundaries that must reach 3:1 (switch tracks, empty radio marks, unrated stars) |
-| `rating` | `#B97A00` | Rating stars only |
-| `danger` / `dangerSoft` / `onDangerSoft` / `dangerPressed` / `onDanger` | `#B3261E` / `#FBE4E1` / `#7A1410` / `#931F18` / `#FFFFFF` | Errors and the assistant's emergency block only |
-| `whatsapp` / `whatsappPressed` / `onWhatsapp` | `#25D366` / `#1EB958` / `#062E17` | The WhatsApp button only: the one green in the app |
-| `scrim` / `onScrim` | `rgba(33, 33, 33, 0.72)` / `#FFFFFF` | Behind controls on photos, behind a sheet |
-| `qrPaper` / `qrInk` | `#FFFFFF` / `#212121` | The share sticker and the poster |
+| `background` / `surfaceInset` | `#F5F7FB` | Page ground, sheets; insets inside a white card |
+| `surface` | `#FFFFFF` | Cards, tiles, sections, the search bar |
+| `surfaceTint` / `surfaceTintStrong` | `#EFF2F7` / `#E3E8F0` | Fields, `tonal` buttons, skeletons, grey discs / pressed |
+| `primary` / `primaryPressed` / `onPrimary` | `#1A56F0` / `#1546C7` / `#FFFFFF` | Haddak blue: filled buttons, chosen chip or segment, round arrow buttons, counts |
+| `onPrimarySoft` | `#1A56F0` | Words of a quiet action (tonal, white, outline buttons) |
+| `primarySoft`, `accent`, `tintBlue` | `#E8EEFF` | Pale blue: info panels, done notices, Featured, positive marks |
+| `accentSoft` | `#EEF2FF` | Behind a missing photo or a name initial |
+| `accentStrong` / `accentWash` | `#1A56F0` / `rgba(26,86,240,.10)` | The map's search circle; the text cursor |
+| `trust` / `onTrust` | `#1A56F0` / `#FFFFFF` | The Verified pill and map disc |
+| `hero` / `onHero` / `onHeroMuted` | `#1A56F0` / `#FFFFFF` / `#E6EDFF` | The blue Home header and a written update block |
+| `heroControl` / `heroControlPressed` | `rgba(255,255,255,.18)` / `.30` | See-through white pills on the blue header |
+| `signature` / `signaturePressed` / `onSignature` | `#FFC83D` / `#F5B820` / `#111827` | Sun yellow: Ask Jarak AI, Sponsored, offers, Available now |
+| `signatureSoft`, `tintSun` | `#FFF4D6` | Pale sun: the claim card, a banner, a tile |
+| `signatureStrong` | `#A86F00` | Thin amber lines on white: the story ring |
+| `tintPeach` / `tintRose` | `#FFEADF` / `#FFE8EE` | Tiles and banners behind illustrations |
+| `text` / `textMuted` / `textSubtle` | `#111827` / `#4B5563` / `#4F5664` | Text |
+| `border` / `divider` / `outline` | `#E3E6EE` / `#EEF0F5` / `#80869A` | Edges of outlined chips; hairlines; control boundaries (3:1) |
+| `rating` | `#F5A400` | Rating stars (always beside the number) |
+| `danger` family | `#D92D20` and others | Errors and the assistant's emergency block only |
+| `whatsapp` family | `#25D366` and others | The WhatsApp button only: the one green in the app |
 
 Rules:
 
-- **No green** except WhatsApp. "Open now" is a small solid black dot and the words; success states and confirmed hires are alice blue; Verified is the black pill.
-- **Black is for pressing and choosing.** Filled buttons, the chosen chip or segment, round arrow buttons. Unchosen chips are outlined.
-- **Vanilla marks Haddak's special moments** (Jarak AI, Sponsored, offers, Available now) and is always a fill with black words. As a thin line it is `signatureStrong`.
-- **Pastels are fills only.** Text on alice blue and vanilla is always black (`onAccent`, `onSignature`), never white, and a pastel is never a text colour.
-- Contrast (WCAG AA, checked 2026-11-17): `text` 12:1 or more on every fill (ghost white 14.8, alice blue 12.0, vanilla 13.5); `textMuted` 5.4:1 and `textSubtle` 5.0:1 or more on alice blue and every grey, 6.1:1 and 5.6:1 on vanilla; white on `primary` 16:1 (11:1 pressed); `signatureStrong` 3.9:1 on white, 3.5:1 on the ground, 3.2:1 on vanilla; `outline` 3.4:1 on white, 3.1:1 on the ground. The story ring is never the only sign of an update (the stories row says "time ago" in words).
-- One elevation system (`elevation` in `tokens.ts`, drawn with `boxShadow`): `card` is a barely-there `0 1px 2px rgba(33,33,33,.03), 0 6px 20px rgba(33,33,33,.04)` on white cards on the ground; `float` (`0 8px 24px rgba(33,33,33,.16)`) only for the card docked over the map. Pastel blocks and anything inside a card have none.
+- **Blue is for pressing, choosing and trust.** Never a big decorative block, except the Home header.
+- **Yellow is a fill with dark words**, never a text colour. As a thin line it is `signatureStrong`.
+- **Tints are fills only**, with `text` on them.
+- Contrast (WCAG AA, checked 2026-11-29): `text` 15:1 or more on every fill; `textMuted` 4.9:1 or more everywhere (sun yellow included); white on `primary` 5.8:1 (pressed 7.7:1); `onHeroMuted` 4.9:1 on the header; `primary` as text on pale blue 5.0:1; `outline` 3.4:1 on white, 3.3:1 on the ground.
+- One elevation system (`elevation`): `card` (soft, two layers) on white cards; `raised` for the white search bar on the blue header; `float` for the card docked over the map. Tinted tiles and banners have none.
 
 ## Type
 
-Latin text is **Urbanist** (Regular 400, Medium 500, SemiBold 600, Bold 700, from `@expo-google-fonts/urbanist`, loaded in `src/app/_layout.tsx`). Urbanist has no Arabic letters, so Arabic keeps **Beiruti** (titles) and **Readex Pro** (text and controls). `Txt` picks the set: the Arabic set when the app is in Arabic or the words themselves are Arabic (a provider's Arabic name, the language pill), Urbanist otherwise; text fields use `useTypeScale()` from `Txt.tsx`. Sizes scale with the system font size (`allowFontScaling` stays on).
+Latin text is **Rubik** (400, 500, 600, 700, `@expo-google-fonts/rubik`, loaded in `src/app/_layout.tsx`): soft corners that sit well next to the 3D pictures. Arabic keeps **Beiruti** (titles) and **Readex Pro** (text and controls); `Txt` picks the set. Sizes follow the system font size.
 
 | Role | Latin (`type`) | Arabic (`typeArabic`) | Use |
 |---|---|---|---|
-| `display` | Urbanist Medium 32 / 38, -0.8 | Beiruti Bold 30 / 38 | The question on Home, a provider's name, intro blocks, stat figures |
-| `poster` | Urbanist SemiBold 40 / 46, -1 | Beiruti Bold 38 / 48 | A short written update, the offer's discount figure |
-| `headline` | Urbanist SemiBold 22 / 28, -0.4 | Beiruti Bold 22 / 30 | The wordmark, screen-bar titles, section titles |
-| `title` | Urbanist SemiBold 18 / 24, -0.2 | Beiruti SemiBold 18 / 26 | Card names, titles inside a card, fact values |
-| `body` / `bodyStrong` | Urbanist 400 / 600, 15 / 22 | Readex Pro 400 / 500, 15 / 24 | Reading text |
-| `action` | Urbanist 600, 15 / 22 | Readex Pro 600, 15 / 22 | Buttons, category tiles |
-| `data` | Urbanist 600, 14 / 20 | Readex Pro 500, 14 / 20 | Rating, distance, price |
-| `label` | Urbanist 500, 13 / 18 | Readex Pro 500, 13 / 20 | Supporting lines, chips, segments |
-| `caption` | Urbanist 500, 12 / 16 | Readex Pro 400, 12 / 18 | Dates, small notes |
-| `badge` | Urbanist 600, 12 / 16 | Readex Pro 500, 12 / 18 | Words in a badge pill, map pin names |
-| `bodyLarge` / `bodyLargeStrong` | Urbanist 400 / 600, 17 / 24 | Readex Pro 400 / 500, 17 / 26 | The assistant's reading text, card lines and facts |
-| `actionLarge` | Urbanist 600, 17 / 24 | Readex Pro 600, 17 / 24 | Large buttons |
-| `input` | Urbanist 400, 20 / 28 | Readex Pro 400, 20 / 30 | What the user types to the assistant |
+| `display` | Rubik Bold 28 / 34, -0.5 | Beiruti Bold 30 / 38 | The question on Home, a provider's name |
+| `poster` | Rubik Bold 36 / 42, -0.8 | Beiruti Bold 38 / 48 | A short written update, an offer's figure |
+| `headline` | Rubik SemiBold 20 / 26, -0.3 | Beiruti Bold 22 / 30 | Screen-bar and section titles, banner titles |
+| `title` | Rubik SemiBold 17 / 22 | Beiruti SemiBold 18 / 26 | Card names |
+| `body` / `bodyStrong` | Rubik 400 / 500, 15 / 22 | Readex Pro 400 / 500 | Reading text |
+| `action` | Rubik 500, 15 / 20 | Readex Pro 600 | Buttons, chips, tile names |
+| `data` | Rubik 500, 14 / 20 | Readex Pro 500 | Rating, distance, price |
+| `label` / `caption` / `badge` | Rubik 400 13 / 400 12 / 500 12 | Readex Pro | Supporting lines, dates, badge words |
+| `bodyLarge`, `actionLarge`, `input` | 17, 17, 20 | Readex Pro | The assistant, a step bigger on purpose |
 
-Titles are large and light-to-medium, set slightly tight (negative letter-spacing in Latin only; Arabic is never letter-spaced). The assistant is a step bigger on purpose: it is made for people who rarely use a phone. One `display` per screen at most; every screen bar uses `headline`. Section titles get more air above than below (Home: 28 above, 12 below).
+## Shape, space and motion
 
-## Shape and space
-
-- Radius: `lg` 24 for cards, tiles and white sections; `sheet` 28 for the Home hero, big pastel blocks and the top corners of the profile sheet and bottom sheets; `md` 16 for thumbnails, icon wells, stat tiles and insets inside a card; `sm` 10 for small marks (the Jarak AI mark); `pill` for buttons, fields, chips and segmented controls. An inner radius is always smaller than the card around it.
-- Spacing: a 4-point scale on an 8-point rhythm. 16 at the page edge, 12 between cards and tiles, 12 to 16 inside a card, 20 inside the hero and big blocks. Clean and airy.
-- Icons: Lucide line icons, 1.75 stroke (`size.stroke`), 2 (`lineBold`) at 16 dp. 16 dp in pills, fact rows and arrow discs, 20 dp in buttons, 24 dp in icon buttons and tile wells.
-- Touch targets are 48 dp. Compact controls are 36 to 40 dp to the eye and reach 48 with `hitSlop`. The assistant's main actions are 56 dp (`size.buttonLarge`); the Home entry is 72 dp (`size.askEntry`). Round arrow discs: 28 dp (`size.arrowDisc`) as a mark inside a larger target, 48 to 56 dp when they are the button.
-- Motion only marks a state change (120 to 200 ms). No entrance animations.
-- Press feedback: buttons, cards, tiles and the Ask entry shrink to 98 % (`press.scale`) while held, and white cards turn `surfaceInset`; Android keeps its ripple. Skeletons pulse gently and stay still under Reduce Motion.
+- Radius: `md` 14 (thumbnails, illustration wells, insets), `lg` 20 (cards, tiles, banners), `sheet` 28 (the header's bottom corners, sheet tops), `pill` for buttons, fields and chips.
+- Spacing: 4-point scale; 16 at the page edge, 12 between cards and tiles.
+- Icons: Lucide line icons, 1.75 stroke. Illustrations: 3D PNGs at 192 px, shown at 40 to 72 dp.
+- Touch targets 48 dp; compact controls reach 48 with `hitSlop`.
+- Motion tokens (`motion`): `fast` 120, `base` 200, `enter` 280 with `stagger` 45 and `enterRise` 10, `banner` 4500. `FadeUp` (`src/components/FadeUp.tsx`) is the one entrance; it runs on the native driver and is skipped under Reduce Motion.
+- Press feedback: shrink to `press.scale` (tiles and banners `press.scaleTile`), white cards turn `surfaceInset`; Android keeps its ripple.
 
 ## Components
+
+> Being moved to Fresh on 2026-11-29. Where an entry below still names the Pastel colours, read alice blue as the pale blue tint (`accent`), vanilla as sun yellow (`signature`) and black as Haddak blue (`primary`); the tokens already do this.
 
 - **Button** (`Button.tsx`): one pill, 52 dp, shrinks to 98 % while pressed. `primary` black with white words, `whatsapp` green, `tonal` grey, `outline` (a 1 dp `border` edge, no fill), `white` (a quiet action on the ground or a pastel block), `danger` (emergency numbers only). `compact` tightens the padding for the three-button action bar. `large`: 56 dp, `actionLarge` words, a label that wraps to two lines instead of being cut.
 - **Distance control** (`RadiusChips.tsx`): four pill chips in a row, 36 dp high: outlined when not chosen, solid black with white words when chosen. Used in one row on Home and in the Results header.

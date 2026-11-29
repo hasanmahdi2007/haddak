@@ -1,7 +1,7 @@
-import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { ArrowLeft, ArrowRight, Heart, LocateFixed, MapPin, Mic, Search, UserRound, WifiOff, X } from 'lucide-react-native';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -16,9 +16,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Category } from '@/api';
 import { DemoDataPill } from '@/components/AppNotices';
-import { CategoryTile, type TileTone } from '@/components/CategoryTile';
+import { CategoryTile } from '@/components/CategoryTile';
+import { FadeUp } from '@/components/FadeUp';
+import { type Banner, HomeBanners } from '@/components/HomeBanners';
 import { IconButton } from '@/components/IconButton';
-import { JarakMark } from '@/components/JarakMark';
+import { Illustration, tintAt } from '@/components/Illustration';
 import { RadiusChips } from '@/components/RadiusChips';
 import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
@@ -42,19 +44,13 @@ const NAME_MAX = 60;
 // ('none' is valid CSS but missing from React Native's types, hence the cast.)
 const NO_FOCUS_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
-// The grid is laid out two tiles to a row. Rows alternate wide + narrow and
-// narrow + wide. The icon wells alternate alice blue and vanilla like a chessboard,
-// so each colour steps diagonally down the page instead of forming a column.
-const ROW_SHARES: [number, number][] = [
-  [3, 2],
-  [2, 3],
-];
-const TONES: TileTone[] = ['alice', 'vanilla'];
+// Three tiles to a row, delivery-app style: eight everyday groups and "All categories" fill a 3 x 3 grid.
+const GRID_COLUMNS = 3;
 
-/** Split a list into rows of two. A last tile on its own takes the full width. */
-function toRows<T>(items: T[]): T[][] {
+/** Split a list into rows of `n`. */
+function toRows<T>(items: T[], n: number): T[][] {
   const rows: T[][] = [];
-  for (let i = 0; i < items.length; i += 2) rows.push(items.slice(i, i + 2));
+  for (let i = 0; i < items.length; i += n) rows.push(items.slice(i, i + n));
   return rows;
 }
 
@@ -62,6 +58,14 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, dark } = useTheme();
+  // White status-bar icons over the blue header while Home is on screen; the other
+  // screens are light, so they get dark icons back when Home loses focus.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle(dark ? 'light' : 'dark');
+    }, [dark]),
+  );
   const { s, f, row, rtl, end, mirror, textAlign, writingDirection, language, setLanguage, categoryName } = useI18n();
   const styles = useStyles();
   const font = useTypeScale().bodyLarge;
@@ -161,65 +165,128 @@ export default function HomeScreen() {
             },
           ];
 
+  // The banner strip: each one opens a real search or screen (DESIGN.md, "Banners").
+  const banners: Banner[] = [
+    {
+      key: 'available',
+      title: s.home.banners.availableTitle,
+      body: s.home.banners.availableBody,
+      cta: s.home.banners.availableCta,
+      picture: 'alarmClock',
+      tint: 'tintSun',
+      onPress: () => router.push({ pathname: '/results', params: { radius: String(radiusM), available_now: '1' } }),
+    },
+    {
+      key: 'verified',
+      title: s.home.banners.verifiedTitle,
+      body: s.home.banners.verifiedBody,
+      cta: s.home.banners.verifiedCta,
+      picture: 'shield',
+      tint: 'tintBlue',
+      onPress: () => router.push({ pathname: '/results', params: { radius: String(radiusM), verified: '1' } }),
+    },
+    {
+      key: 'prices',
+      title: s.home.banners.pricesTitle,
+      body: s.home.banners.pricesBody,
+      cta: s.home.banners.pricesCta,
+      picture: 'moneyBag',
+      tint: 'tintPeach',
+      onPress: () => search(),
+    },
+    {
+      key: 'business',
+      title: s.home.banners.businessTitle,
+      body: s.home.banners.businessBody,
+      cta: s.home.banners.businessCta,
+      picture: 'shop',
+      tint: 'tintRose',
+      onPress: () => {
+        if (requireSignIn(() => router.push('/join'))) router.push('/join');
+      },
+    },
+  ];
+
+  const askText = (
+    <View style={styles.askText}>
+      <Txt role="headline" color="onSignature" numberOfLines={1} style={styles.askName}>
+        {s.assist.name}
+      </Txt>
+      <Txt role="label" color="onSignature" numberOfLines={2}>
+        {VOICE_AVAILABLE ? s.assist.hintVoice : s.assist.hint}
+      </Txt>
+    </View>
+  );
+
   return (
     <View style={styles.screen}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
-
-      <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
-        <View style={[styles.column, styles.brandRow, { flexDirection: row }]}>
-          <View style={[styles.brandName, { flexDirection: row }]}>
-            <Txt role="headline" accessibilityRole="header">
-              {s.appName}
-            </Txt>
-            {/* Only when the app runs on built-in fake data. */}
-            <DemoDataPill />
-          </View>
-          <View style={[styles.brandActions, { flexDirection: row }]}>
-            {/* Who you follow, their updates, and your account. */}
-            <IconButton icon={UserRound} label={s.account.open} onPress={() => router.push('/following')} />
-            {/* Saved providers; the small black badge counts them. */}
-            <View>
-              <IconButton
-                icon={Heart}
-                label={savedCount > 0 ? f(s.saved.openCount, { n: savedCount }) : s.saved.open}
-                onPress={() => router.push('/saved')}
-              />
-              {savedCount > 0 ? (
-                <View
-                  style={[styles.savedBadge, end(space.none)]}
-                  pointerEvents="none"
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                >
-                  <Txt role="badge" color="onPrimary" ltr>
-                    {savedCount > 99 ? '99+' : savedCount}
-                  </Txt>
-                </View>
-              ) : null}
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={s.language.switchToLabel}
-              onPress={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-              android_ripple={{ color: colors.surfaceTintStrong }}
-              style={styles.languageTarget}
-            >
-              <View style={styles.language}>
-                <Txt role="label">{s.language.switchTo}</Txt>
-              </View>
-            </Pressable>
-          </View>
-        </View>
-      </View>
+      {/* The blue strip that stays behind the status bar while Home scrolls. */}
+      <View style={[styles.statusStrip, { height: insets.top }]} />
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + space.xxl }]}
+        contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
       >
-        <View style={[styles.column, styles.stack]}>
-          {/* The alice-blue hero block with black words: the question, the search bar, the assistant, where the search is centred. */}
-          <View style={styles.hero}>
-            <Txt role="display" color="onHero" accessibilityRole="header">
+        {/* The blue header: brand, account, saved, language; the question; the search bar; where the search is centred. */}
+        <View style={styles.header}>
+          <View style={[styles.column, styles.headerInner]}>
+            <View style={[styles.brandRow, { flexDirection: row }]}>
+              <View style={[styles.brandName, { flexDirection: row }]}>
+                <Txt role="headline" color="onHero" accessibilityRole="header">
+                  {s.appName}
+                </Txt>
+                {/* Only when the app runs on built-in fake data. */}
+                <DemoDataPill />
+              </View>
+              <View style={[styles.brandActions, { flexDirection: row }]}>
+                {/* Who you follow, their updates, and your account. */}
+                <IconButton
+                  icon={UserRound}
+                  label={s.account.open}
+                  color={colors.onHero}
+                  onPress={() => router.push('/following')}
+                  style={styles.headerButton}
+                />
+                {/* Saved providers; the small yellow badge counts them. */}
+                <View>
+                  <IconButton
+                    icon={Heart}
+                    label={savedCount > 0 ? f(s.saved.openCount, { n: savedCount }) : s.saved.open}
+                    color={colors.onHero}
+                    onPress={() => router.push('/saved')}
+                    style={styles.headerButton}
+                  />
+                  {savedCount > 0 ? (
+                    <View
+                      style={[styles.savedBadge, end(space.none)]}
+                      pointerEvents="none"
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                    >
+                      <Txt role="badge" color="onSignature" ltr>
+                        {savedCount > 99 ? '99+' : savedCount}
+                      </Txt>
+                    </View>
+                  ) : null}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={s.language.switchToLabel}
+                  onPress={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
+                  style={styles.languageTarget}
+                >
+                  {({ pressed }) => (
+                    <View style={[styles.language, pressed ? styles.languagePressed : null]}>
+                      <Txt role="label" color="onHero">
+                        {s.language.switchTo}
+                      </Txt>
+                    </View>
+                  )}
+                </Pressable>
+              </View>
+            </View>
+
+            <Txt role="display" color="onHero" accessibilityRole="header" style={styles.question}>
               {s.home.question}
             </Txt>
 
@@ -269,81 +336,18 @@ export default function HomeScreen() {
                 onPress={submitName}
                 hitSlop={space.xxs}
                 android_ripple={{ color: colors.primaryPressed, borderless: true }}
-                style={({ pressed }) => [styles.fieldGo, pressed ? styles.askGoPressed : null]}
+                style={({ pressed }) => [styles.fieldGo, pressed ? styles.goPressed : null]}
               >
                 <ForwardIcon color={colors.onPrimary} size={size.icon} strokeWidth={size.lineBold} />
               </Pressable>
             </View>
 
-            {/* The assistant, right under the search bar: voice users are still one tap from the microphone. */}
-            {VOICE_AVAILABLE ? (
-              // With a speech module (the development build): the block opens the assistant to type,
-              // the round black disc at its end opens it already listening.
-              <View style={[mirror(styles.ask), mirror(styles.askSplit), { flexDirection: row }, askPressed ? styles.askPressed : null]}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={s.assist.name}
-                  accessibilityHint={s.assist.openHint}
-                  onPress={() => router.push('/assist')}
-                  onPressIn={() => setAskPressed(true)}
-                  onPressOut={() => setAskPressed(false)}
-                  style={mirror(styles.askOpen)}
-                >
-                  <View style={[styles.askTitle, { flexDirection: row }]}>
-                    <JarakMark />
-                    <Txt role="headline" style={styles.askName}>
-                      {s.assist.name}
-                    </Txt>
-                  </View>
-                  <Txt role="bodyLarge" color="textMuted">
-                    {s.assist.hintVoice}
-                  </Txt>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={s.assist.speak}
-                  accessibilityHint={s.assist.speakOpenHint}
-                  onPress={() => router.push({ pathname: '/assist', params: { listen: '1' } })}
-                  android_ripple={{ color: colors.primaryPressed, borderless: true }}
-                  style={({ pressed }) => [styles.askGo, pressed ? styles.askGoPressed : null]}
-                >
-                  <Mic color={colors.onPrimary} size={size.iconLarge} strokeWidth={size.lineBold} />
-                </Pressable>
-              </View>
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={s.assist.name}
-                accessibilityHint={s.assist.openHint}
-                onPress={() => router.push('/assist')}
-                android_ripple={{ color: colors.surfaceTintStrong }}
-                style={({ pressed }) => [mirror(styles.ask), { flexDirection: row }, pressed ? styles.askPressed : null]}
-              >
-                <View style={styles.askText}>
-                  <View style={[styles.askTitle, { flexDirection: row }]}>
-                    <JarakMark />
-                    <Txt role="headline" style={styles.askName}>
-                      {s.assist.name}
-                    </Txt>
-                  </View>
-                  <Txt role="bodyLarge" color="textMuted">
-                    {s.assist.hint}
-                  </Txt>
-                </View>
-                <View style={styles.askGo}>
-                  <ForwardIcon color={colors.onPrimary} size={size.iconLarge} strokeWidth={size.lineBold} />
-                </View>
-              </Pressable>
-            )}
-
-            {/* Where the search is centred: a quiet line that closes the block. */}
+            {/* Where the search is centred: a quiet line in pale blue. */}
             <View style={[styles.locationRow, { flexDirection: row }]} accessibilityLiveRegion="polite">
               {location.status === 'locating' ? (
                 <ActivityIndicator size="small" color={colors.onHero} />
               ) : (
-                <View style={styles.pin}>
-                  <LocationIcon color={colors.onHero} size={size.iconSmall} strokeWidth={size.lineBold} />
-                </View>
+                <LocationIcon color={colors.onHero} size={size.iconSmall} strokeWidth={size.lineBold} />
               )}
               <Txt role="label" color="onHeroMuted" style={styles.locationText}>
                 {locationText}
@@ -363,6 +367,52 @@ export default function HomeScreen() {
               ) : null}
             </View>
           </View>
+        </View>
+
+        <View style={[styles.column, styles.body]}>
+          {/* Ask Jarak AI: a sun-yellow card that overlaps the header's edge, with the sparkles
+              picture and the round blue button (a microphone when the phone can listen). */}
+          {VOICE_AVAILABLE ? (
+            <View style={[styles.ask, { flexDirection: row }, askPressed ? styles.askPressed : null]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={s.assist.name}
+                accessibilityHint={s.assist.openHint}
+                onPress={() => router.push('/assist')}
+                onPressIn={() => setAskPressed(true)}
+                onPressOut={() => setAskPressed(false)}
+                style={[styles.askOpen, { flexDirection: row }]}
+              >
+                <Illustration name="sparkles" size={size.askPicture} />
+                {askText}
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={s.assist.speak}
+                accessibilityHint={s.assist.speakOpenHint}
+                onPress={() => router.push({ pathname: '/assist', params: { listen: '1' } })}
+                android_ripple={{ color: colors.primaryPressed, borderless: true }}
+                style={({ pressed }) => [styles.askGo, pressed ? styles.goPressed : null]}
+              >
+                <Mic color={colors.onPrimary} size={size.iconLarge} strokeWidth={size.lineBold} />
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={s.assist.name}
+              accessibilityHint={s.assist.openHint}
+              onPress={() => router.push('/assist')}
+              android_ripple={{ color: colors.signaturePressed }}
+              style={({ pressed }) => [styles.ask, { flexDirection: row }, pressed ? styles.askPressed : null]}
+            >
+              <Illustration name="sparkles" size={size.askPicture} />
+              {askText}
+              <View style={styles.askGo}>
+                <ForwardIcon color={colors.onPrimary} size={size.iconLarge} strokeWidth={size.lineBold} />
+              </View>
+            </Pressable>
+          )}
 
           {/* Distance: one compact row. It applies to whatever is tapped below. */}
           <View style={[styles.radiusRow, { flexDirection: row }]}>
@@ -371,6 +421,8 @@ export default function HomeScreen() {
             </Txt>
             <RadiusChips value={radiusM} onChange={setRadiusM} style={styles.radiusChips} />
           </View>
+
+          {openParent ? null : <HomeBanners banners={banners} />}
 
           {/* Updates from providers inside the chosen distance. Not there when nobody posted. */}
           {openParent ? null : (
@@ -401,8 +453,9 @@ export default function HomeScreen() {
             <View style={styles.grid} accessible accessibilityLabel={s.results.loading}>
               {[0, 1, 2].map((r) => (
                 <View key={r} style={[styles.gridRow, { flexDirection: row }]}>
-                  <Skeleton height={size.tile} round={radius.lg} style={{ flex: ROW_SHARES[r % 2][0] }} />
-                  <Skeleton height={size.tile} round={radius.lg} style={{ flex: ROW_SHARES[r % 2][1] }} />
+                  {[0, 1, 2].map((c) => (
+                    <Skeleton key={c} height={size.tile} round={radius.lg} style={styles.skeletonTile} />
+                  ))}
                 </View>
               ))}
             </View>
@@ -422,18 +475,24 @@ export default function HomeScreen() {
 
           {categories.status === 'ready' ? (
             <View style={styles.grid}>
-              {toRows(tiles).map((cells, r) => (
-                <View key={r} style={[styles.gridRow, { flexDirection: row }]}>
+              {/* Three to a row; the tints step along so neighbours never match. `key` on the
+                  grid changes with the level, so the tiles land again when a group opens. */}
+              {toRows(tiles, GRID_COLUMNS).map((cells, r) => (
+                <View key={`${openParent?.id ?? 'home'}-${r}`} style={[styles.gridRow, { flexDirection: row }]}>
                   {cells.map((tile, c) => (
-                    <CategoryTile
-                      key={tile.key}
-                      icon={tile.icon}
-                      label={tile.label}
-                      tone={TONES[(r + c) % TONES.length]}
-                      grow={cells.length === 1 ? 1 : ROW_SHARES[r % 2][c]}
-                      hasChildren={tile.hasChildren}
-                      onPress={tile.onPress}
-                    />
+                    <FadeUp key={tile.key} index={r * GRID_COLUMNS + c} style={styles.cell}>
+                      <CategoryTile
+                        icon={tile.icon}
+                        label={tile.label}
+                        tint={tintAt(r + c)}
+                        hasChildren={tile.hasChildren}
+                        onPress={tile.onPress}
+                      />
+                    </FadeUp>
+                  ))}
+                  {/* Keep a short last row's tiles the same width as the rest. */}
+                  {Array.from({ length: GRID_COLUMNS - cells.length }, (_, i) => (
+                    <View key={`gap-${i}`} style={styles.cell} />
                   ))}
                 </View>
               ))}
@@ -447,8 +506,11 @@ export default function HomeScreen() {
                   android_ripple={{ color: colors.surfaceTintStrong }}
                   style={({ pressed }) => [styles.everyone, { flexDirection: row }, pressed ? styles.everyonePressed : null]}
                 >
+                  <View style={styles.everyonePicture}>
+                    <Illustration name="pin" size={size.tileIconBox} />
+                  </View>
                   <View style={styles.everyoneText}>
-                    <Txt role="action">{s.home.everyone}</Txt>
+                    <Txt role="title">{s.home.everyone}</Txt>
                     <Txt role="label" color="textMuted">
                       {s.home.everyoneHint}
                     </Txt>
@@ -489,12 +551,26 @@ const useStyles = makeStyles((c) => ({
     maxWidth: size.maxContent,
     alignSelf: 'center',
   },
+  // The blue behind the status bar, fixed, so the phone's white icons stay readable while Home scrolls.
+  statusStrip: {
+    backgroundColor: c.hero,
+  },
+  // The full-width blue header with rounded bottom corners. Its bottom padding leaves room
+  // for the yellow Ask card, which overlaps the edge.
   header: {
+    backgroundColor: c.hero,
+    borderBottomLeftRadius: radius.sheet,
+    borderBottomRightRadius: radius.sheet,
     paddingHorizontal: space.lg,
+    paddingBottom: space.xxxl + size.askOverlap,
+  },
+  headerInner: {
+    gap: space.md,
   },
   brandRow: {
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: size.touch,
   },
   brandName: {
     alignItems: 'center',
@@ -503,19 +579,22 @@ const useStyles = makeStyles((c) => ({
   },
   brandActions: {
     alignItems: 'center',
-    gap: space.xs,
+    gap: space.xxs,
   },
-  // Count on the heart: a small black pill at its top end corner, ringed in the ground colour.
+  headerButton: {
+    backgroundColor: c.heroControl,
+  },
+  // Count on the heart: a small yellow pill at its top end corner, ringed in blue.
   savedBadge: {
     position: 'absolute',
-    top: space.none,
+    top: -space.xxs,
     minWidth: space.xl + space.xxs,
     height: space.xl + space.xxs,
     paddingHorizontal: space.xs,
     borderRadius: radius.pill,
-    backgroundColor: c.primary,
+    backgroundColor: c.signature,
     borderWidth: size.lineBold,
-    borderColor: c.background,
+    borderColor: c.hero,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -523,28 +602,18 @@ const useStyles = makeStyles((c) => ({
     minHeight: size.touch,
     justifyContent: 'center',
   },
-  // An outlined pill, like every unselected chip.
+  // A see-through white pill on the blue.
   language: {
-    borderWidth: size.hairline,
-    borderColor: c.border,
     borderRadius: radius.pill,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
+    backgroundColor: c.heroControl,
   },
-  scroll: {
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm,
+  languagePressed: {
+    backgroundColor: c.heroControlPressed,
   },
-  stack: {
-    gap: space.lg,
-  },
-  hero: {
-    backgroundColor: c.hero,
-    borderRadius: radius.sheet,
-    paddingHorizontal: space.xl,
-    paddingTop: space.xxl,
-    paddingBottom: space.lg,
-    gap: space.md,
+  question: {
+    marginTop: space.sm,
   },
   locationRow: {
     alignItems: 'center',
@@ -552,19 +621,9 @@ const useStyles = makeStyles((c) => ({
     columnGap: space.sm,
     rowGap: space.xs,
   },
-  // "You are here": a white disc with a black pin on the alice-blue block.
-  pin: {
-    width: size.pin,
-    height: size.pin,
-    borderRadius: radius.pill,
-    backgroundColor: c.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   locationText: {
     flexShrink: 1,
   },
-  // Quiet controls inside the alice-blue block: soft white pills with black words, never underlined links.
   heroChip: {
     minHeight: size.badge + space.sm,
     justifyContent: 'center',
@@ -575,53 +634,45 @@ const useStyles = makeStyles((c) => ({
   heroChipPressed: {
     backgroundColor: c.heroControlPressed,
   },
-  // "Ask Jarak AI": a white block as tall as two lines of big text, with the round black arrow at its end.
-  // Flat: on the alice-blue block, white is separation enough.
+  body: {
+    paddingHorizontal: space.lg,
+    gap: space.lg,
+  },
+  // "Ask Jarak AI": a sun-yellow card lifted over the header's lower edge.
   ask: {
     alignItems: 'center',
     gap: space.md,
-    minHeight: size.askEntry,
-    backgroundColor: c.surface,
+    minHeight: size.askEntry + space.lg,
+    marginTop: -size.askOverlap,
+    backgroundColor: c.signature,
     borderRadius: radius.lg,
     paddingVertical: space.md,
-    paddingStart: space.xl,
+    paddingStart: space.md,
     paddingEnd: space.md,
-    marginTop: space.xs,
     overflow: 'hidden',
+    boxShadow: elevation.card,
   },
   askPressed: {
-    backgroundColor: c.surfaceInset,
+    backgroundColor: c.signaturePressed,
     transform: [{ scale: press.scale }],
   },
-  // Split entry: the text part carries its own padding so the whole of it is the tap area.
-  askSplit: {
-    paddingVertical: 0,
-    paddingStart: 0,
-  },
+  // Split entry: the picture and words open the assistant to type.
   askOpen: {
     flex: 1,
     minWidth: 0,
     alignSelf: 'stretch',
-    justifyContent: 'center',
-    paddingVertical: space.md,
-    paddingStart: space.xl,
-  },
-  askGoPressed: {
-    backgroundColor: c.primaryPressed,
+    alignItems: 'center',
+    gap: space.md,
   },
   askText: {
     flex: 1,
     minWidth: 0,
-  },
-  // The vanilla Jarak AI mark, then the name.
-  askTitle: {
-    alignItems: 'center',
-    gap: space.sm,
+    gap: space.xxs,
   },
   askName: {
     flexShrink: 1,
   },
-  // A round black button with a white arrow, as in the founder's reference (16:1).
+  // The round blue button with a white arrow (or microphone).
   askGo: {
     width: size.buttonLarge,
     height: size.buttonLarge,
@@ -629,9 +680,12 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  // The search bar: a tall white pill inside the alice-blue block, a magnifier at the
-  // start and the round black go button at the end, like the Ask entry under it.
+  goPressed: {
+    backgroundColor: c.primaryPressed,
+  },
+  // The search bar: a tall white pill lifting off the blue, the round blue go button at its end.
   field: {
     alignItems: 'center',
     minHeight: size.buttonLarge + space.xs,
@@ -641,11 +695,11 @@ const useStyles = makeStyles((c) => ({
     borderColor: c.surface,
     paddingStart: space.md,
     paddingEnd: space.xs,
-    marginTop: space.xs,
+    boxShadow: elevation.raised,
   },
-  // The edge turns black on focus.
+  // The edge turns yellow on focus: seen clearly against the blue.
   fieldFocused: {
-    borderColor: c.onHero,
+    borderColor: c.signature,
   },
   fieldIcon: {
     width: size.icon + space.xs,
@@ -666,7 +720,7 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // The round black go button: 44 dp to the eye, 48 with its hitSlop.
+  // The round blue go button: 44 dp to the eye, 48 with its hitSlop.
   fieldGo: {
     width: size.touch - space.xs,
     height: size.touch - space.xs,
@@ -685,7 +739,7 @@ const useStyles = makeStyles((c) => ({
   },
   // More air above a section title than below it.
   sectionTitle: {
-    marginTop: space.md,
+    marginTop: space.sm,
     marginBottom: -space.xs,
   },
   levelHeader: {
@@ -699,25 +753,40 @@ const useStyles = makeStyles((c) => ({
     flex: 1,
   },
   grid: {
-    gap: space.md,
+    gap: space.lg,
   },
   gridRow: {
     gap: space.md,
   },
-  // "Everyone nearby": a wide white block with a round black arrow button.
+  cell: {
+    flex: 1,
+    minWidth: 0,
+  },
+  skeletonTile: {
+    flex: 1,
+  },
+  // "Everyone nearby": a wide white card with the pin picture and a round blue arrow.
   everyone: {
     alignItems: 'center',
     gap: space.md,
     backgroundColor: c.surface,
     borderRadius: radius.lg,
-    paddingVertical: space.lg,
-    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md,
     overflow: 'hidden',
     boxShadow: elevation.card,
   },
   everyonePressed: {
     backgroundColor: c.surfaceInset,
     transform: [{ scale: press.scale }],
+  },
+  everyonePicture: {
+    width: size.tileIconBox + space.md,
+    height: size.tileIconBox + space.md,
+    borderRadius: radius.md,
+    backgroundColor: c.tintRose,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   everyoneText: {
     flex: 1,

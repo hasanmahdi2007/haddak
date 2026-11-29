@@ -120,6 +120,7 @@ const useStyles = makeStyles((c) => ({
   },
   demoPill: {
     minHeight: size.badge,
+    backgroundColor: c.surface,
     alignItems: 'center',
     gap: space.xs,
     paddingHorizontal: space.sm,

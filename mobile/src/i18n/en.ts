@@ -74,6 +74,21 @@ export const en = {
     search: 'Search',
     everyone: 'Everyone nearby',
     everyoneHint: 'All categories, best rated first',
+    // The banner strip on Home (Fresh design, 2026-11-29). Each opens a real search or screen.
+    banners: {
+      availableTitle: 'Free right now',
+      availableBody: 'People who can come today.',
+      availableCta: 'See who',
+      verifiedTitle: 'Checked by hand',
+      verifiedBody: 'Only pros who showed us proof.',
+      verifiedCta: 'See verified',
+      pricesTitle: 'Prices before you call',
+      pricesBody: 'See what a job usually costs.',
+      pricesCta: 'Browse',
+      businessTitle: 'Got a shop or a trade?',
+      businessBody: 'List it free and let your neighbours find you.',
+      businessCta: 'List it',
+    },
   },
 
   categories: {
