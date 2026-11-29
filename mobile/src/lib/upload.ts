@@ -3,6 +3,7 @@ import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipula
 import { isMockMode } from '@/api';
 
 import { supabase } from './supabase';
+import { withTimeout } from './timeout';
 
 /**
  * Photo upload for the business form (docs/API.md, "Photos and proof documents").
@@ -57,6 +58,8 @@ export const BUCKETS: Record<UploadKind, string> = {
 const LONG_SIDE = 1600;
 const JPEG_QUALITY = 0.8;
 const CAPTURE_JPEG_QUALITY = 0.6;
+/** A sign photo upload that takes longer than this counts as failed. */
+const CAPTURE_UPLOAD_MS = 60000;
 /** How long the link to a proof document keeps working: one year. */
 const PROOF_LINK_SECONDS = 365 * 24 * 60 * 60;
 
@@ -143,6 +146,10 @@ function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
  * Throws UploadError when it cannot. `size` is the picker's width and height, when known.
  */
 export function uploadImage(kind: UploadKind, uri: string, size?: ImageSize): Promise<string> {
+  // A sign photo on a street's weak signal can hang for minutes; without a limit it
+  // would hold up every later shop's photo in the queue. (The upload itself cannot be
+  // cancelled; after the limit it counts as failed and the queue moves on.)
+  if (kind === 'capture') return oneAtATime(() => withTimeout(uploadNow(kind, uri, size), CAPTURE_UPLOAD_MS));
   return oneAtATime(() => uploadNow(kind, uri, size));
 }
 

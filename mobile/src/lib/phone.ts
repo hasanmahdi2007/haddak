@@ -12,14 +12,24 @@ export const PHONE_EXAMPLE = '⁦+961 70 123 456⁩';
  * "+961 70-123 456" and "00961 70 123 456" both become "+96170123456".
  * People in Lebanon usually type the local form, so "70 123 456" and
  * "03 123 456" (7 or 8 digits, with or without the leading 0) get +961 added.
- * (The same rule as the Suggest form.)
+ * Arabic-Indic digits become 0-9, and a 0 right after +961 is dropped (the
+ * backend does the same). (The same rule as the Suggest form.)
  */
 export function cleanPhone(typed: string): string {
-  const compact = typed.replace(/[\s\-().]/g, '');
-  if (compact.startsWith('00')) return `+${compact.slice(2)}`;
-  if (compact.startsWith('+')) return compact;
+  const compact = westernDigits(typed).replace(/[\s\-().]/g, '');
+  const international = compact.startsWith('00') ? `+${compact.slice(2)}` : compact;
+  if (international.startsWith('+')) {
+    // "+961 03 123 456": the local 0 kept after the country code cannot be dialled.
+    return international.startsWith('+9610') ? `+961${international.slice(5)}` : international;
+  }
   const local = compact.startsWith('0') ? compact.slice(1) : compact;
   return /^\d{7,8}$/.test(local) ? `+961${local}` : compact;
+}
+
+/** "٧٠ ١٢٣ ٤٥٦" (Arabic-Indic or Persian digits, from an Arabic keyboard) -> "70 123 456". */
+function westernDigits(text: string): string {
+  // U+0660-0669 and U+06F0-06F9: the last hex digit of the code is the digit's value.
+  return text.replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) % 16));
 }
 
 /** "+96170123456" -> "+961 70 123 456", for showing a stored Lebanese number in a field. */

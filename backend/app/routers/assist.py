@@ -14,6 +14,7 @@ from app.rate_limit import get_client_ip, limit_assist
 from app.schemas import AssistIn, AssistOut
 from app.services.assist.quota import Caller, parse_device_id
 from app.services.assist.service import assist_from_text, assist_from_understood
+from app.services.coverage import searches_by
 
 router = APIRouter(tags=["assist"])
 
@@ -34,11 +35,10 @@ def assist(
     "unavailable" and the app runs a normal search instead. Only more than
     20 requests a minute from one IP get 429.
     """
-    if body.understood is not None:
-        return assist_from_understood(db, body)
-    caller = Caller(
-        ip=get_client_ip(request),
-        user_id=user_id,
-        device_id=parse_device_id(x_haddak_device),
-    )
-    return assist_from_text(db, body, caller)
+    ip = get_client_ip(request)
+    # Area coverage counts the assistant's searches per caller too (coverage.py).
+    with searches_by(ip, user_id):
+        if body.understood is not None:
+            return assist_from_understood(db, body)
+        caller = Caller(ip=ip, user_id=user_id, device_id=parse_device_id(x_haddak_device))
+        return assist_from_text(db, body, caller)

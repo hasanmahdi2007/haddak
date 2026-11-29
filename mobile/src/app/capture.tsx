@@ -25,6 +25,8 @@ import { makeStyles, radius, size, space, useTheme } from '@/theme';
 
 /** Give up on a GPS fix after this long; "Pin again" tries once more. */
 const PIN_TIMEOUT_MS = 15000;
+/** After Save, wait at most this long for a sign photo still uploading; then save without it. */
+const PHOTO_WAIT_MS = 20000;
 
 type Pin =
   | { state: 'locating' }
@@ -218,8 +220,9 @@ function CaptureForm() {
     setSaving(true);
     setError(null);
     try {
-      // Never blocks on a failed upload: the shop matters more than its photo.
-      const photoUrl = photo ? await photo.upload : null;
+      // Never blocks on a failed or stuck upload (a weak signal can keep one
+      // hanging for minutes): the shop matters more than its photo.
+      const photoUrl = photo ? await withTimeout(photo.upload, PHOTO_WAIT_MS).catch(() => null) : null;
       const saved = await api.captureShop({
         name: name.trim(),
         phone: cleanedPhone,

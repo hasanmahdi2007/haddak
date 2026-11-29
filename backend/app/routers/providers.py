@@ -29,7 +29,7 @@ from app.schemas import (
 )
 from app.services import provider_views
 from app.services.contact_stats import record_contact_event as store_contact_event
-from app.services.coverage import record_search_demand
+from app.services.coverage import record_search_demand, searches_by
 from app.services.hire_checks import maybe_create_check
 from app.services.prices import usual_price_for_search
 from app.services.provider_views import current_date, to_detail, to_summaries
@@ -84,6 +84,7 @@ COUNTED_PAGE_LIMIT = 50
     dependencies=[Depends(limit_searches)],
 )
 def search(
+    request: Request,
     lat: float = Query(ge=-90, le=90),
     lng: float = Query(ge=-180, le=180),
     radius_m: int = Query(ge=100, le=50000),
@@ -107,6 +108,8 @@ def search(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0, le=MAX_OFFSET),
     db: Session = Depends(get_db),
+    # Who is searching: only for counting it in area coverage (per caller, in memory).
+    viewer_id: uuid.UUID | None = Depends(get_optional_user_id),
 ):
     if max_price is not None and price_unit is None:
         # "Under $20" means nothing without "per hour" / "per visit" / ...
@@ -149,7 +152,8 @@ def search(
     # page. The map asks for up to 100 at a time and next pages have an
     # offset; counting those too would count one search several times.
     if category_id is not None and offset == 0 and limit <= COUNTED_PAGE_LIMIT:
-        record_search_demand(db, [category_id], lat, lng)
+        with searches_by(get_client_ip(request), viewer_id):
+            record_search_demand(db, [category_id], lat, lng)
     return result
 
 
