@@ -7,9 +7,9 @@ import { makeStyles, radius, size, space, useTheme } from '@/theme';
 import { Txt } from './Txt';
 
 /**
- * Verified: Haddak's trust mark. A small solid black pill with a white check badge and
- * white words. `decorative` hides it from screen readers when a parent
- * already says "Verified".
+ * Verified: Haddak's trust mark. A small signal-blue pill with a white check badge and
+ * white words (5.9:1); blue means trust and nothing else on a card. `decorative` hides
+ * it from screen readers when a parent already says "Verified".
  */
 export function VerifiedBadge({ decorative = false }: { decorative?: boolean }) {
   const { colors } = useTheme();
@@ -31,9 +31,8 @@ export function VerifiedBadge({ decorative = false }: { decorative?: boolean }) 
 
 /**
  * "Available now": the owner said they can take a job right away (it turns
- * itself off after 2, 4 or 8 hours). A vanilla pill (the signature highlight, one
- * of Haddak's special moments) with a lightning icon, so it never reads as the
- * black Verified mark.
+ * itself off after 2, 4 or 8 hours). An amber pill (one of amber's four jobs) with a
+ * filled ink lightning and ink words, so it never reads as the blue Verified mark.
  */
 export function AvailableTag({ decorative = false }: { decorative?: boolean }) {
   const { colors } = useTheme();
@@ -55,8 +54,8 @@ export function AvailableTag({ decorative = false }: { decorative?: boolean }) {
 
 /**
  * "Hired through Haddak" on a review: the author told Haddak they hired this
- * provider. Alice blue (the positive colour) with a handshake and no check, so it is
- * not mistaken for the black Verified mark.
+ * provider. Pale blue (`primarySoft`) with an ink handshake and no check, so it is
+ * not mistaken for the solid blue Verified mark.
  */
 export function HiredBadge() {
   const { colors } = useTheme();
@@ -73,8 +72,9 @@ export function HiredBadge() {
 }
 
 /**
- * Not verified: the same pill shape as an outlined grey pill, with the badge outline and no check.
- * It is deliberately not a warning colour: it states a fact, it does not accuse anyone.
+ * Not verified: the same pill shape, outlined in light grey with no fill, the badge
+ * outline and no check, in muted words. Deliberately not a warning colour: it states a
+ * fact, it does not accuse anyone.
  */
 export function NotVerifiedBadge({ decorative = false }: { decorative?: boolean }) {
   const { colors } = useTheme();
@@ -129,7 +129,8 @@ export function FoundingBadge() {
 
 /**
  * Featured means paid placement, and the screen-reader label says so.
- * A plain alice-blue pill with no star or medal, so it is not read as a quality award.
+ * A plain pale-blue (`accent`) pill with ink words and no star or medal, so it is not
+ * read as a quality award.
  */
 export function FeaturedTag() {
   const { s } = useI18n();
@@ -145,8 +146,7 @@ export function FeaturedTag() {
 
 /**
  * Sponsored means the provider paid to appear first, and the label says so.
- * A vanilla pill (the signature highlight) with dark words; it reads on the
- * alice-blue sponsored card and on the page alike.
+ * An amber pill with ink words (10:1).
  */
 export function SponsoredTag({ decorative = false }: { decorative?: boolean }) {
   const { s } = useI18n();
@@ -165,8 +165,8 @@ export function SponsoredTag({ decorative = false }: { decorative?: boolean }) {
 }
 
 /**
- * A provider's running offer, on a result card: a vanilla pill (offers are a
- * signature moment) with a tag icon and the offer's title in dark words.
+ * A provider's running offer, on a result card: an amber pill (offers are one of
+ * amber's jobs) with an ink tag icon and the offer's title in ink words.
  */
 export function OfferTag({ title }: { title: string }) {
   const { colors } = useTheme();
@@ -212,7 +212,7 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.accent,
     paddingHorizontal: space.md,
   },
-  // The signature fills: Sponsored, Available now and offers. Dark words on vanilla (13:1).
+  // Amber fills: Sponsored, Available now and offers. Ink words on amber (10:1).
   signature: {
     backgroundColor: c.signature,
   },

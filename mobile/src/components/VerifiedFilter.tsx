@@ -16,8 +16,9 @@ interface Props {
  * The verification filter: a pill with a fixed name, "Verified only", and a
  * small switch at its end. The name never changes; only the switch does.
  *
- * - On: the pill is solid black (the selected state), the thumb sits at the end and carries a check.
- * - Off (the default): an outlined pill, the thumb sits at the start and is empty.
+ * - On: the pill is solid ink (the chosen state), the thumb sits at the end and carries a check.
+ * - Off (the default): a white pill with a light grey edge, like every unchosen chip; the
+ *   thumb sits at the start and is empty.
  *
  * The whole pill is the touch target. To a screen reader it is a switch named
  * "Verified only" that is on or off.
@@ -37,8 +38,8 @@ export function VerifiedFilter({ verifiedOnly, onChange }: Props) {
       // The web build reads this one (role="switch" needs aria-checked).
       aria-checked={verifiedOnly}
       onPress={() => onChange(!verifiedOnly)}
-      // 40 dp to the eye, 48 dp to the finger.
-      hitSlop={{ top: space.xs, bottom: space.xs }}
+      // 36 dp to the eye, like the chips beside it; 48 dp to the finger.
+      hitSlop={{ top: size.segmentSlop, bottom: size.segmentSlop }}
       android_ripple={{ color: colors.surfaceTintStrong }}
       style={[mirror(styles.pill), { flexDirection: row }, verifiedOnly ? styles.pillOn : null]}
     >
@@ -65,8 +66,8 @@ export function VerifiedFilter({ verifiedOnly, onChange }: Props) {
 
 const useStyles = makeStyles((c) => ({
   pill: {
-    // The same height as the distance track beside it.
-    height: size.segment + space.xxs * 2,
+    // The same height as the chips beside it.
+    height: size.segment,
     alignItems: 'center',
     gap: space.sm,
     paddingStart: space.md,
@@ -74,6 +75,7 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.pill,
     borderWidth: size.hairline,
     borderColor: c.border,
+    backgroundColor: c.surface,
     overflow: 'hidden',
   },
   pillOn: {
@@ -89,7 +91,7 @@ const useStyles = makeStyles((c) => ({
     paddingHorizontal: (size.switchTrackH - size.switchThumb) / 2,
     backgroundColor: c.outline,
   },
-  // On: a white track on the black pill, with a black thumb and a white check.
+  // On: a white track on the ink pill, with an ink thumb and a white check.
   trackOn: {
     backgroundColor: c.onPrimary,
   },
@@ -102,7 +104,7 @@ const useStyles = makeStyles((c) => ({
     // White on the mid-grey track when off.
     backgroundColor: c.surface,
   },
-  // Black on the white track when on.
+  // Ink on the white track when on.
   thumbOn: {
     backgroundColor: c.primary,
   },

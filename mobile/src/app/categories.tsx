@@ -12,11 +12,12 @@ import {
   X,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, TextInput, type TextStyle, View } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, TextInput, type TextStyle, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Category } from '@/api';
-import { CategoryIcon } from '@/components/CategoryIcon';
+import { CategoryIcon, groupHueIndexes } from '@/components/CategoryIcon';
+import { FadeUp } from '@/components/FadeUp';
 import { IconButton } from '@/components/IconButton';
 import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
@@ -32,7 +33,8 @@ import {
 } from '@/lib/categories';
 import { isSearchableText, normalizeText, similarity, trigrams } from '@/lib/normalize';
 import { parseRadius } from '@/lib/radius';
-import { elevation, makeStyles, press, radius, size, space, type as typeScale, useTheme } from '@/theme';
+import { usePressScale } from '@/lib/usePressScale';
+import { elevation, hueAt, makeStyles, opacity, press, radius, size, space, type as typeScale, useTheme } from '@/theme';
 
 /** Longest `q` the search endpoint takes (docs/API.md); the shortest is in isSearchableText. */
 const Q_MAX = 60;
@@ -40,8 +42,8 @@ const Q_MAX = 60;
 // Web only: the field shows focus itself, so the browser's ring is turned off.
 const NO_FOCUS_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
-/** The icon wells alternate like Home's grid: alice blue, vanilla. */
-const WELLS = ['accent', 'signature'] as const;
+// The press shrink runs on the card itself, so the grid never moves.
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** One group as the filter sees it: the group, and which of its children to show. */
 interface FilteredGroup {
@@ -49,6 +51,55 @@ interface FilteredGroup {
   /** The group's own name or alias matched: every child is shown. */
   groupMatched: boolean;
   children: Category[];
+}
+
+interface GroupCardProps {
+  group: CategoryNode;
+  hue: string;
+  open: boolean;
+  onPress: () => void;
+}
+
+/**
+ * A group in the two-column grid: a white card with the group's colour square (white
+ * icon, as on Home) and the open / close chevron on top, the name and how many kinds
+ * below. Open is the chosen state: an ink edge around the card. Pressed, it springs
+ * down a touch.
+ */
+function GroupCard({ group, hue, open, onPress }: GroupCardProps) {
+  const { colors } = useTheme();
+  const { s, row, plural, categoryName } = useI18n();
+  const styles = useStyles();
+  const pressScale = usePressScale(press.scaleTile);
+  const Chevron = open ? ChevronUp : ChevronDown;
+  return (
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityLabel={`${categoryName(group)}, ${plural(s.categories.kinds, group.children.length)}`}
+      accessibilityHint={open ? s.categories.closeGroup : s.categories.openGroup}
+      accessibilityState={{ expanded: open }}
+      onPress={onPress}
+      onPressIn={pressScale.onPressIn}
+      onPressOut={pressScale.onPressOut}
+      android_ripple={{ color: colors.surfaceTint }}
+      style={[styles.group, open ? styles.groupOpen : null, { transform: [{ scale: pressScale.scale }] }]}
+    >
+      <View style={[styles.groupTop, { flexDirection: row }]}>
+        <View style={[styles.square, { backgroundColor: hue }]}>
+          <CategoryIcon icon={group.icon} color={colors.onPrimary} size={size.iconLarge} />
+        </View>
+        <Chevron color={open ? colors.text : colors.textSubtle} size={size.icon} strokeWidth={size.lineBold} />
+      </View>
+      <View>
+        <Txt role="action" numberOfLines={2}>
+          {categoryName(group)}
+        </Txt>
+        <Txt role="caption" color="textMuted" numberOfLines={1}>
+          {plural(s.categories.kinds, group.children.length)}
+        </Txt>
+      </View>
+    </AnimatedPressable>
+  );
 }
 
 /**
@@ -63,7 +114,7 @@ export default function CategoriesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { s, f, row, rtl, mirror, plural, categoryName, textAlign, writingDirection } = useI18n();
+  const { s, f, row, rtl, mirror, alignStart, categoryName, textAlign, writingDirection } = useI18n();
   const styles = useStyles();
   const font = useTypeScale().bodyLarge;
   const params = useLocalSearchParams<{ radius?: string }>();
@@ -107,9 +158,13 @@ export default function CategoriesScreen() {
   }, [needle, words, categories.tree]);
 
   const totalCount = categories.tree.reduce((sum, group) => sum + 1 + group.children.length, 0);
+  // Each group keeps the colour it has on Home; the rest take the next hues (CategoryIcon.tsx).
+  const hueIndexes = groupHueIndexes(categories.tree);
+  const hueOf = (group: CategoryNode) => hueAt(hueIndexes.get(group.id) ?? 0);
 
   const BackIcon = rtl ? ArrowRight : ArrowLeft;
   const GoIcon = rtl ? ArrowUpLeft : ArrowUpRight;
+  const ForwardIcon = rtl ? ArrowLeft : ArrowRight;
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const openCategory = (category: Category) =>
@@ -117,76 +172,42 @@ export default function CategoriesScreen() {
   const searchEverywhere = () =>
     router.push({ pathname: '/results', params: { radius: String(radiusM), q: typed.slice(0, Q_MAX) } });
 
-  /** A child category as a pill: outlined white, its icon, its name. One tap searches it. */
-  const childPill = (category: Category) => (
+  /** A child category as a pill: white with a light edge, its icon in the group's colour, its name. One tap searches it. */
+  const childPill = (category: Category, hue: string) => (
     <Pressable
       key={category.id}
       accessibilityRole="button"
       accessibilityLabel={categoryName(category)}
       onPress={() => openCategory(category)}
-      android_ripple={{ color: colors.surfaceTintStrong }}
+      android_ripple={{ color: colors.surfaceTint }}
       style={({ pressed }) => [styles.pill, { flexDirection: row }, pressed ? styles.pillPressed : null]}
     >
-      <CategoryIcon icon={category.icon} color={colors.text} size={size.iconSmall} />
+      <CategoryIcon icon={category.icon} color={hue} size={size.iconSmall} />
       <Txt role="label" numberOfLines={1} style={styles.pillText}>
         {categoryName(category)}
       </Txt>
     </Pressable>
   );
 
-  /** "All Food & drink": the whole group, an alice-blue pill first in the panel. */
-  const allPill = (group: CategoryNode) => (
+  /** "All Food & drink": the whole group, a blue link with an arrow at the top of the panel. */
+  const allLink = (group: CategoryNode) => (
     <Pressable
       key={`all-${group.id}`}
       accessibilityRole="button"
       accessibilityLabel={f(s.home.allIn, { name: categoryName(group) })}
       onPress={() => openCategory(group)}
-      android_ripple={{ color: colors.accentSoft }}
-      style={({ pressed }) => [styles.pill, styles.pillAll, { flexDirection: row }, pressed ? styles.pillAllPressed : null]}
+      style={({ pressed }) => [
+        styles.allLink,
+        { flexDirection: row, alignSelf: alignStart },
+        pressed ? styles.allLinkPressed : null,
+      ]}
     >
-      <Txt role="label" color="onAccent" numberOfLines={1} style={styles.pillText}>
+      <Txt role="action" color="signal" numberOfLines={1} style={styles.pillText}>
         {f(s.home.allIn, { name: categoryName(group) })}
       </Txt>
-      <GoIcon color={colors.onAccent} size={size.iconSmall} strokeWidth={size.lineBold} />
+      <ForwardIcon color={colors.signal} size={size.iconSmall} strokeWidth={size.lineBold} />
     </Pressable>
   );
-
-  /** A group in the two-column grid. Open: it turns black (the chosen state) and its panel opens under the row. */
-  const groupTile = (group: CategoryNode, index: number) => {
-    const open = group.id === openId;
-    const Chevron = open ? ChevronUp : ChevronDown;
-    return (
-      <Pressable
-        key={group.id}
-        accessibilityRole="button"
-        accessibilityLabel={`${categoryName(group)}, ${plural(s.categories.kinds, group.children.length)}`}
-        accessibilityHint={open ? s.categories.closeGroup : s.categories.openGroup}
-        accessibilityState={{ expanded: open }}
-        onPress={() => (group.children.length === 0 ? openCategory(group) : setOpenId(open ? null : group.id))}
-        android_ripple={{ color: open ? colors.primaryPressed : colors.surfaceTintStrong }}
-        style={({ pressed }) => [
-          styles.group,
-          open ? styles.groupOpen : null,
-          pressed ? (open ? styles.groupOpenPressed : styles.groupPressed) : null,
-        ]}
-      >
-        <View style={[styles.groupTop, { flexDirection: row }]}>
-          <View style={[styles.well, { backgroundColor: colors[WELLS[index % WELLS.length]] }]}>
-            <CategoryIcon icon={group.icon} color={colors.text} size={size.icon} />
-          </View>
-          <Chevron color={open ? colors.onPrimary : colors.textMuted} size={size.icon} strokeWidth={size.lineBold} />
-        </View>
-        <View>
-          <Txt role="action" color={open ? 'onPrimary' : 'text'} numberOfLines={2}>
-            {categoryName(group)}
-          </Txt>
-          <Txt role="caption" color={open ? 'onPrimary' : 'textMuted'} numberOfLines={1}>
-            {plural(s.categories.kinds, group.children.length)}
-          </Txt>
-        </View>
-      </Pressable>
-    );
-  };
 
   // The grid, two groups to a row; the open group's children sit in a panel under its row.
   const gridRows: CategoryNode[][] = [];
@@ -197,19 +218,20 @@ export default function CategoriesScreen() {
       <View style={styles.column}>
         <View style={[mirror(styles.bar), { flexDirection: row }]}>
           <IconButton icon={BackIcon} label={s.common.back} onPress={goBack} />
-          <View style={styles.titles}>
-            <Txt role="headline" accessibilityRole="header" numberOfLines={1}>
-              {s.categories.title}
-            </Txt>
-            {categories.status === 'ready' ? (
-              <Txt role="label" color="textMuted" numberOfLines={1}>
-                {f(s.categories.count, { groups: categories.tree.length, n: totalCount })}
-              </Txt>
-            ) : null}
-          </View>
+        </View>
+        <View style={styles.titles}>
+          <Txt role="display" accessibilityRole="header" numberOfLines={1}>
+            {s.categories.title}
+          </Txt>
+          {/* Keeps its line while loading, so the field under it does not jump. */}
+          <Txt role="label" color="textMuted" numberOfLines={1}>
+            {categories.status === 'ready'
+              ? f(s.categories.count, { groups: categories.tree.length, n: totalCount })
+              : ' '}
+          </Txt>
         </View>
 
-        {/* The filter: a white pill on the ground, black edge while typing. Instant, on the phone. */}
+        {/* The filter: a white pill on the ground, a blue edge while typing. Instant, on the phone. */}
         <View style={[mirror(styles.field), { flexDirection: row }, focused ? styles.fieldFocused : null]}>
           <View style={styles.fieldIcon} pointerEvents="none">
             <Search color={colors.textMuted} size={size.icon} strokeWidth={size.lineBold} />
@@ -253,12 +275,20 @@ export default function CategoriesScreen() {
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + space.xxl }]}
       >
         <View style={[styles.column, styles.stack]}>
+          {/* Loading: the group cards' own shape (square, name, count), so nothing jumps. */}
           {categories.status === 'loading' ? (
             <View style={styles.stack} accessible accessibilityLabel={s.results.loading}>
               {[0, 1, 2, 3].map((r) => (
                 <View key={r} style={[styles.gridRow, { flexDirection: row }]}>
-                  <Skeleton height={size.tile} round={radius.lg} style={styles.cell} />
-                  <Skeleton height={size.tile} round={radius.lg} style={styles.cell} />
+                  {[0, 1].map((c) => (
+                    <View key={c} style={[styles.cell, styles.group]}>
+                      <Skeleton width={size.groupSquare} height={size.groupSquare} round={radius.md} />
+                      <View style={styles.skeletonLines}>
+                        <Skeleton width="70%" height={space.md + space.xxs} round={radius.pill} />
+                        <Skeleton width="40%" height={space.sm + space.xxs} round={radius.pill} />
+                      </View>
+                    </View>
+                  ))}
                 </View>
               ))}
             </View>
@@ -283,11 +313,15 @@ export default function CategoriesScreen() {
               accessibilityLabel={f(s.categories.searchEverywhere, { q: typed })}
               accessibilityHint={s.categories.searchEverywhereHint}
               onPress={searchEverywhere}
-              android_ripple={{ color: colors.accentSoft }}
-              style={({ pressed }) => [styles.everywhere, { flexDirection: row }, pressed ? styles.everywherePressed : null]}
+              android_ripple={{ color: colors.surfaceTint }}
+              style={({ pressed }) => [
+                mirror(styles.everywhere),
+                { flexDirection: row },
+                pressed ? styles.everywherePressed : null,
+              ]}
             >
               <View style={styles.everywhereText}>
-                <Txt role="action" color="onAccent" numberOfLines={2}>
+                <Txt role="action" numberOfLines={2}>
                   {f(s.categories.searchEverywhere, { q: typed })}
                 </Txt>
                 <Txt role="label" color="textMuted" numberOfLines={1}>
@@ -295,7 +329,7 @@ export default function CategoriesScreen() {
                 </Txt>
               </View>
               <View style={styles.go}>
-                <GoIcon color={colors.onPrimary} size={size.iconSmall} strokeWidth={size.lineBold} />
+                <GoIcon color={colors.onSignal} size={size.icon} strokeWidth={size.lineBold} />
               </View>
             </Pressable>
           ) : null}
@@ -306,22 +340,27 @@ export default function CategoriesScreen() {
 
           {/* Filtered: one white block per group that matched, with only the matching children. */}
           {categories.status === 'ready' && needle
-            ? filtered.map(({ group, groupMatched, children }, index) => (
-                <View key={group.id} style={styles.section}>
-                  <View style={[styles.sectionHead, { flexDirection: row }]}>
-                    <View style={[styles.wellSmall, { backgroundColor: colors[WELLS[index % WELLS.length]] }]}>
-                      <CategoryIcon icon={group.icon} color={colors.text} size={size.iconSmall} />
+            ? filtered.map(({ group, groupMatched, children }) => {
+                const hue = hueOf(group);
+                return (
+                  <View key={group.id} style={styles.section}>
+                    <View style={[styles.sectionHead, { flexDirection: row }]}>
+                      <View style={[styles.squareSmall, { backgroundColor: hue }]}>
+                        <CategoryIcon icon={group.icon} color={colors.onPrimary} size={size.iconSmall} />
+                      </View>
+                      <Txt role="title" accessibilityRole="header" numberOfLines={1} style={styles.sectionTitle}>
+                        {categoryName(group)}
+                      </Txt>
                     </View>
-                    <Txt role="title" accessibilityRole="header" numberOfLines={1} style={styles.sectionTitle}>
-                      {categoryName(group)}
-                    </Txt>
+                    {groupMatched || group.children.length === 0 ? allLink(group) : null}
+                    {children.length > 0 ? (
+                      <View style={[styles.pills, { flexDirection: row }]}>
+                        {children.map((child) => childPill(child, hue))}
+                      </View>
+                    ) : null}
                   </View>
-                  <View style={[styles.pills, { flexDirection: row }]}>
-                    {groupMatched || group.children.length === 0 ? allPill(group) : null}
-                    {children.map(childPill)}
-                  </View>
-                </View>
-              ))
+                );
+              })
             : null}
 
           {/* Nothing typed: every group, two to a row. */}
@@ -331,19 +370,32 @@ export default function CategoriesScreen() {
                 return (
                   <View key={r} style={styles.stack}>
                     <View style={[styles.gridRow, { flexDirection: row }]}>
-                      {cells.map((group, c) => (
+                      {cells.map((group) => (
                         <View key={group.id} style={styles.cell}>
-                          {groupTile(group, r + c)}
+                          <GroupCard
+                            group={group}
+                            hue={hueOf(group)}
+                            open={group.id === openId}
+                            onPress={() =>
+                              group.children.length === 0
+                                ? openCategory(group)
+                                : setOpenId(group.id === openId ? null : group.id)
+                            }
+                          />
                         </View>
                       ))}
                       {/* A last group alone keeps half the width, so every tile is the same size. */}
                       {cells.length === 1 ? <View style={styles.cell} /> : null}
                     </View>
+                    {/* The open group's panel fades up under its row: "All …" first, then the kinds. */}
                     {open ? (
-                      <View style={[styles.panel, styles.pills, { flexDirection: row }]}>
-                        {allPill(open)}
-                        {open.children.map(childPill)}
-                      </View>
+                      <FadeUp key={open.id} style={styles.panel}>
+                        {allLink(open)}
+                        <View style={styles.panelRule} />
+                        <View style={[styles.pills, { flexDirection: row }]}>
+                          {open.children.map((child) => childPill(child, hueOf(open)))}
+                        </View>
+                      </FadeUp>
                     ) : null}
                   </View>
                 );
@@ -367,23 +419,24 @@ const useStyles = makeStyles((c) => ({
   },
   bar: {
     alignItems: 'center',
-    gap: space.xs,
     // The back button has its own air around the arrow.
     paddingStart: space.xs,
     paddingEnd: space.lg,
     paddingTop: space.xs,
-    paddingBottom: space.sm,
   },
+  // The title in `display`, like a large page title, with the count under it.
   titles: {
-    flex: 1,
-    minWidth: 0,
+    gap: space.xxs,
+    paddingHorizontal: space.lg,
+    paddingTop: space.xs,
+    paddingBottom: space.lg,
   },
-  // The filter: a white pill on the ground with a light edge; black edge while typing.
+  // The filter: a white pill on the ground with the soft card shadow; a blue edge while typing.
   field: {
     alignItems: 'center',
     minHeight: size.buttonLarge,
     marginHorizontal: space.lg,
-    marginBottom: space.md,
+    marginBottom: space.lg,
     backgroundColor: c.surface,
     borderRadius: radius.pill,
     borderWidth: size.lineBold,
@@ -393,7 +446,7 @@ const useStyles = makeStyles((c) => ({
     boxShadow: elevation.card,
   },
   fieldFocused: {
-    borderColor: c.primary,
+    borderColor: c.signal,
   },
   fieldIcon: {
     width: size.icon + space.xs,
@@ -428,60 +481,65 @@ const useStyles = makeStyles((c) => ({
     flex: 1,
     minWidth: 0,
   },
-  // A group: a white card, the icon well and the open / close chevron on top, the name and count below.
+  // A group: a white card; the 2 dp edge is always there (clear when closed), so opening never shifts it.
   group: {
     flex: 1,
-    minHeight: size.tile,
+    minHeight: size.tile + space.lg,
     backgroundColor: c.surface,
     borderRadius: radius.lg,
-    padding: space.md + space.xs,
+    borderWidth: size.lineBold,
+    borderColor: c.surface,
+    padding: space.md + space.xxs,
     gap: space.md,
     justifyContent: 'space-between',
     overflow: 'hidden',
     boxShadow: elevation.card,
   },
-  groupPressed: {
-    backgroundColor: c.surfaceInset,
-    transform: [{ scale: press.scale }],
-  },
-  // Open is the chosen state: black with white words.
+  // Open is the chosen state: an ink edge.
   groupOpen: {
-    backgroundColor: c.primary,
-  },
-  groupOpenPressed: {
-    backgroundColor: c.primaryPressed,
-    transform: [{ scale: press.scale }],
+    borderColor: c.primary,
   },
   groupTop: {
     alignItems: 'flex-start',
     justifyContent: 'space-between',
   },
-  well: {
-    width: size.tileIconBox - space.xs,
-    height: size.tileIconBox - space.xs,
+  // The group's colour square with its white icon, a smaller Home tile.
+  square: {
+    width: size.groupSquare,
+    height: size.groupSquare,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  wellSmall: {
-    width: size.arrowDisc + space.xs,
-    height: size.arrowDisc + space.xs,
+  squareSmall: {
+    width: size.groupSquareSmall,
+    height: size.groupSquareSmall,
     borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  skeletonLines: {
+    gap: space.sm,
   },
   // The open group's children: a white block under its row.
   panel: {
     backgroundColor: c.surface,
     borderRadius: radius.lg,
-    padding: space.md,
+    paddingHorizontal: space.md,
+    paddingBottom: space.md,
+    gap: space.sm,
     boxShadow: elevation.card,
+  },
+  panelRule: {
+    height: size.hairline,
+    backgroundColor: c.divider,
+    marginBottom: space.xs,
   },
   pills: {
     flexWrap: 'wrap',
     gap: space.sm,
   },
-  // A child: an outlined pill (a white tile inside a white card gets an edge, not a fill).
+  // A child: a white pill with a light edge (a pill inside a white card gets an edge, not a fill).
   pill: {
     alignItems: 'center',
     gap: space.xs + space.xxs,
@@ -500,20 +558,22 @@ const useStyles = makeStyles((c) => ({
   pillText: {
     flexShrink: 1,
   },
-  // "All ..." first in a panel: an alice-blue pill with black words and an arrow.
-  pillAll: {
-    backgroundColor: c.accent,
-    borderColor: c.accent,
+  // "All …": a blue link row with an arrow, 48 dp tall.
+  allLink: {
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: size.touch,
+    maxWidth: '100%',
   },
-  pillAllPressed: {
-    backgroundColor: c.accentSoft,
+  allLinkPressed: {
+    opacity: opacity.pressed,
   },
   // Filtered view: one white block per group.
   section: {
     backgroundColor: c.surface,
     borderRadius: radius.lg,
     padding: space.md,
-    gap: space.md,
+    gap: space.sm,
     boxShadow: elevation.card,
   },
   sectionHead: {
@@ -523,17 +583,20 @@ const useStyles = makeStyles((c) => ({
   sectionTitle: {
     flex: 1,
   },
-  // "Search “x” everywhere": the alice-blue info block with the round black arrow.
+  // "Search “x” everywhere": a white card with the round blue go button, like Home's search.
   everywhere: {
     alignItems: 'center',
     gap: space.md,
-    backgroundColor: c.accent,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     paddingVertical: space.md,
-    paddingHorizontal: space.lg,
+    paddingStart: space.lg,
+    paddingEnd: space.md,
     overflow: 'hidden',
+    boxShadow: elevation.card,
   },
   everywherePressed: {
+    backgroundColor: c.surfaceInset,
     transform: [{ scale: press.scale }],
   },
   everywhereText: {
@@ -541,10 +604,10 @@ const useStyles = makeStyles((c) => ({
     minWidth: 0,
   },
   go: {
-    width: size.arrowDisc + space.sm,
-    height: size.arrowDisc + space.sm,
+    width: size.touch - space.xs,
+    height: size.touch - space.xs,
     borderRadius: radius.pill,
-    backgroundColor: c.primary,
+    backgroundColor: c.signal,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -10,32 +10,33 @@ interface Props {
   box: number;
   /** Corner radius of the photo; the ring around it is rounded to match. */
   round: number;
-  /** `ink` when the ring sits on an alice-blue or vanilla block, where olive would not stand out. */
-  tone?: 'signature' | 'ink';
+  /**
+   * `signal` (the default; `signature` is its old name and draws the same) for white
+   * and the ground; `ink` on a pale-blue block, where an ink ring reads stronger.
+   */
+  tone?: 'signal' | 'signature' | 'ink';
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
 /**
- * Haddak's mark for "this provider posted an update": an olive-yellow ring (the
- * signature vanilla's deeper `signatureStrong` shade, 3:1 or more on white, the
- * ground and vanilla) around the photo, with a thin gap between the two. It keeps
- * the photo's own shape (a rounded square, like every thumbnail in the app) rather
- * than turning it into a circle.
+ * Haddak's mark for "this provider posted an update": a thin signal-blue ring around
+ * the photo, with a small gap between the two (blue is Haddak's own colour: 5.4:1 on
+ * the ground, so the line is clearly seen). It keeps the photo's own shape (a rounded
+ * square, like every thumbnail in the app) rather than turning it into a circle.
  * The child should fill its parent (`flex: 1` or 100% width and height).
  */
-export function StoryRing({ active, box, round, tone = 'signature', children, style }: Props) {
+export function StoryRing({ active, box, round, tone = 'signal', children, style }: Props) {
   const { colors } = useTheme();
-  const inset = active ? size.ringLine + size.ringGap : 0;
+  const inset = active ? size.lineBold + size.ringGap : 0;
   return (
     <View
       style={[
         { width: box, height: box, borderRadius: round + inset },
         active
           ? {
-              borderWidth: size.ringLine,
-              // The deeper olive: plain vanilla is only 1.4:1 on white, far below the 3:1 a line needs.
-              borderColor: tone === 'ink' ? colors.onAccent : colors.signatureStrong,
+              borderWidth: size.lineBold,
+              borderColor: tone === 'ink' ? colors.onAccent : colors.signal,
               padding: size.ringGap,
             }
           : null,

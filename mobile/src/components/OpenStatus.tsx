@@ -9,14 +9,14 @@ interface Props {
   /** From the API: true, false, or null when the provider gave no hours. */
   open: boolean | null;
   role?: TypeRole;
-  /** On an alice-blue or vanilla block the words are always dark, in both themes. */
+  /** On a pale-blue or amber block the words are always ink, in both themes. */
   onPastel?: boolean;
 }
 
 /**
  * "Open now" or "Closed", with a small dot. Draws nothing when hours are unknown.
  * The words carry the meaning and are always ink. No pill around it: the dot is a
- * solid black dot when open and an empty grey ring when closed, so it never
+ * solid ink dot when open and an empty grey ring when closed, so it never
  * depends on colour alone (and there is no green: the founder ruled it out).
  */
 export function OpenStatus({ open, role = 'label', onPastel = false }: Props) {

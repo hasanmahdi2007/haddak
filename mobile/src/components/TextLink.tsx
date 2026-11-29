@@ -10,7 +10,10 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-/** A quiet secondary action: underlined ink text in a 48 dp touch target. */
+/**
+ * A quiet secondary action: signal-blue words in a 48 dp touch target, like "See all" on
+ * Home (blue means a link; 5.4:1 on the ground, 5.9:1 on white). Never on an amber block.
+ */
 export function TextLink({ label, onPress, style }: Props) {
   const styles = useStyles();
   return (
@@ -20,7 +23,7 @@ export function TextLink({ label, onPress, style }: Props) {
       onPress={onPress}
       style={({ pressed }) => [styles.target, pressed ? styles.pressed : null, style]}
     >
-      <Txt role="label" color="primary" center style={styles.text}>
+      <Txt role="action" color="signal" center>
         {label}
       </Txt>
     </Pressable>
@@ -37,8 +40,5 @@ const useStyles = makeStyles(() => ({
   },
   pressed: {
     opacity: opacity.pressed,
-  },
-  text: {
-    textDecorationLine: 'underline',
   },
 }));

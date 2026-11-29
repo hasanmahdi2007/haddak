@@ -83,7 +83,7 @@ export function UsualPriceLine({ params }: Props) {
         android_ripple={{ color: colors.accentSoft }}
         style={({ pressed }) => [styles.line, { flexDirection: row }, pressed ? styles.pressed : null]}
       >
-        <Banknote color={colors.onAccent} size={size.iconSmall} strokeWidth={size.stroke} />
+        <Banknote color={colors.signal} size={size.iconSmall} strokeWidth={size.lineBold} />
         <Txt role="label" color="onAccent" numberOfLines={2} style={styles.words}>
           {line}
           <Txt role="label" color="textMuted">
@@ -116,7 +116,7 @@ export function UsualPriceLine({ params }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
-  // An alice-blue info panel (DESIGN.md: info panels are alice blue, words always ink).
+  // A pale-blue (`accent`) info panel with a blue icon: Haddak's own estimate. Words always ink.
   line: {
     alignItems: 'center',
     gap: space.sm,

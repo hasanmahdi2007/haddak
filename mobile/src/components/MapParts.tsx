@@ -1,4 +1,4 @@
-import { Check, MapPin } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import Supercluster from 'supercluster';
 
@@ -11,7 +11,7 @@ import { elevation, makeStyles, press, radius, size, space, useTheme } from '@/t
 import { FeaturedTag, NotVerifiedBadge, VerifiedBadge } from './Badges';
 import { OpenStatus } from './OpenStatus';
 import { Photo } from './Photo';
-import { Rating } from './Rating';
+import { ProviderFacts } from './ProviderCard';
 import { Txt } from './Txt';
 
 /**
@@ -342,7 +342,7 @@ interface PinProps {
   verified: boolean;
   featured: boolean;
   selected: boolean;
-  /** Paid to appear first: the round mark gets the vanilla signature. */
+  /** Paid to appear first: the pill turns amber. */
   sponsored?: boolean;
 }
 
@@ -350,12 +350,11 @@ interface PinProps {
  * A provider pin: a small pill that carries the provider's name, with a pointer
  * under it whose tip marks the position. The name can be read without tapping.
  *
- * - Verified: white pill, ink edge, a black disc with a white check before the name.
- * - Not verified: grey pill, grey edge, an empty grey ring and a muted name.
- * - Featured (paid): the pill is alice-blue.
- * - Sponsored (paid): the round mark is vanilla (a vanilla ring around the
- *   black disc when the provider is also verified, so trust still reads first).
- * - Selected: the pill fills ink and grows a little.
+ * - Verified: white pill, signal-blue edge, a blue disc with a white check before the name.
+ * - Not verified: white pill, grey edge, an empty grey ring and a muted name.
+ * - Featured (paid): a pale-blue pill with a blue edge.
+ * - Sponsored (paid): an amber pill with ink words (the blue check stays when verified).
+ * - Selected: the pill fills ink and grows a little; the blue check stays.
  *
  * It sits in a box at least 48 dp high so it is easy to tap; the tip is at the
  * bottom centre of that box. Drawn with plain views and one line of text only,
@@ -370,11 +369,13 @@ export function ProviderPin({ name, verified, featured, selected, sponsored = fa
 
   const look = selected
     ? { bg: colors.primary, edge: colors.primary, text: 'onPrimary' as const }
-    : featured
-      ? { bg: colors.accent, edge: colors.onAccent, text: 'onAccent' as const }
-      : verified
-        ? { bg: colors.surface, edge: colors.primary, text: 'text' as const }
-        : { bg: colors.surfaceTint, edge: colors.outline, text: 'textMuted' as const };
+    : sponsored
+      ? { bg: colors.signature, edge: colors.signaturePressed, text: 'onSignature' as const }
+      : featured
+        ? { bg: colors.accent, edge: colors.signal, text: 'onAccent' as const }
+        : verified
+          ? { bg: colors.surface, edge: colors.signal, text: 'text' as const }
+          : { bg: colors.surface, edge: colors.outline, text: 'textMuted' as const };
 
   return (
     // `collapsable={false}` keeps this view real on Android, so the map can measure and draw it.
@@ -391,8 +392,7 @@ export function ProviderPin({ name, verified, featured, selected, sponsored = fa
           style={[
             styles.pinDisc,
             { width: disc, height: disc },
-            verified ? styles.pinDiscVerified : styles.pinDiscPlain,
-            sponsored ? (verified ? styles.discSponsoredRing : styles.discSponsored) : null,
+            verified ? styles.pinDiscVerified : sponsored && !selected ? styles.pinDiscOnAmber : styles.pinDiscPlain,
           ]}
         >
           {verified ? (
@@ -416,9 +416,9 @@ export function ProviderPin({ name, verified, featured, selected, sponsored = fa
 
 /**
  * A pin that has no room for its name: the round mark alone, centred on the
- * position. Verified: a black disc with a white check and a white edge. Not verified:
- * a grey disc with a grey ring. Featured (paid): the disc is alice-blue. Sponsored
- * (paid): the disc is vanilla, or the black disc gets a vanilla ring when verified.
+ * position. Verified: a signal-blue disc with a white check and a white edge. Not
+ * verified: a white disc with a grey ring. Featured (paid): a pale-blue disc with a blue
+ * edge. Sponsored (paid): an amber disc with an ink edge (and an ink check when verified).
  * Tapping it selects the provider, which shows the name.
  */
 export function ProviderDot({ verified, featured, sponsored = false }: Pick<PinProps, 'verified' | 'featured' | 'sponsored'>) {
@@ -429,19 +429,22 @@ export function ProviderDot({ verified, featured, sponsored = false }: Pick<PinP
       <View
         style={[
           styles.dot,
-          featured ? styles.dotFeatured : verified ? styles.dotVerified : styles.dotPlain,
-          sponsored ? (verified ? styles.discSponsoredRing : styles.discSponsored) : null,
+          sponsored ? styles.dotSponsored : featured ? styles.dotFeatured : verified ? styles.dotVerified : styles.dotPlain,
         ]}
       >
         {verified ? (
-          <Check color={colors.onTrust} size={size.mapDot - space.sm - space.xxs} strokeWidth={size.strokeHeavy} />
+          <Check
+            color={sponsored ? colors.onSignature : featured ? colors.signal : colors.onTrust}
+            size={size.mapDot - space.sm - space.xxs}
+            strokeWidth={size.strokeHeavy}
+          />
         ) : null}
       </View>
     </View>
   );
 }
 
-/** The search position: a alice-blue point with an ink ring. */
+/** The search position: a signal-blue point with a white ring and a soft shadow, like a phone's own location dot. */
 export function HereDot() {
   const styles = useStyles();
   return <View style={styles.here} />;
@@ -454,8 +457,8 @@ export function clusterSize(count: number): number {
 
 /**
  * Several pins too close to tell apart: one round count. A white disc with an
- * ink edge and the number in black, inside a soft alice-blue ring, so it reads as
- * "a group" next to the black verified dots and the name pills. Tapping it zooms in.
+ * ink edge and the number in ink, inside a soft pale-blue ring, so it reads as
+ * "a group" next to the blue verified dots and the name pills. Tapping it zooms in.
  */
 export function ClusterPin({ count }: { count: number }) {
   const styles = useStyles();
@@ -489,7 +492,7 @@ export function MapCappedNote({ shown, total }: { shown: number; total: number }
 
 /**
  * Few pins and a wider distance left: a white block at the top of the map with the
- * line and a small black "Show within 5 km" pill, so the map is never a dead end
+ * line and a small ink "Show within 5 km" pill, so the map is never a dead end
  * either (the list has the same offer under its cards). Only the pill takes touches.
  */
 export function MapWiderOffer({ title, action, onPress }: MapWidenOffer) {
@@ -528,8 +531,9 @@ interface DockProps {
 
 /**
  * The selected provider, docked at the bottom of the map: a short ProviderCard
- * that floats (the only shadow in the app). Photo, name, "category · area", then
- * the verified mark, rating, distance and open status on one line.
+ * that floats (`elevation.float`, the deepest shadow). Photo (or the group's colour
+ * square), name, "category · area", the facts line (rating, distance, price) like
+ * the cards, then the Verified pill and the open status.
  * The whole card is one button that opens the profile.
  */
 export function MapProviderCard({ provider, onPress }: DockProps) {
@@ -561,7 +565,12 @@ export function MapProviderCard({ provider, onPress }: DockProps) {
       android_ripple={{ color: colors.surfaceTintStrong }}
       style={({ pressed }) => [styles.dock, { flexDirection: row }, pressed ? styles.dockPressed : null]}
     >
-      <Photo uri={provider.cover_photo_url} fallbackIcon={provider.category.icon} style={styles.dockThumb} />
+      <Photo
+        uri={provider.cover_photo_url}
+        fallbackIcon={provider.category.icon}
+        categoryId={provider.category.id}
+        style={styles.dockThumb}
+      />
       <View style={styles.dockMain}>
         <Txt role="title" numberOfLines={1} content>
           {provider.name}
@@ -569,18 +578,10 @@ export function MapProviderCard({ provider, onPress }: DockProps) {
         <Txt role="label" color="textMuted" numberOfLines={1}>
           {place}
         </Txt>
-        <View style={[styles.dockFacts, { flexDirection: row }]}>
+        <ProviderFacts provider={provider} />
+        <View style={[styles.dockBadges, { flexDirection: row }]}>
           {provider.verified ? <VerifiedBadge decorative /> : <NotVerifiedBadge decorative />}
           {provider.featured ? <FeaturedTag /> : null}
-          <Rating rating={provider.avg_rating} count={provider.review_count} />
-          {provider.distance_m !== null ? (
-            <View style={[styles.dockFact, { flexDirection: row }]}>
-              <MapPin color={colors.textSubtle} size={size.iconSmall} strokeWidth={size.stroke} />
-              <Txt role="data" numberOfLines={1}>
-                {distance(provider.distance_m)}
-              </Txt>
-            </View>
-          ) : null}
           <OpenStatus open={provider.open_now} />
         </View>
       </View>
@@ -636,16 +637,10 @@ const useStyles = makeStyles((c) => ({
     borderWidth: size.lineBold,
     borderColor: c.outline,
   },
-  // Sponsored marks: a vanilla disc with a dark edge, or a vanilla ring around the black check.
-  discSponsored: {
-    backgroundColor: c.signature,
-    borderWidth: size.lineMid,
-    borderColor: c.onSignature,
-  },
-  // Olive, the deeper vanilla: plain vanilla would vanish against the white pill.
-  discSponsoredRing: {
+  // An empty ring on the amber pill of a sponsored provider that is not verified.
+  pinDiscOnAmber: {
     borderWidth: size.lineBold,
-    borderColor: c.signatureStrong,
+    borderColor: c.onSignature,
   },
   // A clear box a little larger than the mark, so a finger finds it.
   dotBox: {
@@ -668,14 +663,18 @@ const useStyles = makeStyles((c) => ({
   },
   dotFeatured: {
     backgroundColor: c.accent,
-    borderColor: c.onAccent,
+    borderColor: c.signal,
+  },
+  dotSponsored: {
+    backgroundColor: c.signature,
+    borderColor: c.onSignature,
   },
   dotPlain: {
-    backgroundColor: c.surfaceTint,
+    backgroundColor: c.surface,
     borderWidth: size.lineBold,
     borderColor: c.outline,
   },
-  // The cluster: soft alice-blue ring, white disc, ink edge, black count.
+  // The cluster: soft pale-blue ring, white disc, ink edge, ink count.
   clusterHalo: {
     borderRadius: radius.pill,
     backgroundColor: c.accent,
@@ -739,9 +738,10 @@ const useStyles = makeStyles((c) => ({
     width: size.mapHere,
     height: size.mapHere,
     borderRadius: radius.pill,
-    backgroundColor: c.accent,
+    backgroundColor: c.signal,
     borderWidth: size.strokeHeavy,
-    borderColor: c.onAccent,
+    borderColor: c.surface,
+    boxShadow: elevation.card,
   },
   dock: {
     backgroundColor: c.surface,
@@ -764,15 +764,12 @@ const useStyles = makeStyles((c) => ({
     minWidth: 0,
     gap: space.xxs,
   },
-  dockFacts: {
+  dockBadges: {
     flexWrap: 'wrap',
     alignItems: 'center',
     columnGap: space.sm,
     rowGap: space.xs,
-    marginTop: space.xxs,
+    marginTop: space.xs,
   },
-  dockFact: {
-    alignItems: 'center',
-    gap: space.xs,
-  },
+
 }));

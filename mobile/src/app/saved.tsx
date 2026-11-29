@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Heart } from 'lucide-react-native';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FadeUp } from '@/components/FadeUp';
 import { IconButton } from '@/components/IconButton';
 import { Photo } from '@/components/Photo';
 import { StateView } from '@/components/StateView';
@@ -12,24 +13,27 @@ import { useI18n } from '@/i18n';
 import { type Favourite, useFavourites } from '@/lib/favourites';
 import { elevation, makeStyles, radius, size, space, useTheme } from '@/theme';
 
-/** One saved provider: the open-profile button, and beside it the heart that removes it. */
-function SavedCard({ item, onOpen, onRemove }: { item: Favourite; onOpen: () => void; onRemove: () => void }) {
+/**
+ * One saved provider, a row of the list: the open-profile button (photo or the group's
+ * colour square, name, "category · area"), and at its end the ink heart that removes it.
+ */
+function SavedRow({ item, onOpen, onRemove }: { item: Favourite; onOpen: () => void; onRemove: () => void }) {
   const { colors } = useTheme();
-  const { s, f, row, rtl } = useI18n();
+  const { s, f, row, rtl, mirror } = useI18n();
   const styles = useStyles();
   const place = `${rtl ? item.category_name_ar : item.category_name_en} · ${item.area_name}`;
 
   return (
-    <View style={[styles.card, { flexDirection: row }]}>
+    <View style={[styles.row, { flexDirection: row }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${item.name}, ${place}`}
         accessibilityHint={s.results.openProfile}
         onPress={onOpen}
-        android_ripple={{ color: colors.surfaceTintStrong }}
-        style={({ pressed }) => [styles.open, { flexDirection: row }, pressed ? styles.pressed : null]}
+        android_ripple={{ color: colors.surfaceTint }}
+        style={({ pressed }) => [mirror(styles.open), { flexDirection: row }, pressed ? styles.pressed : null]}
       >
-        <Photo uri={item.photo_url} fallbackIcon={item.category_icon} style={styles.thumb} />
+        <Photo uri={item.photo_url} fallbackIcon={item.category_icon} fallbackIconSize={size.icon} style={styles.thumb} />
         <View style={styles.main}>
           <Txt role="title" numberOfLines={1} content>
             {item.name}
@@ -55,7 +59,7 @@ export default function SavedScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { dark } = useTheme();
-  const { s, row, rtl } = useI18n();
+  const { s, row, rtl, mirror } = useI18n();
   const styles = useStyles();
   const { ready, list, remove } = useFavourites();
 
@@ -65,9 +69,11 @@ export default function SavedScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <View style={[styles.column, styles.bar, { flexDirection: row }]}>
-        <IconButton icon={BackIcon} label={s.common.back} onPress={goBack} />
-        <Txt role="headline" accessibilityRole="header" numberOfLines={1} style={styles.title}>
+      <View style={styles.column}>
+        <View style={[mirror(styles.bar), { flexDirection: row }]}>
+          <IconButton icon={BackIcon} label={s.common.back} onPress={goBack} />
+        </View>
+        <Txt role="display" accessibilityRole="header" numberOfLines={1} style={styles.title}>
           {s.saved.title}
         </Txt>
       </View>
@@ -87,15 +93,20 @@ export default function SavedScreen() {
 
       {ready && list.length > 0 ? (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + space.xxl }]}>
-          <View style={[styles.column, styles.list]}>
-            {list.map((item) => (
-              <SavedCard
-                key={item.id}
-                item={item}
-                onOpen={() => router.push({ pathname: '/provider/[id]', params: { id: item.id } })}
-                onRemove={() => remove(item.id)}
-              />
-            ))}
+          <View style={styles.column}>
+            {/* The rows share one white card, split by hairlines that start where the words start. */}
+            <FadeUp style={styles.card}>
+              {list.map((item, index) => (
+                <View key={item.id}>
+                  {index > 0 ? <View style={mirror(styles.rule)} /> : null}
+                  <SavedRow
+                    item={item}
+                    onOpen={() => router.push({ pathname: '/provider/[id]', params: { id: item.id } })}
+                    onRemove={() => remove(item.id)}
+                  />
+                </View>
+              ))}
+            </FadeUp>
             <Txt role="caption" color="textSubtle" center style={styles.note}>
               {s.saved.note}
             </Txt>
@@ -118,42 +129,44 @@ const useStyles = makeStyles((c) => ({
   },
   bar: {
     alignItems: 'center',
-    gap: space.xs,
-    paddingHorizontal: space.sm,
+    // The back button has its own air around the arrow.
+    paddingStart: space.xs,
+    paddingEnd: space.lg,
     paddingTop: space.xs,
-    paddingBottom: space.sm,
   },
+  // A large page title, like All categories and Results.
   title: {
-    flex: 1,
+    paddingHorizontal: space.lg,
+    paddingTop: space.xs,
+    paddingBottom: space.lg,
   },
   scroll: {
     paddingHorizontal: space.lg,
-    paddingTop: space.sm,
   },
-  list: {
-    gap: space.md,
-  },
-  // The same grey block as a result card, in one short row.
+  // One white card for the whole list, the soft card shadow under it.
   card: {
-    alignItems: 'center',
     backgroundColor: c.surface,
     borderRadius: radius.lg,
     overflow: 'hidden',
     boxShadow: elevation.card,
+  },
+  row: {
+    alignItems: 'center',
   },
   open: {
     flex: 1,
     minWidth: 0,
     alignItems: 'center',
     gap: space.md,
-    padding: space.md,
+    paddingVertical: space.md,
+    paddingStart: space.md,
   },
   pressed: {
     backgroundColor: c.surfaceInset,
   },
   thumb: {
-    width: size.thumb,
-    height: size.thumb,
+    width: size.savedThumb,
+    height: size.savedThumb,
     borderRadius: radius.md,
   },
   main: {
@@ -164,7 +177,13 @@ const useStyles = makeStyles((c) => ({
   remove: {
     marginHorizontal: space.xs,
   },
+  // The hairline between two rows starts under the words, not under the photo.
+  rule: {
+    height: size.hairline,
+    backgroundColor: c.divider,
+    marginStart: space.md + size.savedThumb + space.md,
+  },
   note: {
-    marginTop: space.sm,
+    marginTop: space.md,
   },
 }));

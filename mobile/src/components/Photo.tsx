@@ -5,12 +5,14 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { isAllowedImage } from '@/lib/imageHosts';
 import { makeStyles, motion, size, useTheme } from '@/theme';
 
-import { CategoryIcon } from './CategoryIcon';
+import { CategoryIcon, useCategoryHue } from './CategoryIcon';
 
 interface Props {
   uri: string | null;
-  /** Category icon key, shown on a alice-blue block when there is no photo or it fails to load. */
+  /** Category icon key, drawn in white on the group's colour when there is no photo or it fails to load. */
   fallbackIcon: string;
+  /** The provider's category, so the fallback takes its group's colour exactly (else it is found by the icon). */
+  categoryId?: number;
   fallbackIconSize?: number;
   /** Describe the photo for screen readers; leave out when it is decorative. */
   label?: string;
@@ -18,24 +20,28 @@ interface Props {
 }
 
 /**
- * A provider photo. Many providers will have none, so the fallback is a designed state.
+ * A provider photo. Many providers will have none, so the fallback is a designed state:
+ * the category's white line icon on its group's solid colour, like the category squares
+ * on Home (a neutral slate square when the group is not known yet). It also sits under
+ * a photo while it loads, so the photo fades in over colour, never over grey.
  * Only pictures from our own storage (or still on the phone) are loaded; any other
  * link shows the fallback (src/lib/imageHosts.ts).
  */
-export function Photo({ uri, fallbackIcon, fallbackIconSize = size.tileIcon, label, style }: Props) {
+export function Photo({ uri, fallbackIcon, categoryId, fallbackIconSize = size.tileIcon, label, style }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const hue = useCategoryHue(fallbackIcon, categoryId);
   const [failed, setFailed] = useState(false);
   const showImage = isAllowedImage(uri) && !failed;
 
   return (
     <View
-      style={[styles.frame, style]}
+      style={[styles.frame, hue ? { backgroundColor: hue } : null, style]}
       accessible={Boolean(label)}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}
     >
-      <CategoryIcon icon={fallbackIcon} color={colors.onAccent} size={fallbackIconSize} />
+      <CategoryIcon icon={fallbackIcon} color={colors.onPrimary} size={fallbackIconSize} />
       {showImage ? (
         <Image
           source={{ uri: uri ?? undefined }}
@@ -50,8 +56,9 @@ export function Photo({ uri, fallbackIcon, fallbackIconSize = size.tileIcon, lab
 }
 
 const useStyles = makeStyles((c) => ({
+  // The neutral square: a slate tint of the ink, white on it 6:1.
   frame: {
-    backgroundColor: c.accentSoft,
+    backgroundColor: c.textSubtle,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

@@ -111,7 +111,9 @@ import {
   Zap,
 } from 'lucide-react-native';
 
-import { size } from '@/theme';
+import type { Category } from '@/api';
+import { homeGroups, useCategories, type CategoryNode } from '@/lib/categories';
+import { hueAt, hues, size } from '@/theme';
 
 /**
  * Icon keys sent by the API (`category.icon`) mapped to line icons.
@@ -282,4 +284,72 @@ interface Props {
 export function CategoryIcon({ icon, color, size: iconSize = size.tileIcon }: Props) {
   const Icon = ICONS[icon] ?? Store;
   return <Icon color={color} size={iconSize} strokeWidth={size.stroke} />;
+}
+
+// ---------------------------------------------------------------------------
+// The colour of a category's group
+// ---------------------------------------------------------------------------
+
+/** All categories lays the groups out two to a row; neighbours there must differ too. */
+const GRID_COLUMNS = 2;
+
+const hueCache = new WeakMap<CategoryNode[], Map<number, number>>();
+
+/**
+ * Which hue (an index for `hueAt`) each group takes. The everyday groups keep their place
+ * on Home (0 to 7), so a group has the same colour everywhere. The other groups take the
+ * next hues in turn, skipping any hue a neighbour on All categories already has (left,
+ * right, above, below). Worked out once per category list.
+ */
+export function groupHueIndexes(tree: CategoryNode[]): Map<number, number> {
+  const known = hueCache.get(tree);
+  if (known) return known;
+  const result = new Map<number, number>();
+  homeGroups(tree).forEach((group, i) => result.set(group.id, i));
+  let next = result.size;
+  tree.forEach((group, p) => {
+    if (result.has(group.id)) return;
+    const neighbours = [
+      p % GRID_COLUMNS === 0 ? -1 : p - 1,
+      (p + 1) % GRID_COLUMNS === 0 ? -1 : p + 1,
+      p - GRID_COLUMNS,
+      p + GRID_COLUMNS,
+    ];
+    const taken = neighbours
+      .map((q) => (q >= 0 && q < tree.length ? result.get(tree[q].id) : undefined))
+      .filter((i): i is number => i !== undefined)
+      .map((i) => i % hues.length);
+    let pick = next;
+    while (taken.includes(pick % hues.length) && pick < next + hues.length) pick += 1;
+    result.set(group.id, pick);
+    next = pick + 1;
+  });
+  hueCache.set(tree, result);
+  return result;
+}
+
+const iconCache = new WeakMap<Map<number, Category>, Map<string, Category>>();
+
+/** The first category drawn with this icon (for a saved provider, which keeps only the icon). */
+function byIcon(byId: Map<number, Category>, icon: string): Category | undefined {
+  let map = iconCache.get(byId);
+  if (!map) {
+    map = new Map();
+    for (const category of byId.values()) if (!map.has(category.icon)) map.set(category.icon, category);
+    iconCache.set(byId, map);
+  }
+  return map.get(icon);
+}
+
+/**
+ * The solid colour of a category's group (its square on Home and on All categories),
+ * found by the category's id or, failing that, by its icon. Null when the group is not
+ * known (the list has not arrived): the caller draws a neutral square instead.
+ */
+export function useCategoryHue(icon: string, categoryId?: number): string | null {
+  const { tree, byId } = useCategories();
+  const category = (categoryId !== undefined ? byId.get(categoryId) : undefined) ?? byIcon(byId, icon);
+  if (!category) return null;
+  const index = groupHueIndexes(tree).get(category.parent_id ?? category.id);
+  return index === undefined ? null : hueAt(index);
 }
