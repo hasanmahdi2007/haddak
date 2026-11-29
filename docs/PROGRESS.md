@@ -23,6 +23,14 @@ The app is judged in the first area by this, not by code:
 
 Current: 0 real providers (app not released). Seed data only.
 
+## 2026-11-30 (later): Home gets louder brand colour, a floating Jarak AI button and picture slots
+
+- **Why:** the founder, after seeing Signal live: the AI button is black and blends in; add banners and small marks in the secondary colours; the warm yellow feels dead; still a bit generic; most of all the pictures should look like Toters' (real products, colourful, Haddak colours on the packaging).
+- **Research:** Toters' current App Store screens (Playwright): their category icons and banners are real product photo cut-outs on light tiles, with their own colour on the bag and the box.
+- **Built:** Jarak AI moved out of the dark hero into an aqua pill docked at the bottom of Home (`JarakButton.tsx`; rises in once, a light sheen crosses it three times, all off under Reduce Motion); the amber retuned from `#F6D3A8` to `#FFBD59`; the hero and two banners on the logo's midnight-into-teal gradient (`BrandGradient.tsx`); banners on teal, pale aqua, amber and ink with the two-d brand mark as a watermark (`BrandMark.tsx`); a picture slot for every category and banner (`assets/art/`, `npm run art` writes `src/lib/art.generated.ts`) and a prompt pack for an image AI (`mobile/assets/art/PROMPTS.md`). Fixed on the way: Arabic banner words sat under the art on the left.
+- **Checked:** `tsc` and `expo lint` clean; web build at 390 x 844, Home in English and Arabic, all four banners, the picture slot with a test image on a tile and a banner (removed afterwards).
+- **Waiting on the founder:** the 27 pictures (image AI with the prompt pack, or `hf auth login` so Claude can generate them).
+
 ## 2026-11-30: Redesign "Signal", the Midnight Glow palette and the haddak logo
 
 - **Why:** the founder asked for a full modern redesign. A first "Fresh" try (bright blue, 3D emoji-style pictures) was rejected as cheap and childish. He then asked for professional, clean, simple, a little futuristic, after real research, and later for the palette of a reference logo plus a new logo.

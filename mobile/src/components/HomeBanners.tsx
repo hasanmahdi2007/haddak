@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { ArrowLeft, ArrowRight, type LucideIcon } from 'lucide-react-native';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
@@ -15,58 +16,86 @@ import {
 import { useI18n } from '@/i18n';
 import { usePressScale } from '@/lib/usePressScale';
 import { useReduceMotion } from '@/lib/useReduceMotion';
-import { type ColorTokens, makeStyles, motion, press, radius, size, space, useTheme } from '@/theme';
+import { type ColorTokens, elevation, makeStyles, motion, press, radius, size, space, useTheme } from '@/theme';
 
-import { SignalRings } from './SignalRings';
+import { BrandGradient } from './BrandGradient';
+import { BrandMark } from './BrandMark';
 import { Txt } from './Txt';
 
-/** The four banner grounds. Each has its own words, rings and call-to-action colours. */
-export type BannerTone = 'ink' | 'signal' | 'signature' | 'surface';
+/**
+ * The four banner grounds (2026-11-30: fewer black blocks, more of the logo's colours).
+ * `teal` and `ink` are the logo's own gradients; `aqua` and `glow` are flat brand fills.
+ */
+export type BannerTone = 'teal' | 'aqua' | 'glow' | 'ink';
 
 type C = keyof ColorTokens;
 
-const TONES: Record<BannerTone, { bg: C; fg: C; muted: C; line: C; disc: C; discIcon: C; cta: C; ctaText: C }> = {
-  ink: {
-    bg: 'hero',
-    fg: 'onHero',
-    muted: 'onHeroMuted',
-    line: 'heroLine',
+interface ToneSpec {
+  bg: C;
+  /** Where the ground runs to, for the two gradient grounds. */
+  bgTo?: C;
+  fg: C;
+  muted: C;
+  /** The big two-d watermark behind the art: first d, lit d. */
+  mark: C;
+  markLit: C;
+  disc: C;
+  discIcon: C;
+  cta: C;
+  ctaText: C;
+}
+
+const TONES: Record<BannerTone, ToneSpec> = {
+  teal: {
+    bg: 'signal',
+    bgTo: 'heroDeep',
+    fg: 'onSignal',
+    muted: 'onSignal',
+    mark: 'onSignal',
+    markLit: 'aqua',
     disc: 'signature',
     discIcon: 'onSignature',
     cta: 'surface',
-    ctaText: 'text',
-  },
-  signal: {
-    bg: 'signal',
-    fg: 'onSignal',
-    muted: 'onSignal',
-    line: 'lineOnSignal',
-    disc: 'surface',
-    discIcon: 'signal',
-    cta: 'surface',
     ctaText: 'signal',
   },
-  signature: {
-    bg: 'signature',
-    fg: 'onSignature',
-    muted: 'onSignature',
-    line: 'lineOnSignature',
-    disc: 'primary',
-    discIcon: 'onPrimary',
-    cta: 'primary',
-    ctaText: 'onPrimary',
-  },
-  surface: {
-    bg: 'surface',
+  aqua: {
+    bg: 'aquaSoft',
     fg: 'text',
     muted: 'textMuted',
-    line: 'lineOnSurface',
+    mark: 'signal',
+    markLit: 'signal',
     disc: 'signal',
     discIcon: 'onSignal',
     cta: 'primary',
     ctaText: 'onPrimary',
   },
+  glow: {
+    bg: 'signature',
+    fg: 'onSignature',
+    muted: 'onSignature',
+    mark: 'primary',
+    markLit: 'signal',
+    disc: 'primary',
+    discIcon: 'signature',
+    cta: 'primary',
+    ctaText: 'onPrimary',
+  },
+  ink: {
+    bg: 'hero',
+    bgTo: 'heroDeep',
+    fg: 'onHero',
+    muted: 'onHeroMuted',
+    mark: 'onHero',
+    markLit: 'aqua',
+    disc: 'aqua',
+    discIcon: 'onAqua',
+    cta: 'surface',
+    ctaText: 'text',
+  },
 };
+
+/** How strongly the watermark shows on each ground: enough to be seen, never to compete with the words. */
+const MARK_OPACITY: Record<BannerTone, number> = { teal: 0.14, aqua: 0.12, glow: 0.1, ink: 0.16 };
 
 export interface Banner {
   key: string;
@@ -76,14 +105,16 @@ export interface Banner {
   cta: string;
   icon: LucideIcon;
   tone: BannerTone;
+  /** A picture for the art side (assets/art/banners, `bannerArt`); without one the line icon shows. */
+  art?: number;
   onPress: () => void;
 }
 
 /** After the user swipes the strip, it waits this long before it moves on its own again. */
 const RESUME_AFTER_TOUCH_MS = 8000;
 
-/** The rings behind a banner's icon, larger than the card is tall so they run off its edge. */
-const RINGS = size.bannerArt * 1.6;
+/** The art square at the banner's end: the watermark, then the disc or the picture on it. */
+const ART = size.bannerArt + space.xl;
 
 /**
  * The banner strip on Home (DESIGN.md, "Banners"): wide cards, one at a time, each on
@@ -252,22 +283,34 @@ function BannerCard({ banner, width }: { banner: Banner; width: number }) {
       <Animated.View
         style={[
           styles.card,
-          banner.tone === 'surface' ? styles.cardOutlined : null,
           {
             backgroundColor: colors[tone.bg],
             transform: [{ scale: pressScale.scale }],
           },
         ]}
       >
-        {/* The rings sit half off the card's end edge, behind the words. */}
-        <View style={[styles.art, end(-RINGS / 4)]}>
-          <SignalRings size={RINGS} color={colors[tone.line]} />
-          <View style={[styles.disc, { backgroundColor: colors[tone.disc] }]}>
-            <Icon color={colors[tone.discIcon]} size={size.iconLarge} strokeWidth={size.lineBold} />
-          </View>
+        {tone.bgTo ? <BrandGradient from={colors[tone.bg]} to={colors[tone.bgTo]} rtl={rtl} /> : null}
+
+        {/* The art at the end: Haddak's two d's, large and faint, running off the card's
+            bottom end corner, with the icon disc (or the banner's picture) over them. */}
+        <View style={[styles.art, end(space.none)]} pointerEvents="none">
+          <BrandMark
+            height={size.brandWatermark}
+            color={colors[tone.mark]}
+            lit={colors[tone.markLit]}
+            opacity={MARK_OPACITY[banner.tone]}
+            style={[styles.watermark, end(-space.xl)]}
+          />
+          {banner.art ? (
+            <Image source={banner.art} contentFit="contain" style={styles.picture} accessible={false} />
+          ) : (
+            <View style={[styles.disc, { backgroundColor: colors[tone.disc] }]}>
+              <Icon color={colors[tone.discIcon]} size={size.iconLarge} strokeWidth={size.lineBold} />
+            </View>
+          )}
         </View>
 
-        <View style={styles.text}>
+        <View style={[styles.text, { alignSelf: alignStart }]}>
           <Txt role="headline" color={tone.fg} numberOfLines={2}>
             {banner.title}
           </Txt>
@@ -306,25 +349,29 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  cardOutlined: {
-    borderWidth: size.hairline,
-    borderColor: c.border,
-  },
   art: {
     position: 'absolute',
-    top: (size.banner - RINGS) / 2,
-    width: RINGS,
-    height: RINGS,
+    top: 0,
+    bottom: 0,
+    width: ART,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  disc: {
+  watermark: {
     position: 'absolute',
-    width: size.touch + space.sm,
-    height: size.touch + space.sm,
+    bottom: -space.xl,
+  },
+  disc: {
+    width: size.touch + space.md,
+    height: size.touch + space.md,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: elevation.card,
+  },
+  picture: {
+    width: size.bannerArt,
+    height: size.bannerArt,
   },
   // The words take the start part of the card, clear of the rings.
   text: {

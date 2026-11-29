@@ -54,7 +54,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "art": "node scripts/art-registry.mjs"
   },
   "private": true,
   "overrides": {

@@ -7,7 +7,6 @@ import {
   Heart,
   LocateFixed,
   MapPin,
-  Mic,
   Search,
   Store,
   Tag,
@@ -32,11 +31,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Category } from '@/api';
 import { DemoDataPill } from '@/components/AppNotices';
+import { BrandGradient } from '@/components/BrandGradient';
 import { CategoryTile } from '@/components/CategoryTile';
 import { FadeUp } from '@/components/FadeUp';
 import { type Banner, HomeBanners } from '@/components/HomeBanners';
 import { IconButton } from '@/components/IconButton';
-import { JarakMark } from '@/components/JarakMark';
+import { JarakButton } from '@/components/JarakButton';
 import { Logo } from '@/components/Logo';
 import { RadiusChips } from '@/components/RadiusChips';
 import { SignalRings } from '@/components/SignalRings';
@@ -46,6 +46,7 @@ import { StoriesRow } from '@/components/StoriesRow';
 import { TextLink } from '@/components/TextLink';
 import { Txt, useTypeScale } from '@/components/Txt';
 import { useI18n } from '@/i18n';
+import { bannerArt, categoryArt } from '@/lib/art.generated';
 import { requireSignIn } from '@/lib/auth';
 import { homeGroups, useCategories, type CategoryNode } from '@/lib/categories';
 import { useFavourites } from '@/lib/favourites';
@@ -85,8 +86,6 @@ export default function HomeScreen() {
 
   const [radiusM, setRadiusM] = useState<RadiusM>(DEFAULT_RADIUS);
   const [openParent, setOpenParent] = useState<CategoryNode | null>(null);
-  // The Ask entry is two buttons when the phone can listen; the whole block greys while its text part is pressed.
-  const [askPressed, setAskPressed] = useState(false);
   // The search bar: always on screen, the first thing under the question (UX rules, 2026-11-24).
   const [name, setName] = useState('');
   const [nameFocused, setNameFocused] = useState(false);
@@ -147,7 +146,15 @@ export default function HomeScreen() {
 
   // What the grid shows: the eight everyday groups (the rest lives on its own screen, behind
   // "See all", so Home stays calm with 143 categories), or one group ("All ..." first) and its children.
-  type Tile = { key: string; icon: string; label: string; hueIndex: number; hasChildren: boolean; onPress: () => void };
+  type Tile = {
+    key: string;
+    icon: string;
+    label: string;
+    hueIndex: number;
+    art?: number;
+    hasChildren: boolean;
+    onPress: () => void;
+  };
   const tiles: Tile[] =
     categories.status !== 'ready'
       ? []
@@ -160,6 +167,8 @@ export default function HomeScreen() {
                 ? f(s.home.allIn, { name: categoryName(category) })
                 : categoryName(category),
             hueIndex: hueIndexOf(openParent),
+            // "All ..." shows the group's own picture; each child its own, when the set has one.
+            art: categoryArt[category.slug],
             hasChildren: false,
             onPress: () => search(category),
           }))
@@ -168,6 +177,7 @@ export default function HomeScreen() {
             icon: node.icon,
             label: categoryName(node),
             hueIndex: hueIndexOf(node),
+            art: categoryArt[node.slug],
             hasChildren: node.children.length > 0,
             onPress: () => (node.children.length > 0 ? setOpenParent(node) : search(node)),
           }));
@@ -180,7 +190,8 @@ export default function HomeScreen() {
       body: s.home.banners.availableBody,
       cta: s.home.banners.availableCta,
       icon: Zap,
-      tone: 'ink',
+      tone: 'teal',
+      art: bannerArt.available,
       onPress: () => router.push({ pathname: '/results', params: { radius: String(radiusM), available_now: '1' } }),
     },
     {
@@ -189,7 +200,8 @@ export default function HomeScreen() {
       body: s.home.banners.verifiedBody,
       cta: s.home.banners.verifiedCta,
       icon: BadgeCheck,
-      tone: 'signal',
+      tone: 'aqua',
+      art: bannerArt.verified,
       onPress: () => router.push({ pathname: '/results', params: { radius: String(radiusM), verified: '1' } }),
     },
     {
@@ -198,7 +210,8 @@ export default function HomeScreen() {
       body: s.home.banners.pricesBody,
       cta: s.home.banners.pricesCta,
       icon: Tag,
-      tone: 'signature',
+      tone: 'glow',
+      art: bannerArt.prices,
       onPress: () => search(),
     },
     {
@@ -207,26 +220,13 @@ export default function HomeScreen() {
       body: s.home.banners.businessBody,
       cta: s.home.banners.businessCta,
       icon: Store,
-      tone: 'surface',
+      tone: 'ink',
+      art: bannerArt.business,
       onPress: () => {
         if (requireSignIn(() => router.push('/join'))) router.push('/join');
       },
     },
   ];
-
-  const askText = (
-    <View style={styles.askText}>
-      <View style={[styles.askTitle, { flexDirection: row }]}>
-        <JarakMark />
-        <Txt role="title" color="onHero" numberOfLines={1} style={styles.askName}>
-          {s.assist.name}
-        </Txt>
-      </View>
-      <Txt role="label" color="onHeroMuted" numberOfLines={2}>
-        {VOICE_AVAILABLE ? s.assist.hintVoice : s.assist.hint}
-      </Txt>
-    </View>
-  );
 
   return (
     <View style={styles.screen}>
@@ -234,7 +234,7 @@ export default function HomeScreen() {
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + space.xs, paddingBottom: insets.bottom + space.xxl }]}
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + space.xs, paddingBottom: insets.bottom + size.jarakClearance }]}
       >
         <View style={[styles.column, styles.stack]}>
           {/* The top bar on the light ground: the wordmark with its signal dot, account, saved, language. */}
@@ -283,9 +283,10 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          {/* The dark hero card: where you are, the question, the search bar and Jarak AI,
-              with Haddak's signal rings spreading from its top end corner. */}
+          {/* The hero card: where you are, the question and the search bar, on the logo's own
+              midnight-into-deep-teal, with Haddak's signal rings spreading from its top end corner. */}
           <FadeUp style={styles.hero}>
+            <BrandGradient from={colors.hero} to={colors.heroDeep} rtl={rtl} />
             <SignalRings pulse glow={brand.aqua} color={colors.heroLine} style={[styles.heroRings, end(-size.heroRings / 3)]} />
 
             {/* Where the search is centred: a small live dot and a quiet line. */}
@@ -369,44 +370,6 @@ export default function HomeScreen() {
               </Pressable>
             </View>
 
-            {/* The assistant, right under the search bar: a raised row inside the card. */}
-            {VOICE_AVAILABLE ? (
-              <View style={[styles.ask, { flexDirection: row }, askPressed ? styles.askPressed : null]}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={s.assist.name}
-                  accessibilityHint={s.assist.openHint}
-                  onPress={() => router.push('/assist')}
-                  onPressIn={() => setAskPressed(true)}
-                  onPressOut={() => setAskPressed(false)}
-                  style={styles.askOpen}
-                >
-                  {askText}
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={s.assist.speak}
-                  accessibilityHint={s.assist.speakOpenHint}
-                  onPress={() => router.push({ pathname: '/assist', params: { listen: '1' } })}
-                  style={({ pressed }) => [styles.askGo, pressed ? styles.askGoPressed : null]}
-                >
-                  <Mic color={colors.text} size={size.icon} strokeWidth={size.lineBold} />
-                </Pressable>
-              </View>
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={s.assist.name}
-                accessibilityHint={s.assist.openHint}
-                onPress={() => router.push('/assist')}
-                style={({ pressed }) => [styles.ask, { flexDirection: row }, pressed ? styles.askPressed : null]}
-              >
-                <View style={styles.askOpen}>{askText}</View>
-                <View style={styles.askGo}>
-                  <ForwardIcon color={colors.text} size={size.icon} strokeWidth={size.lineBold} />
-                </View>
-              </Pressable>
-            )}
           </FadeUp>
 
           {/* Distance: one compact row. It applies to whatever is tapped below. */}
@@ -496,6 +459,7 @@ export default function HomeScreen() {
                         icon={tile.icon}
                         label={tile.label}
                         hue={hueAt(tile.hueIndex)}
+                        art={tile.art}
                         hasChildren={tile.hasChildren}
                         onPress={tile.onPress}
                       />
@@ -518,7 +482,7 @@ export default function HomeScreen() {
                   style={({ pressed }) => [styles.everyone, { flexDirection: row }, pressed ? styles.everyonePressed : null]}
                 >
                   <View style={styles.everyoneIcon}>
-                    <Users color={colors.onPrimary} size={size.icon} strokeWidth={size.lineBold} />
+                    <Users color={colors.onSignal} size={size.icon} strokeWidth={size.lineBold} />
                   </View>
                   <View style={styles.everyoneText}>
                     <Txt role="title">{s.home.everyone}</Txt>
@@ -546,6 +510,15 @@ export default function HomeScreen() {
           />
         </View>
       </ScrollView>
+
+      {/* Jarak AI: an aqua pill docked at the bottom, always in reach (founder, 2026-11-30).
+          It steps aside while the search field has the keyboard. */}
+      <JarakButton
+        bottom={insets.bottom}
+        visible={!nameFocused}
+        onOpen={() => router.push('/assist')}
+        onSpeak={VOICE_AVAILABLE ? () => router.push({ pathname: '/assist', params: { listen: '1' } }) : undefined}
+      />
     </View>
   );
 }
@@ -690,48 +663,6 @@ const useStyles = makeStyles((c) => ({
   fieldGoPressed: {
     backgroundColor: c.signalPressed,
   },
-  // Jarak AI: a slightly lighter block inside the card, the white round button at its end.
-  ask: {
-    alignItems: 'center',
-    gap: space.md,
-    minHeight: size.askEntry,
-    backgroundColor: c.heroRaised,
-    borderRadius: radius.lg,
-    paddingVertical: space.md,
-    paddingStart: space.lg,
-    paddingEnd: space.md,
-  },
-  askPressed: {
-    backgroundColor: c.heroControlPressed,
-    transform: [{ scale: press.scale }],
-  },
-  askOpen: {
-    flex: 1,
-    minWidth: 0,
-    alignSelf: 'stretch',
-    justifyContent: 'center',
-  },
-  askText: {
-    gap: space.xs,
-  },
-  askTitle: {
-    alignItems: 'center',
-    gap: space.sm,
-  },
-  askName: {
-    flexShrink: 1,
-  },
-  askGo: {
-    width: size.touch,
-    height: size.touch,
-    borderRadius: radius.pill,
-    backgroundColor: c.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  askGoPressed: {
-    backgroundColor: c.surfaceTintStrong,
-  },
   radiusRow: {
     alignItems: 'center',
     gap: space.md,
@@ -773,7 +704,7 @@ const useStyles = makeStyles((c) => ({
     minWidth: 0,
     alignItems: 'center',
   },
-  // "Everyone nearby": a white row card with an ink icon square and an arrow.
+  // "Everyone nearby": a white row card with a deep-teal icon square and an arrow.
   everyone: {
     alignItems: 'center',
     gap: space.md,
@@ -792,7 +723,7 @@ const useStyles = makeStyles((c) => ({
     width: size.touch,
     height: size.touch,
     borderRadius: radius.md,
-    backgroundColor: c.primary,
+    backgroundColor: c.signal,
     alignItems: 'center',
     justifyContent: 'center',
   },

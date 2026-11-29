@@ -17,19 +17,20 @@ How the direction was chosen (2026-11-29): three directions were offered (Street
 
 ## Direction contract
 
-THESIS: The clean delivery-app standard people here already trust, played straight, with the visuals doing the talking: confident colour, 3D pictures, banners, small motion. Refused: grey screens with one accent, flat line-icon grids, gradients, glass.
+Updated 2026-11-30 (the "Fresh" contract that stood here was replaced by Signal on 2026-11-29; this is Signal with the founder's second round of notes).
 
-OWN-WORLD: White cards on a faint cool-grey ground; Haddak blue `#1A56F0` for the Home header, pressing, choosing and Verified; sun yellow `#FFC83D` for Jarak AI, Sponsored, offers, Available now; four soft tints (blue, sun, peach, rose) behind glossy Fluent 3D illustrations. Rubik for Latin, Beiruti and Readex Pro for Arabic. Radius 20 cards, pills for controls.
+THESIS: The clean delivery-app standard people here already trust (Toters, Talabat), played straight and professional, with the brand doing the talking: the logo's midnight, deep teal, aqua and amber; real product pictures; banners; small motion. Refused: 3D emoji or cartoon art, grey screens with one accent, black blocks that hide things.
 
-STORY: The visitor sees at once what Haddak does (the question, the search, the pictures of every kind of help), trusts it (Verified, prices), and gets to a person in two taps.
+OWN-WORLD: White cards on a faint cool ground; midnight running into deep teal for the hero and dark banners; aqua for Jarak AI; living amber (`#FFBD59`) for Haddak's moments; the two-d brand mark as a watermark; category hues as app-icon squares, turning into pale washes behind real product cut-outs once the picture set exists. Geist for Latin, Readex Pro for Arabic.
 
-FIRST VIEWPORT: Home. A full-width blue header with the wordmark, account, saved and language; the question in white bold display; the white search bar lifting off the blue; the location line. A sun-yellow "Ask Jarak AI" card with the sparkles picture overlaps the header's lower edge. Then the distance chips, the banner strip, and a 3 x 3 grid of tinted tiles with 3D pictures.
+STORY: The visitor sees at once what Haddak does (the question, the search, the pictures of every kind of help), trusts it (Verified, prices), and gets to a person in two taps, or asks Jarak AI from the button that is always under the thumb.
 
-FORM: the category standard (canon), chosen by the founder over the assigned direction; seed:a49c325b828b8b57. Signature: the illustrated tinted tile and the sliding banner strip; motion grammar: fade-up entrances (280 ms, staggered), springy presses, banner auto-slide, all off under Reduce Motion.
+FIRST VIEWPORT: Home. The wordmark top bar; the midnight-to-teal hero with the question and the search bar; the distance chips; the banner strip; the start of the category grid; the aqua Jarak AI pill floating at the bottom.
 
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+FORM: the category standard (canon); seed:a49c325b828b8b57. Signature: the hero gradient with signal rings, the brand-mark banners and the floating aqua Jarak pill; motion grammar: fade-up entrances, springy presses, banner auto-slide, one rise and three sheens on the Jarak pill, all off under Reduce Motion.
+
+FINISH: unreviewed and undocumented is unfinished; DESIGN.md records every piece; every shipping picture carries its provenance (made from `assets/art/PROMPTS.md`).
 
 ## Unresolved
 
-- No logo exists; the wordmark is set in type.
-- The brand blue is one token (`primary`, `hero`, `trust`); the founder may want another hue after seeing it on a phone.
+- The picture set (23 categories, 4 banners) has to be generated outside the code (image AI); until then tiles keep the hue square and line icon.

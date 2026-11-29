@@ -51,7 +51,7 @@ export interface ColorTokens {
   accentWash: string;
 
   /**
-   * Vanilla, the signature highlight. It marks Haddak's special moments only:
+   * Glow amber, the signature highlight. It marks Haddak's special moments only:
    * the Jarak AI mark, Sponsored, offers and their figure, "Available now".
    * Always a fill with dark words on it, never a text or line colour (too pale on white).
    */
@@ -68,8 +68,19 @@ export interface ColorTokens {
   /** Dark ink for words and icons on a `signature` fill (AA on it). */
   onSignature: string;
 
+  /**
+   * Aqua, the brightest colour of the palette (the lit "d" of the logo) as a fill: Jarak AI's
+   * floating button and its marks. Always midnight words on it (`onAqua`, 8.8:1).
+   */
+  aqua: string;
+  /** Aqua light: the far end of the Jarak button's sheen, pale aqua banners and washes. */
+  aquaSoft: string;
+  onAqua: string;
+
   /** The alice-blue block at the top of Home and behind a written update. */
   hero: string;
+  /** Where the hero's midnight runs to: deep teal, the logo's own ink gradient. */
+  heroDeep: string;
   /** A step lighter than `hero`: a block inside the dark hero card. */
   heroRaised: string;
   /** Black words and icons on `hero`. */
@@ -136,7 +147,9 @@ export interface ColorTokens {
  * Contrast (checked 2026-11-29): text 15:1 or more on white and the ground; textMuted
  * 7:1 on the ground; white on primary 16:1; white on signal 6.2:1 (8.2:1 pressed);
  * signal as text 5.7:1 on the ground and 5.4:1 on pale teal; aqua 7.3:1 or more on
- * midnight; ink on glow 11.8:1; outline 3.3:1 on the ground.
+ * midnight; ink on glow 10.1:1 (the glow retuned 2026-11-30 from a pale peach to a living
+ * amber, founder: "the yellow is kind of dead"); white on heroDeep 10.5:1 and onHeroMuted
+ * 5:1 on it; midnight on aqua 8.8:1; outline 3.3:1 on the ground.
  */
 export const lightColors: ColorTokens = {
   background: '#F3F6F7',
@@ -165,13 +178,18 @@ export const lightColors: ColorTokens = {
   accentStrong: '#1D6B70',
   accentWash: 'rgba(29, 107, 112, 0.10)',
 
-  signature: '#F6D3A8',
-  signaturePressed: '#EFC48F',
-  signatureStrong: '#A0621C',
-  signatureSoft: '#FCEEDC',
+  signature: '#FFBD59',
+  signaturePressed: '#F7A93A',
+  signatureStrong: '#8F5310',
+  signatureSoft: '#FFF1D9',
   onSignature: '#0F1F2B',
 
+  aqua: '#4CCFC0',
+  aquaSoft: '#C9F1EB',
+  onAqua: '#0F1F2B',
+
   hero: '#0F1F2B',
+  heroDeep: '#174550',
   heroRaised: '#1A2E3C',
   onHero: '#FFFFFF',
   onHeroMuted: '#A7B4BF',
@@ -219,7 +237,7 @@ export const brand = {
   deepTeal: '#173F4B',
   teal: '#1E6F74',
   aqua: '#4CCFC0',
-  glow: '#FBE6C8',
+  glow: '#FFD8A0',
   ground: '#F4F5F6',
 } as const;
 
@@ -257,7 +275,12 @@ export const darkColors: ColorTokens = {
   signatureSoft: '#4A2A1C',
   onSignature: '#2A1306',
 
+  aqua: '#4CCFC0',
+  aquaSoft: '#1E4A4A',
+  onAqua: '#0F1F2B',
+
   hero: '#2A2C44',
+  heroDeep: '#1F3B48',
   heroRaised: '#34365A',
   onHero: '#FFFFFF',
   onHeroMuted: '#C9CBDA',
@@ -481,6 +504,16 @@ export const size = {
   bannerDashH: 3,
   /** Height of the Haddak wordmark in the Home top bar. */
   logo: 26,
+  /** Jarak AI's floating button on Home: its height, the midnight disc in it, and the clear
+   *  space kept under the page so the last link is never hidden behind it. */
+  jarakButton: 60,
+  jarakDisc: 40,
+  jarakClearance: 92,
+  /** The two-d brand mark: a small stamp on banners, and the watermark behind a banner's art. */
+  brandStamp: 18,
+  brandWatermark: 104,
+  /** A category picture inside its tile (when the picture set is in assets/art). */
+  tileArt: 54,
   /** The signal rings drawn on the dark hero card. */
   heroRings: 220,
   /** The small round black "open" button in a tile's corner. */
@@ -618,6 +651,8 @@ export const elevation = {
   float: '0px 10px 28px rgba(11, 16, 32, 0.16)',
   /** The dark hero card on Home, sitting a little higher than the cards. */
   raised: '0px 12px 32px rgba(11, 16, 32, 0.22)',
+  /** Jarak AI's floating button: a teal-tinted lift, so it reads as lit rather than as a grey card. */
+  jarak: '0px 10px 28px rgba(29, 107, 112, 0.34), 0px 2px 6px rgba(15, 31, 43, 0.14)',
 } as const;
 
 /** Pressed controls shrink a touch: feedback you can see on every platform. */
@@ -641,6 +676,15 @@ export const motion = {
   banner: 5000,
   /** One sweep of the signal ring on the hero card; it sweeps a few times, then rests. */
   signal: 2600,
+  /** Jarak AI's button rising into place once, after Home's cards have landed. */
+  jarakEnter: 320,
+  jarakEnterDelay: 360,
+  jarakRise: 24,
+  /** The light sheen that crosses the Jarak button: one crossing, the rest between crossings,
+   *  and how many crossings before it stays still (an invitation, not a blinking sign). */
+  sheen: 1100,
+  sheenRest: 3800,
+  sheenCount: 3,
   skeleton: 900,
   /** How long one update stays up in the story viewer before the next one. */
   story: 6000,
