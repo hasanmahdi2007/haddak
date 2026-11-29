@@ -188,7 +188,7 @@ A provider can be listed without being verified.
 | `lat`, `lng` | float | required |
 | `radius_m` | int | required, 100 to 50000. App chips: 500, 1000, 5000, 20000 ("city") |
 | `category_id` | int | optional (1 to 2147483647, else 422); includes child categories |
-| `q` | string | optional, 2 to 60 characters. Keeps providers where **any** of these match (all compared after `normalize_name()`, so Arabic letter forms, case and accents don't matter): the provider's name contains `q`; or the provider's category or its parent matches `q` (its `name_en`, `name_ar` or one of its `aliases` contains `q`, or is similar to it with pg_trgm `similarity() >= 0.4`, so "sankari", "سنكري" and "plumbr" find plumbers); or `area_name` contains `q`. Works together with `category_id` (both must hold). Providers whose name matches come first (see the order below). |
+| `q` | string | optional, 2 to 60 characters. Keeps providers where **any** of these match (all compared after `normalize_name()`, so Arabic letter forms, case and accents don't matter): the provider's name contains `q`; or the provider's category or its parent matches `q` (its `name_en`, `name_ar` or one of its `aliases` contains `q`, or is similar to it with pg_trgm `similarity() >= 0.4`, so "sankari", "سنكري" and "plumbr" find plumbers); or `area_name` contains `q`. Works together with `category_id` (both must hold). Providers whose name matches come first (see the order below). 422 (B40, 2026-11-28) when `q` has a control character (NUL, tab, line break), fewer than 2 characters once spaces and the Arabic tatweel (ـ) are taken off, or no letter or digit at all (`"  "`, `"ـــ"`, `"!!"`, `"🔧🔧"`); such a `q` used to match everyone. |
 | `include_unverified` | bool | default `false`: verified providers only. `true`: also `unverified` and `pending` ones (never `rejected`). |
 | `max_price` | number | optional (> 0); keeps only providers with a structured price `price_amount <= max_price`. Needs `price_unit`; `price_currency` defaults to `USD`. Providers without a structured price are left out when this is set. |
 | `price_unit` | string | `hour`, `visit`, `job`, `item`, `month`; required with `max_price` (422 without it), ignored without it |
@@ -201,7 +201,7 @@ A provider can be listed without being verified.
 
 Response: `{"items": [ProviderSummary], "total": n}`. `total` counts every match, so the app can show "Showing 20 of 1,240" and knows when to stop loading. Order (`sort=best`): with `q`, providers whose **name** matches come first; then all verified providers before all non-verified ones; among non-verified ones, those with a phone or WhatsApp before those without; inside each group featured first, then weighted rating, then distance (see `SCHEMA.md`). Featured placement only counts for verified providers. `sort=price` compares the amount only (providers without a structured price last), so it is most useful together with `max_price`, which fixes the unit and currency.
 
-The response also has `"usual_price"`: a `UsualPrice` or `null` (fair price phase 1, 2026-11-28). It is for the job the search matched, or the main job of the searched category, in the region of the search point (`lat`, `lng`), chosen as in `SCHEMA.md` "Fair price"; it is `null` without `category_id` and `q`, when no job matches, and when there is no number for that job and region. It describes the area, never any provider in `items`.
+The response also has `"usual_price"`: a `UsualPrice` or `null` (fair price phase 1, 2026-11-28). It is for the job the search matched, or the main job of the searched category, in the region of the search point (`lat`, `lng`), chosen as in `SCHEMA.md` "Fair price"; it is `null` without `category_id` and `q`, when no job matches, and when there is no number for that job and region. It describes the area, never any provider in `items`. Only the first page (`offset` 0) carries it; later pages answer `null` (2026-11-28), since it is the same for every page of one search.
 
 ### `GET /prices/usual` (fair price phase 1)
 
@@ -211,9 +211,9 @@ What people usually pay for one job in one region (`UsualPrice`, above), so the 
 |---|---|---|
 | `job` | string | a job slug (`plumber.unblock-sink`). 404 if no active job has it |
 | `category_id` | int | instead of `job`: the job is picked as for the search line (`q` may be sent too) |
-| `q` | string | instead of `job`: 2 to 60 characters, as in search |
+| `q` | string | instead of `job`: 2 to 60 characters, same rules as in search (422 for a `q` with no letter or digit) |
 | `region` | string | `beirut`, `mount-lebanon`, `north`, `south` or `bekaa` |
-| `lat`, `lng` | float | instead of `region`: the region of the nearest place |
+| `lat`, `lng` | float | instead of `region`: the region of the nearest place; a point more than 30 km from every place (outside Lebanon) has no region, so the answer is `null` |
 
 One of `job`, `category_id`, `q` and one of `region`, `lat`+`lng` are required (422 otherwise). Answers `200` with a `UsualPrice`, or `200` with `null` when there is no number yet (the app then shows nothing). Order of sources: customers (5+, phase 2) → Haddak survey (5+ businesses in the last 6 months) → approved Haddak estimate → nothing; never mixed. Official and hospital jobs answer `null` in phase 1. Rate limited like other reads. No login.
 
@@ -398,7 +398,7 @@ Two optional fields can also be sent on create and on update:
 
 - `price_amount` (number > 0, up to 100,000,000, or `null`), `price_unit` (`hour`, `visit`, `job`, `item`, `month`, or `null`) and `price_currency` (`USD` or `LBP`, default `USD`): the structured price that search filters and sorts on. `price_text` stays the free-text description. Amount and unit are set together or both `null`; one without the other is 422, also on `PATCH`, where the check is made against the stored values (sending only a new `price_amount` keeps the stored unit; clearing needs both set to `null`). `price_currency` cannot be `null`.
 
-- `price_note` (string or `null`, default `null`, 2026-11-28): the owner's optional price description, 1 to 140 characters ("Includes original parts and a 6-month warranty"). `null` (or an empty string) clears it. Shown on the public profile under the business's prices, in the owner's own words; Haddak adds no label. Changing it keeps the badge.
+- `price_note` (string or `null`, default `null`, 2026-11-28): the owner's optional price description, 1 to 140 characters ("Includes original parts and a 6-month warranty"). `null` (or an empty string) clears it. It is one line: line breaks, tabs and repeated spaces become one space, and bidi embedding, override and isolate characters (U+202A–U+202E, U+2066–U+2069) are removed, before the 140 is counted (in Unicode code points); other control characters give 422; a note left empty by this is cleared. Plain text: neither the app nor the admin page renders it as HTML. Shown on the public profile under the business's prices, in the owner's own words; Haddak adds no label. Changing it keeps the badge.
 
 - `sponsor_hook` (string or `null`, default `null`): a one-sentence pitch, 1 to 80 characters. `null` (or an empty string) clears it. The owner may set it at any time, but the public only receives it while the profile is sponsored (see "Sponsored" below).
 
@@ -570,6 +570,7 @@ Each limit below is **per caller**: per user id when a valid login token is sent
 - `GET /providers/{id}`, `GET /providers/by-slug/{slug}`, `GET /providers/{id}/reviews`, `GET /providers/{id}/stories`, `GET /categories`: 300 per minute per caller (one shared allowance).
 - `POST /assist`: 20 requests per minute per caller, all requests (429 over it). Separately, the free daily AI allowance described under `POST /assist`, kept in the database (table `assist_quota`) so it survives restarts. Exact name matches, remembered sentences and the `understood` form do not count. Over the allowance the free keyword fallback answers instead (HTTP 200, kind `results`, or `unavailable` when it finds no category), never 429.
 - Every route: a request body over 64 KB gets 413 `{"detail": "Request body is too large."}`.
+- Every route: text containing the NUL character (`\u0000`, in the body or the query) gets 422 `{"detail": "Text cannot contain the NUL character."}` (Postgres cannot store it; it used to answer 500).
 
 Requests are counted before the route's own checks, so failed attempts use the allowance too (a missing or bad token counts as anonymous, by IP). Behind a hosting proxy the client IP is read from `X-Forwarded-For`, counting `PROXY_HOPS` entries from the right so a client cannot fake it. Once per start the API logs how many entries that header carries (a count, never addresses), so `PROXY_HOPS` can be checked.
 

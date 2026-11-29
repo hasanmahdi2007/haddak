@@ -25,6 +25,20 @@ Current: 0 real providers (app not released). Seed data only.
 
 ## Log
 
+### 2026-11-28 — Review R2: text search, fair price phase 1 and paging
+
+Red-team pass over P1 and M10; every fix has a test that failed first (`backend/tests/test_search_hardening.py`).
+
+- B40 done: a `q` of only spaces, "ـــ", punctuation or emoji gets 422 instead of matching everyone; control characters in `q` get 422 (a NUL byte answered 500). The app's search boxes and the results screen use the same rule (`isSearchableText`).
+- Text with a NUL character in any request now answers 422, not 500.
+- Job names are matched as whole words in Python instead of Postgres `\m...\M`, which never matched Arabic under a `C` collation.
+- Survey percentiles were cut to 2 decimals and kept float noise, so ties like $0.125 or $0.225 rounded down; now exact.
+- `usual_price` is worked out on the first search page only (later pages: `null`), saving 4 to 7 queries per "load more".
+- Points more than 30 km from every place (outside Lebanon) have no region, so no usual price.
+- `price_note` is kept as one line: line breaks become spaces, bidi override and isolate characters are removed, control characters refused; the admin page shows it.
+- Import: `--include-unapproved` is refused when the URL carries `host`/`hostaddr`/`service` or the environment has `PGHOSTADDR`/`PGSERVICE` (each could reach a remote database while the address says localhost); estimates outside their job's sanity range or twice in a sheet stop the import; `curtains.install-window` sanity minimum is now $0 (its estimate starts at $0, installation is usually free).
+- Mock mode rounds usual prices like the backend.
+
 ### 2026-11-28 — Fair price phase 1 (P1): the usual price at the top of search results
 
 - Migration 0021 adds `price_jobs` (342 jobs from `backend/data/price_jobs.csv`, 113 main jobs, at most one per category), `price_estimates`, `price_survey` (RLS on all three), `places.region` (from the 26-district table) and `providers.price_note` (optional, 140 characters).

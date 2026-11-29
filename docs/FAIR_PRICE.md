@@ -632,7 +632,7 @@ The shop's own posted prices and price description (section 3.6) come first. On 
 | `lighting.led-strip-5m` | LED strip, 5 m | item | 2–80 |
 | `curtains.per-metre` | Curtain, fabric and sewing, per metre of width | metre | 3–200 |
 | `curtains.roller-blind-m2` | Roller blind, per m² | m2 | 5–200 |
-| `curtains.install-window` | Fit rail and curtains, one window | job | 2–80 |
+| `curtains.install-window` | Fit rail and curtains, one window | job | 0–80 (most curtain sellers fit them free) |
 | `pet-shop.cat-litter-10l` | Cat litter, 10 L | item | 2–60 |
 | `pet-shop.dry-dog-food-3kg` | Dry dog food, 3 kg, mid-range | item | 3–100 |
 | `pet-shop.dry-cat-food-2kg` | Dry cat food, 2 kg, mid-range | item | 3–80 |

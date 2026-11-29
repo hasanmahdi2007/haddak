@@ -33,7 +33,7 @@ from app.services.coverage import record_search_demand
 from app.services.hire_checks import maybe_create_check
 from app.services.prices import usual_price_for_search
 from app.services.provider_views import current_date, to_detail, to_summaries
-from app.services.search import distance_to_provider, search_providers
+from app.services.search import distance_to_provider, search_providers, search_text_problem
 
 router = APIRouter(tags=["providers"])
 
@@ -111,6 +111,10 @@ def search(
     if max_price is not None and price_unit is None:
         # "Under $20" means nothing without "per hour" / "per visit" / ...
         raise HTTPException(status_code=422, detail="price_unit is required with max_price")
+    # Only spaces, "ـــ" or punctuation: nothing to search for (B40).
+    q_problem = search_text_problem(q) if q is not None else None
+    if q_problem is not None:
+        raise HTTPException(status_code=422, detail=f"q: {q_problem}")
     rows, total = search_providers(
         db,
         lat=lat,
@@ -133,9 +137,13 @@ def search(
     )
     # The fair-price line for the top of the results: what people usually pay
     # for this job here. About the area, never about one of these providers.
-    usual = usual_price_for_search(
-        db, lat=lat, lng=lng, category_id=category_id, q=q, today=current_date()
-    )
+    # Only on the first page: it is the same for every page of one search,
+    # and working it out costs several queries, so "load more" pages skip it.
+    usual = None
+    if offset == 0:
+        usual = usual_price_for_search(
+            db, lat=lat, lng=lng, category_id=category_id, q=q, today=current_date()
+        )
     result = ProviderSearchPage(items=to_summaries(db, rows), total=total, usual_price=usual)
     # Area coverage (B39): count a category search once, on the list's first
     # page. The map asks for up to 100 at a time and next pages have an

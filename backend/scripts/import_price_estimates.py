@@ -15,6 +15,7 @@ added twice. The rules live in app/services/price_import.py.
 """
 
 import argparse
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -56,7 +57,10 @@ def main() -> int:
 
     # Unapproved numbers must never reach users. The database address is the
     # one thing that tells a laptop from the hosted database, so check it.
-    if args.include_unapproved and not is_local_database_url(settings.database_url):
+    # PGHOSTADDR and PGSERVICE in the environment can send libpq elsewhere
+    # even when the address says localhost.
+    redirected = any(os.environ.get(name) for name in ("PGHOSTADDR", "PGSERVICE"))
+    if args.include_unapproved and (redirected or not is_local_database_url(settings.database_url)):
         print("Refused: --include-unapproved only works on a local database (localhost).")
         return 2
 

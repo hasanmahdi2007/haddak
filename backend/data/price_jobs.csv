@@ -277,7 +277,7 @@ lighting.led-panel-60,lighting,LED ceiling panel 60×60,,item,all,3,100,survey,,
 lighting.led-strip-5m,lighting,"LED strip, 5 m",,item,all,2,80,survey,,3
 curtains.per-metre,curtains,"Curtain, fabric and sewing, per metre of width",برداية، قماش وخياطة، للمتر,metre,all,3,200,survey,yes,1
 curtains.roller-blind-m2,curtains,"Roller blind, per m²",,m2,all,5,200,survey,,2
-curtains.install-window,curtains,"Fit rail and curtains, one window",,job,all,2,80,survey,,3
+curtains.install-window,curtains,"Fit rail and curtains, one window",,job,all,0,80,survey,,3
 pet-shop.cat-litter-10l,pet-shop,"Cat litter, 10 L",رمل قطط 10 ليتر,item,all,2,60,survey,yes,1
 pet-shop.dry-dog-food-3kg,pet-shop,"Dry dog food, 3 kg, mid-range",,item,all,3,100,survey,,2
 pet-shop.dry-cat-food-2kg,pet-shop,"Dry cat food, 2 kg, mid-range",,item,all,3,80,survey,,3

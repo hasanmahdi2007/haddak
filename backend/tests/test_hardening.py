@@ -87,9 +87,15 @@ def test_q_treats_like_wildcards_as_plain_text(client, db):
     make_provider(db, category, "100% Clean")
     make_provider(db, category, "fix_it now")
 
-    # Unescaped, "%%" and "__" would each match every name.
-    assert names(search(client, q="%%")) == []
-    assert names(search(client, q="__")) == []
+    # Unescaped, "%%" and "__" would each match every name. They have no
+    # letter or digit, so they are now refused outright (B40).
+    for wildcards in ("%%", "__"):
+        response = client.get(
+            "/api/v1/providers/search",
+            params={"lat": CENTER_LAT, "lng": CENTER_LNG, "radius_m": 500, "q": wildcards},
+        )
+        assert response.status_code == 422
+    assert names(search(client, q="a%")) == []
     assert names(search(client, q="0%")) == ["100% Clean"]
     assert names(search(client, q="x_i")) == ["fix_it now"]
     assert names(search(client, q="l_ T")) == []  # "_" must not stand for the "i" in "Ali T"
