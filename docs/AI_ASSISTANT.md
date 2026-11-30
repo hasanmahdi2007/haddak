@@ -157,6 +157,6 @@ Founder decision: GPT-6 Luna replaces Haiku and Gemini 3.8 Flash replaces Sonnet
 ## Later (not version 1)
 
 - Open chat about one provider ("does he fix iPhones?"), answered only from that provider's description and reviews.
-- Menus with item prices ("cheapest shawarma near me"): needs a menu items table first; Postgres full-text or `pgvector` before any extra framework.
+- Menus with item prices ("cheapest shawarma near me", "high-rated fast food with chicken under $12"): designed in `RAG.md` (2026-11-30, under review). Owners' menus and services go into an index; hybrid search (Postgres full-text, trigram, `pgvector`); one cheap AI call orders the best 8; cards only, no AI-written text.
 - An agent that compares several providers or books a time.
 - Sending messages for the user is never automatic: WhatsApp always opens with the draft and the user taps Send.

@@ -23,6 +23,24 @@ The app is judged in the first area by this, not by code:
 
 Current: 0 real providers (app not released). Seed data only.
 
+## 2026-11-30 (evening): design for what Jarak knows (`RAG.md`), and the start script fixed
+
+- **Why prices did not show:**
+  - None of the 342 Beirut estimate rows is approved yet, so production has no prices.
+  - Locally, the line appears only for a single category (Plumber gives "usually $30 ($15–80)"). Home's tiles open groups like Home repair, which have no main job, so nothing showed.
+  - The founder decided to approve all 339 rows that have a number. Making prices visible (a group strip, the profile line, a Prices screen) is queued.
+- **`docs/RAG.md` (design, under review, nothing built):** how Jarak answers from owners' menus, services and prices.
+  - Per-source tables plus a rebuildable index.
+  - Hybrid search: Postgres full-text, trigram and `pgvector`.
+  - Fill to 8: priced matches first, then "price not listed".
+  - One cheap AI call orders the best 8. Cards only; "Show more" costs nothing.
+  - Evals, cost from measured prompt sizes, the pgvector→Qdrant triggers, quick questions after a hire.
+  - Pointers added in `AI_ASSISTANT.md`, `V1_SCOPE.md` and `CLAUDE.md`; idea 31 (menus owners keep up to date) added in `IDEAS.md`.
+- **`start.ps1`:**
+  - It started the backend against database port 5435, while the container listens on 5434, so the backend hung on every request. Fixed.
+  - On a network that is not 192.168.x.x (university Wi-Fi), it now runs the app in the computer's browser against `localhost:8000` instead of Expo Go.
+  - Checked: the script parses; backend health 200; Metro 200.
+
 ## 2026-11-30 (later): Home gets louder brand colour, a floating Jarak AI button and picture slots
 
 - **Why:** the founder, after seeing Signal live: the AI button is black and blends in; add banners and small marks in the secondary colours; the warm yellow feels dead; still a bit generic; most of all the pictures should look like Toters' (real products, colourful, Haddak colours on the packaging).

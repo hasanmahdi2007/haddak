@@ -41,10 +41,10 @@
 ## Roadmap after version 1
 
 1. **Publish on Google Play** once the first area has enough providers.
-2. **Assistant, next steps:** hold-to-talk button in the store build, full GeoNames place list, chat about one provider, menus with item prices (see `AI_ASSISTANT.md` → Later).
+2. **Assistant, next steps:** hold-to-talk button in the store build, full GeoNames place list, chat about one provider, menus with item prices (design under review: `RAG.md`).
 3. **Featured placement payments**, manual first, automated later.
 4. **Admin panel** for approvals and featured status.
 5. **Price menus** as structured items, more photos, provider statistics page.
 6. **iOS release.**
 7. **Booking and commission** for bookable categories such as lessons.
-8. **Queues and RAG** only when a feature needs them.
+8. **Queues and RAG** only when a feature needs them. Jarak's retrieval design (menus, services, prices) is under review in `RAG.md`.

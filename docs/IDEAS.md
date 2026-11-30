@@ -1,6 +1,6 @@
 # Haddak — researched ideas
 
-Written 2026-11-16; ideas 23–30 and the market check (section 9) added 2026-11-29. This is a research note, not a decision record. When an idea here is adopted, record the decision in `PROJECT.md` and the scope in `V1_SCOPE.md` first.
+Written 2026-11-16; ideas 23–30 and the market check (section 9) added 2026-11-29; idea 31 added 2026-11-30. This is a research note, not a decision record. When an idea here is adopted, record the decision in `PROJECT.md` and the scope in `V1_SCOPE.md` first.
 
 Sources are linked inline. Where sources disagree or are weak (vendor blogs, reposts), the text says so.
 
@@ -533,6 +533,21 @@ Research behind these is in section 9. No Lebanese app doing any of ideas 23–2
 - **Main risk:** It must show only approved estimates and survey numbers, always with the date. No page ever names a business next to a price.
 - **Verdict:** Core, as soon as the Beirut rows are approved.
 
+#### 31. Menus owners actually keep up to date
+
+Added 2026-11-30 by the founder. Later, not now: it comes after the first menu editor (`RAG.md`, phase 1).
+
+- **What:** An easy, highly customisable way for owners to publish and update their menus and price lists, so they never feel overwhelmed and do not hate updating prices, even with a very big list. Ideas to explore:
+  - start from a photo of the menu board, filled in for the owner to check;
+  - change all prices in one section at once (for example +10%);
+  - one-tap "still correct" to confirm the menu, without editing it;
+  - templates per kind of business;
+  - updating by WhatsApp message (idea 29).
+- **Why:** Jarak can only answer "chicken under $12" from menus owners published (`RAG.md`). A menu that is hard to update goes stale, and a stale price is worse than none.
+- **Encouraging it:** reasons for owners and people to add menus. For example "Menu updated this month" on the card, and better placement in Jarak's answers for businesses with current prices (never above "verified first").
+- **Main risk:** Owners stop updating after the first time. The "still correct" tap and the date on every menu are meant for that.
+- **Verdict:** Core later, once the first menus are live.
+
 #### Launch marketing that uses these
 
 - **"Price Check" street videos:** one 30-second video a week. "How much should a men's haircut cost in Tripoli?" Passers-by guess, then the reveal. Price is the most clickable local content, and the number is Haddak's own.
@@ -585,6 +600,7 @@ Research behind these is in section 9. No Lebanese app doing any of ideas 23–2
 | 28 | Street hunters and the university league | Cold start | S–M | High | Core (month 2) |
 | 29 | Pros on WhatsApp, no app needed | Supply | M | High | Core (with 24) |
 | 30 | Public price pages for Google and AI assistants | Growth | S | Medium–high | Core (after approval) |
+| 31 | Menus owners actually keep up to date | Supply, data | M | High | Core later (after `RAG.md` phase 1) |
 
 A note on what is already built: stories, follows and offer banners are fine to keep, but they only matter once an area has dense supply and repeat users. Do not spend more time on them before the metrics in section 7 move.
 

@@ -1,7 +1,7 @@
 # Haddak: start everything for testing on your phone.
 # Double-click start.bat (next to this file), or run:  powershell -ExecutionPolicy Bypass -File start.ps1
 #
-# 1. Opens Docker Desktop if it is closed, and starts the database (port 5435).
+# 1. Opens Docker Desktop if it is closed, and starts the database (port 5434).
 # 2. Starts the backend server in its own window (port 8000).
 # 3. Finds this computer's Wi-Fi address and starts the app (Expo Go QR code) in its own window.
 # Close those windows (or press Ctrl+C in them) to stop.
@@ -9,7 +9,7 @@
 $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
 $DbContainer = 'startup-db-1'
-$DbPort = 5435
+$DbPort = 5434
 $DbUrl = "postgresql+psycopg://haddak:haddak@localhost:$DbPort/haddak"
 
 function Write-Step($text) { Write-Host ''; Write-Host "==> $text" -ForegroundColor Cyan }
@@ -60,8 +60,8 @@ $exists = docker ps -a --filter "name=^$DbContainer$" --format '{{.Names}}'
 if ($exists) {
     docker start $DbContainer *> $null
 } else {
-    # First time on this computer: create the database container on port 5435
-    # (5433 is taken by another project here).
+    # First time on this computer: create the database container on port 5434
+    # (5433 is taken by another project here; never use it).
     Write-Host '    Creating the database container...'
     $override = Join-Path $env:TEMP 'haddak-db-port.yml'
     "services:`n  db:`n    ports: !override [`"$($DbPort):5432`"]`n" | Set-Content -Path $override -Encoding ascii
@@ -89,9 +89,14 @@ if (-not $wifi) { $wifi = $candidates | Where-Object { $_.InterfaceAlias -notmat
 if (-not $wifi) { Stop-WithError 'No network found. Connect to Wi-Fi and run this again.' }
 $Ip = $wifi.IPAddress
 Write-Ok "$Ip  ($($wifi.InterfaceAlias))"
-if ($Ip -notlike '192.168.*') {
-    Write-Warn 'This is not a 192.168.x.x home network: the app will run, but email sign-in links will not.'
-    Write-Warn 'University Wi-Fi (LAU) also blocks the phone from reaching this computer: use home Wi-Fi.'
+# Home Wi-Fi (192.168.x.x): the phone can reach this computer, so Expo Go works.
+# Anything else (university Wi-Fi): the phone cannot, and the address changes
+# often, so the app runs in this computer's browser instead, talking to the
+# backend on localhost.
+$HomeWifi = $Ip -like '192.168.*'
+if (-not $HomeWifi) {
+    Write-Warn 'Not a 192.168.x.x home network (university Wi-Fi blocks the phone from reaching this computer).'
+    Write-Warn 'The app will open in this computer''s browser instead of Expo Go.'
 }
 
 # ---------------------------------------------------------------- 3. Backend
@@ -114,19 +119,41 @@ if (Test-Backend) {
 }
 
 # ---------------------------------------------------------------- 4. App (Expo)
-Write-Step 'App (Expo Go)'
 $mobileDir = Join-Path $Root 'mobile'
-$expoCmd = "`$Host.UI.RawUI.WindowTitle = 'Haddak app (Expo)'; " +
-    "Set-Location '$mobileDir'; " +
-    "`$env:EXPO_PUBLIC_API_URL = 'http://$($Ip):8000'; `$env:REACT_NATIVE_PACKAGER_HOSTNAME = '$Ip'; " +
-    "npx expo start --lan --go --clear"
+if ($HomeWifi) {
+    Write-Step 'App (Expo Go)'
+    $expoCmd = "`$Host.UI.RawUI.WindowTitle = 'Haddak app (Expo)'; " +
+        "Set-Location '$mobileDir'; " +
+        "`$env:EXPO_PUBLIC_API_URL = 'http://$($Ip):8000'; `$env:REACT_NATIVE_PACKAGER_HOSTNAME = '$Ip'; " +
+        "npx expo start --lan --go --clear"
+} else {
+    Write-Step 'App (in the browser)'
+    $expoCmd = "`$Host.UI.RawUI.WindowTitle = 'Haddak app (Expo)'; " +
+        "Set-Location '$mobileDir'; " +
+        "`$env:EXPO_PUBLIC_API_URL = 'http://localhost:8000'; " +
+        "npx expo start --port 8081 --clear"
+}
 Start-Process powershell -ArgumentList '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command', $expoCmd
 Write-Ok 'Starting in its own window'
 
+if (-not $HomeWifi) {
+    # Wait for the app server, then open it in the browser (the first load builds for a minute).
+    $waited = 0
+    while ($waited -lt 120) {
+        try { Invoke-WebRequest -Uri 'http://localhost:8081' -UseBasicParsing -TimeoutSec 3 *> $null; break } catch { Start-Sleep -Seconds 3; $waited += 3 }
+    }
+    Start-Process 'http://localhost:8081'
+}
+
 Write-Host ''
 Write-Host 'All set.' -ForegroundColor Green
-Write-Host '  - In the "Haddak app (Expo)" window, wait for the QR code (about 30 seconds).'
-Write-Host '  - On your phone (same Wi-Fi), open Expo Go and scan it.'
+if ($HomeWifi) {
+    Write-Host '  - In the "Haddak app (Expo)" window, wait for the QR code (about 30 seconds).'
+    Write-Host '  - On your phone (same Wi-Fi), open Expo Go and scan it.'
+} else {
+    Write-Host '  - The app is open in your browser: http://localhost:8081 (the first load takes about a minute).'
+    Write-Host '  - Phone size: press F12, then Ctrl+Shift+M, and pick a phone.'
+}
 Write-Host '  - Admin page: http://localhost:8000/admin'
 Write-Host '  - To stop: close the two Haddak windows.'
 Write-Host ''
