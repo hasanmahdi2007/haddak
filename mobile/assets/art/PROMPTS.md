@@ -10,7 +10,10 @@ The app is ready for one picture per category and per Home banner, in the style 
 4. Name it exactly as in the list (for example `food-drink.png`) and put it in:
    - `mobile/assets/art/categories/` for categories
    - `mobile/assets/art/banners/` for banners
-5. Run `npm run art` in `mobile/` (or tell Claude the pictures are in). The app picks them up; anything without a picture keeps its colour square and icon.
+5. The app does not ship the 1024 px originals (about 1 MB each). Each picture goes in as WebP with its transparency kept: 256 px for a category, 512 px for a banner (about 20 KB each). Tell Claude the pictures are in and it converts them, or convert them yourself with any image tool.
+6. Run `npm run art` in `mobile/`. The app picks them up; anything without a picture keeps its colour square and icon.
+
+The first full set (23 categories, 4 banners) was made by the founder with ChatGPT from this sheet and added on 2026-11-30; the originals are in his `Haddak-Art.zip`.
 
 ## Style sheet (paste this first, every time)
 

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
@@ -23,6 +24,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
 import { Txt, useTypeScale } from '@/components/Txt';
 import { useI18n } from '@/i18n';
+import { categoryArt } from '@/lib/art.generated';
 import {
   NAME_SIMILARITY,
   SIMILARITY_MIN_LENGTH,
@@ -85,8 +87,13 @@ function GroupCard({ group, hue, open, onPress }: GroupCardProps) {
       style={[styles.group, open ? styles.groupOpen : null, { transform: [{ scale: pressScale.scale }] }]}
     >
       <View style={[styles.groupTop, { flexDirection: row }]}>
-        <View style={[styles.square, { backgroundColor: hue }]}>
-          <CategoryIcon icon={group.icon} color={colors.onPrimary} size={size.iconLarge} />
+        {/* The group's picture on a pale wash of its colour, or its line icon on the solid colour. */}
+        <View style={[styles.square, { backgroundColor: categoryArt[group.slug] ? `${hue}24` : hue }]}>
+          {categoryArt[group.slug] ? (
+            <Image source={categoryArt[group.slug]} contentFit="contain" style={styles.squareArt} accessible={false} />
+          ) : (
+            <CategoryIcon icon={group.icon} color={colors.onPrimary} size={size.iconLarge} />
+          )}
         </View>
         <Chevron color={open ? colors.text : colors.textSubtle} size={size.icon} strokeWidth={size.lineBold} />
       </View>
@@ -345,8 +352,19 @@ export default function CategoriesScreen() {
                 return (
                   <View key={group.id} style={styles.section}>
                     <View style={[styles.sectionHead, { flexDirection: row }]}>
-                      <View style={[styles.squareSmall, { backgroundColor: hue }]}>
-                        <CategoryIcon icon={group.icon} color={colors.onPrimary} size={size.iconSmall} />
+                      <View
+                        style={[styles.squareSmall, { backgroundColor: categoryArt[group.slug] ? `${hue}24` : hue }]}
+                      >
+                        {categoryArt[group.slug] ? (
+                          <Image
+                            source={categoryArt[group.slug]}
+                            contentFit="contain"
+                            style={styles.squareArt}
+                            accessible={false}
+                          />
+                        ) : (
+                          <CategoryIcon icon={group.icon} color={colors.onPrimary} size={size.iconSmall} />
+                        )}
                       </View>
                       <Txt role="title" accessibilityRole="header" numberOfLines={1} style={styles.sectionTitle}>
                         {categoryName(group)}
@@ -510,6 +528,10 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  squareArt: {
+    width: '92%',
+    height: '92%',
   },
   squareSmall: {
     width: size.groupSquareSmall,

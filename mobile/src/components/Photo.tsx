@@ -5,7 +5,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { isAllowedImage } from '@/lib/imageHosts';
 import { makeStyles, motion, size, useTheme } from '@/theme';
 
-import { CategoryIcon, useCategoryHue } from './CategoryIcon';
+import { CategoryIcon, useCategoryArt, useCategoryHue } from './CategoryIcon';
 
 interface Props {
   uri: string | null;
@@ -22,7 +22,8 @@ interface Props {
 /**
  * A provider photo. Many providers will have none, so the fallback is a designed state:
  * the category's white line icon on its group's solid colour, like the category squares
- * on Home (a neutral slate square when the group is not known yet). It also sits under
+ * on Home (a neutral slate square when the group is not known yet), or, once the picture set
+ * has the category, its picture on a pale wash of that colour. It also sits under
  * a photo while it loads, so the photo fades in over colour, never over grey.
  * Only pictures from our own storage (or still on the phone) are loaded; any other
  * link shows the fallback (src/lib/imageHosts.ts).
@@ -31,17 +32,24 @@ export function Photo({ uri, fallbackIcon, categoryId, fallbackIconSize = size.t
   const { colors } = useTheme();
   const styles = useStyles();
   const hue = useCategoryHue(fallbackIcon, categoryId);
+  const art = useCategoryArt(fallbackIcon, categoryId);
+  // With a picture, the colour becomes a pale wash (about 14%, 8-digit hex) behind it.
+  const ground = art ? (hue ? `${hue}24` : colors.surfaceTint) : hue;
   const [failed, setFailed] = useState(false);
   const showImage = isAllowedImage(uri) && !failed;
 
   return (
     <View
-      style={[styles.frame, hue ? { backgroundColor: hue } : null, style]}
+      style={[styles.frame, ground ? { backgroundColor: ground } : null, style]}
       accessible={Boolean(label)}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}
     >
-      <CategoryIcon icon={fallbackIcon} color={colors.onPrimary} size={fallbackIconSize} />
+      {art ? (
+        <Image source={art} contentFit="contain" style={styles.art} accessible={false} />
+      ) : (
+        <CategoryIcon icon={fallbackIcon} color={colors.onPrimary} size={fallbackIconSize} />
+      )}
       {showImage ? (
         <Image
           source={{ uri: uri ?? undefined }}
@@ -62,6 +70,11 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  // The category picture keeps a little air inside the frame.
+  art: {
+    width: '88%',
+    height: '88%',
   },
   image: {
     position: 'absolute',

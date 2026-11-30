@@ -112,6 +112,7 @@ import {
 } from 'lucide-react-native';
 
 import type { Category } from '@/api';
+import { categoryArt } from '@/lib/art.generated';
 import { homeGroups, useCategories, type CategoryNode } from '@/lib/categories';
 import { hueAt, hues, size } from '@/theme';
 
@@ -346,6 +347,19 @@ function byIcon(byId: Map<number, Category>, icon: string): Category | undefined
  * found by the category's id or, failing that, by its icon. Null when the group is not
  * known (the list has not arrived): the caller draws a neutral square instead.
  */
+/**
+ * The category's picture (assets/art, `categoryArt`): its own when it has one, else its
+ * group's, so a plumber with no photo shows the home-repair picture. Undefined when the set
+ * has neither (the line icon on colour is used then).
+ */
+export function useCategoryArt(icon: string, categoryId?: number): number | undefined {
+  const { byId } = useCategories();
+  const category = (categoryId !== undefined ? byId.get(categoryId) : undefined) ?? byIcon(byId, icon);
+  if (!category) return undefined;
+  const parent = category.parent_id !== null ? byId.get(category.parent_id) : undefined;
+  return categoryArt[category.slug] ?? (parent ? categoryArt[parent.slug] : undefined);
+}
+
 export function useCategoryHue(icon: string, categoryId?: number): string | null {
   const { tree, byId } = useCategories();
   const category = (categoryId !== undefined ? byId.get(categoryId) : undefined) ?? byIcon(byId, icon);

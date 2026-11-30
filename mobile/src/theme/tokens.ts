@@ -494,8 +494,8 @@ export const size = {
   /** Category tile minimum height. */
   tile: 96,
   /** A category group's rounded colour square on Home, and the white icon in it. */
-  hueTile: 60,
-  hueIcon: 26,
+  hueTile: 68,
+  hueIcon: 28,
   /** Least height of a Home banner, and the square its line graphic is drawn in. */
   banner: 148,
   bannerArt: 112,
@@ -513,7 +513,7 @@ export const size = {
   brandStamp: 18,
   brandWatermark: 104,
   /** A category picture inside its tile (when the picture set is in assets/art). */
-  tileArt: 54,
+  tileArt: 64,
   /** The signal rings drawn on the dark hero card. */
   heroRings: 220,
   /** The small round black "open" button in a tile's corner. */
@@ -613,7 +613,7 @@ export const size = {
   /** A row on Saved: the photo (or the category's colour square) at its start. */
   savedThumb: 56,
   /** A group's colour square on All categories (white icon inside), and the small one on a filtered group's title. */
-  groupSquare: 44,
+  groupSquare: 56,
   groupSquareSmall: 32,
 
   // Fresh redesign, provider profile, reviews and stories (add new sizes here).

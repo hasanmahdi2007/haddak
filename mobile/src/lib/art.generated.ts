@@ -2,7 +2,36 @@
 // Each entry is the bundler's id for that picture (what require() returns for an image).
 
 /** Category pictures by category slug (docs/SCHEMA.md). */
-export const categoryArt: Record<string, number> = {};
+export const categoryArt: Record<string, number> = {
+  'art-lessons': require('../../assets/art/categories/art-lessons.webp'),
+  'beauty': require('../../assets/art/categories/beauty.webp'),
+  'books-gifts': require('../../assets/art/categories/books-gifts.webp'),
+  'car-services': require('../../assets/art/categories/car-services.webp'),
+  'doctors': require('../../assets/art/categories/doctors.webp'),
+  'events': require('../../assets/art/categories/events.webp'),
+  'everyday-services': require('../../assets/art/categories/everyday-services.webp'),
+  'fashion': require('../../assets/art/categories/fashion.webp'),
+  'fitness': require('../../assets/art/categories/fitness.webp'),
+  'food-drink': require('../../assets/art/categories/food-drink.webp'),
+  'groceries': require('../../assets/art/categories/groceries.webp'),
+  'home-repair': require('../../assets/art/categories/home-repair.webp'),
+  'home-shops': require('../../assets/art/categories/home-shops.webp'),
+  'music-lessons': require('../../assets/art/categories/music-lessons.webp'),
+  'pets': require('../../assets/art/categories/pets.webp'),
+  'phones-electronics': require('../../assets/art/categories/phones-electronics.webp'),
+  'photography': require('../../assets/art/categories/photography.webp'),
+  'power': require('../../assets/art/categories/power.webp'),
+  'sweets-shops': require('../../assets/art/categories/sweets-shops.webp'),
+  'tailoring': require('../../assets/art/categories/tailoring.webp'),
+  'tech-repair': require('../../assets/art/categories/tech-repair.webp'),
+  'tutoring': require('../../assets/art/categories/tutoring.webp'),
+  'volunteering': require('../../assets/art/categories/volunteering.webp'),
+};
 
 /** Home banner pictures by banner key. */
-export const bannerArt: Record<string, number> = {};
+export const bannerArt: Record<string, number> = {
+  'available': require('../../assets/art/banners/available.webp'),
+  'business': require('../../assets/art/banners/business.webp'),
+  'prices': require('../../assets/art/banners/prices.webp'),
+  'verified': require('../../assets/art/banners/verified.webp'),
+};
