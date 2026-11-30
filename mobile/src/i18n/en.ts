@@ -51,6 +51,8 @@ export const en = {
 
   home: {
     question: 'Who do you need nearby?',
+    /** The word of the question drawn in gold: Haddak's own promise, "next to you". It must appear in `question`. */
+    questionAccent: 'nearby',
     locating: 'Finding your location…',
     located: 'Searching around your location',
     fallback: 'Searching around Haret Hreik',

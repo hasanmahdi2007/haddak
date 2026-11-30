@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type PriceCurrency, type PriceUnit, type ProviderSummary, type SearchSort } from '@/api';
 import { Button } from '@/components/Button';
 import { FadeUp } from '@/components/FadeUp';
+import { GoldRule } from '@/components/GoldRule';
 import { IconButton } from '@/components/IconButton';
 import { ProviderCard } from '@/components/ProviderCard';
 import { RadiusChips } from '@/components/RadiusChips';
@@ -430,7 +431,10 @@ export default function ResultsScreen() {
                     accessibilityRole="header"
                     accessibilityLabel={s.sponsored.sectionLabel}
                   >
-                    <Txt role="headline">{s.sponsored.section}</Txt>
+                    <View>
+                      <Txt role="headline">{s.sponsored.section}</Txt>
+                      <GoldRule />
+                    </View>
                     <Txt role="label" color="textMuted">
                       {s.sponsored.sectionNote}
                     </Txt>
@@ -445,9 +449,12 @@ export default function ResultsScreen() {
                     </FadeUp>
                   ))}
                   {listItems.length > 0 ? (
-                    <Txt role="headline" accessibilityRole="header" style={styles.restHead}>
-                      {s.sponsored.rest}
-                    </Txt>
+                    <View style={styles.restHead}>
+                      <Txt role="headline" accessibilityRole="header">
+                        {s.sponsored.rest}
+                      </Txt>
+                      <GoldRule />
+                    </View>
                   ) : null}
                 </View>
               ) : undefined

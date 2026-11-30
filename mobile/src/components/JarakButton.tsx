@@ -195,6 +195,9 @@ const useStyles = makeStyles((c) => ({
     height: size.jarakDisc + space.xs,
     borderRadius: radius.pill,
     backgroundColor: c.primary,
+    // A thin gold ring: the sparkle's warm light reaching the edge.
+    borderWidth: size.lineMid,
+    borderColor: c.gold,
     alignItems: 'center',
     justifyContent: 'center',
   },

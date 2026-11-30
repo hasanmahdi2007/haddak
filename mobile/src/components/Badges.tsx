@@ -119,7 +119,8 @@ export function FoundingBadge() {
   const styles = useStyles();
   return (
     <View style={[styles.founding, { flexDirection: row }]} accessible accessibilityLabel={s.badges.founding}>
-      <Award color={colors.textMuted} size={size.iconSmall} strokeWidth={size.stroke} />
+      {/* The medal in gold: a quiet honour, the words stay muted. */}
+      <Award color={colors.gold} size={size.iconSmall} strokeWidth={size.lineBold} />
       <Txt role="badge" color="textMuted">
         {s.badges.founding}
       </Txt>

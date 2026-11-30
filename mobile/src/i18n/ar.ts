@@ -60,6 +60,7 @@ export const ar: Strings = {
 
   home: {
     question: 'مين بدّك حدّك؟',
+    questionAccent: 'حدّك',
     locating: 'عم نحدّد موقعك…',
     located: 'عم نفتّش حول موقعك',
     fallback: 'عم نفتّش حول حارة حريك',

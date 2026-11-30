@@ -34,6 +34,7 @@ import { DemoDataPill } from '@/components/AppNotices';
 import { BrandGradient } from '@/components/BrandGradient';
 import { CategoryTile } from '@/components/CategoryTile';
 import { FadeUp } from '@/components/FadeUp';
+import { GoldRule } from '@/components/GoldRule';
 import { type Banner, HomeBanners } from '@/components/HomeBanners';
 import { IconButton } from '@/components/IconButton';
 import { JarakButton } from '@/components/JarakButton';
@@ -54,7 +55,7 @@ import { useLocation } from '@/lib/location';
 import { isSearchableText } from '@/lib/normalize';
 import { DEFAULT_RADIUS, type RadiusM } from '@/lib/radius';
 import { VOICE_AVAILABLE } from '@/lib/useVoice';
-import { brand, elevation, hueAt, makeStyles, press, radius, size, space, type as typeScale, useTheme } from '@/theme';
+import { elevation, hueAt, makeStyles, press, radius, size, space, type as typeScale, useTheme } from '@/theme';
 
 /** Longest `q` the search endpoint takes (docs/API.md); the shortest is in isSearchableText. */
 const NAME_MAX = 60;
@@ -128,6 +129,9 @@ export default function HomeScreen() {
 
   const openAllCategories = () =>
     router.push({ pathname: '/categories', params: { radius: String(radiusM) } });
+
+  // The question split around its gold word; if a translation lost the word, it shows plain.
+  const questionParts = s.home.question.split(s.home.questionAccent);
 
   const BackIcon = rtl ? ArrowRight : ArrowLeft;
   const ForwardIcon = rtl ? ArrowLeft : ArrowRight;
@@ -287,7 +291,8 @@ export default function HomeScreen() {
               midnight-into-deep-teal, with Haddak's signal rings spreading from its top end corner. */}
           <FadeUp style={styles.hero}>
             <BrandGradient from={colors.hero} to={colors.heroDeep} rtl={rtl} />
-            <SignalRings pulse glow={brand.aqua} color={colors.heroLine} style={[styles.heroRings, end(-size.heroRings / 3)]} />
+            {/* Aqua rings with the logo's warm glow at their centre. */}
+            <SignalRings pulse glow={colors.signature} color={colors.heroLine} style={[styles.heroRings, end(-size.heroRings / 3)]} />
 
             {/* Where the search is centred: a small live dot and a quiet line. */}
             <View style={[styles.locationRow, { flexDirection: row }]} accessibilityLiveRegion="polite">
@@ -314,8 +319,19 @@ export default function HomeScreen() {
               ) : null}
             </View>
 
+            {/* The question, its key word ("nearby", in Arabic حدّك, the app's own name) in gold. */}
             <Txt role="display" color="onHero" accessibilityRole="header" style={styles.question}>
-              {s.home.question}
+              {questionParts.length === 2 ? (
+                <>
+                  {questionParts[0]}
+                  <Txt role="display" style={{ color: colors.signature }}>
+                    {s.home.questionAccent}
+                  </Txt>
+                  {questionParts[1]}
+                </>
+              ) : (
+                s.home.question
+              )}
             </Txt>
 
             {/* Search first: one white pill that finds names, trades, shops and areas. */}
@@ -403,9 +419,12 @@ export default function HomeScreen() {
             </View>
           ) : (
             <View style={[styles.sectionRow, { flexDirection: row }]}>
-              <Txt role="headline" accessibilityRole="header" style={styles.sectionTitle}>
-                {s.home.categories}
-              </Txt>
+              <View style={styles.sectionTitle}>
+                <Txt role="headline" accessibilityRole="header">
+                  {s.home.categories}
+                </Txt>
+                <GoldRule />
+              </View>
               {categories.status === 'ready' ? (
                 <Pressable
                   accessibilityRole="button"

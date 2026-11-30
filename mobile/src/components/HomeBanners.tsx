@@ -403,6 +403,7 @@ const useStyles = makeStyles((c) => ({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: c.signal,
+    // The filling segment in gold: one of the small golden details.
+    backgroundColor: c.gold,
   },
 }));

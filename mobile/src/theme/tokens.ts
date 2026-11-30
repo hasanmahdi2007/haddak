@@ -67,6 +67,12 @@ export interface ColorTokens {
   signatureSoft: string;
   /** Dark ink for words and icons on a `signature` fill (AA on it). */
   onSignature: string;
+  /**
+   * Gold: the logo's warm glow as a small detail on light grounds (the rule under a section
+   * heading, the banner progress, the Founding medal, the ring round Jarak's sparkle). Never
+   * text, never a fill, never the only carrier of a meaning.
+   */
+  gold: string;
 
   /**
    * Aqua, the brightest colour of the palette (the lit "d" of the logo) as a fill: Jarak AI's
@@ -183,6 +189,7 @@ export const lightColors: ColorTokens = {
   signatureStrong: '#8F5310',
   signatureSoft: '#FFF1D9',
   onSignature: '#0F1F2B',
+  gold: '#E2A43C',
 
   aqua: '#4CCFC0',
   aquaSoft: '#C9F1EB',
@@ -274,6 +281,7 @@ export const darkColors: ColorTokens = {
   signatureStrong: '#FF7A45',
   signatureSoft: '#4A2A1C',
   onSignature: '#2A1306',
+  gold: '#F2BE4A',
 
   aqua: '#4CCFC0',
   aquaSoft: '#1E4A4A',
@@ -509,6 +517,9 @@ export const size = {
   jarakButton: 60,
   jarakDisc: 40,
   jarakClearance: 92,
+  /** The short gold line under a section heading. */
+  goldRule: 20,
+  goldRuleH: 3,
   /** The two-d brand mark: a small stamp on banners, and the watermark behind a banner's art. */
   brandStamp: 18,
   brandWatermark: 104,
