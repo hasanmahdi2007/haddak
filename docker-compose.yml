@@ -1,8 +1,9 @@
-# Local development database: Postgres with PostGIS.
+# Local development database: Postgres with PostGIS and pgvector (db/Dockerfile).
 # Port 5433 on the host so it does not clash with any Postgres already installed.
 services:
   db:
-    image: postgis/postgis:16-3.4
+    build: ./db
+    image: haddak-db:16
     environment:
       POSTGRES_USER: haddak
       POSTGRES_PASSWORD: haddak

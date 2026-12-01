@@ -15,6 +15,7 @@ from app.schemas import BannerOut, CategoryBrief, OwnProvider, ProviderDetail, P
 from app.services.contact_stats import public_contact_count, public_contact_counts
 from app.services.follows import follower_count, is_following
 from app.services.hire_checks import confirmed_hires, confirmed_hires_counts
+from app.services.offerings import offerings_out
 from app.services.opening_hours import is_open_now
 from app.services.posts import PostInfo, load_post_info
 
@@ -117,6 +118,8 @@ def detail_fields(
         confirmed_hires=confirmed_hires(db, provider.id),
         # The owner's own words about their price (shown under their prices).
         price_note=provider.price_note,
+        # The menu and services, with customers' stars (docs/RAG.md).
+        offerings=offerings_out(db, provider.id),
     )
     return fields
 

@@ -15,6 +15,7 @@ from app.routers.me import get_my_provider_or_404
 from app.routers.providers import get_public_provider
 from app.schemas import BannerIn, BannerOut, StoryCreate, StoryGroupList, StoryList, StoryOut
 from app.services.geo import point_for_query
+from app.services.knowledge import reindex_provider
 from app.services.posts import (
     MAX_ACTIVE_STORIES,
     STORY_LIFETIME,
@@ -76,6 +77,8 @@ def post_story(
         expires_at=now + STORY_LIFETIME,
     )
     db.add(story)
+    db.flush()
+    reindex_provider(db, provider.id)  # Jarak's index (docs/RAG.md)
     db.commit()
     db.refresh(story)
     return story
@@ -95,6 +98,7 @@ def delete_my_story(
     # Somebody else's story answers exactly like a missing one.
     if story is None or story.provider_id != provider.id:
         raise HTTPException(status_code=404, detail="Story not found")
+    # Its index row goes with it (ON DELETE CASCADE).
     db.delete(story)
     db.commit()
     return Response(status_code=204)
@@ -123,6 +127,8 @@ def set_my_banner(
     banner.discount_percent = body.discount_percent
     banner.starts_at = now
     banner.expires_at = now + timedelta(days=body.days)
+    db.flush()
+    reindex_provider(db, provider.id, now)  # Jarak's index (docs/RAG.md)
 
     db.commit()
     db.refresh(banner)
@@ -138,6 +144,8 @@ def delete_my_banner(
     banner = db.get(Banner, provider.id)
     if banner is not None:
         db.delete(banner)
+        db.flush()
+        reindex_provider(db, provider.id)  # Jarak's index (docs/RAG.md)
         db.commit()
     # 204 also when there was no banner: the result is the same.
     return Response(status_code=204)

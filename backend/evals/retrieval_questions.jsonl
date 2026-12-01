@@ -1,0 +1,77 @@
+{"style": "en", "item_en": "chicken shawarma", "item_ar": "شاورما دجاج", "sort": "best", "radius_m": 5000, "expect": ["Malak el Taouk", "Abu Ali Shawarma"], "id": 1}
+{"style": "en", "item_en": "taouk", "item_ar": "طاووق", "sort": "best", "radius_m": 5000, "expect": ["Malak el Taouk"], "id": 2}
+{"style": "en", "item_en": "hummus", "item_ar": "حمص", "sort": "best", "radius_m": 5000, "expect": ["Beit Teta"], "id": 3}
+{"style": "en", "item_en": "fattoush", "item_ar": "فتوش", "sort": "best", "radius_m": 5000, "expect": ["Beit Teta"], "id": 4}
+{"style": "en", "item_en": "cappuccino", "item_ar": "كابتشينو", "sort": "best", "radius_m": 5000, "expect": ["Café Lina", "Ahwet el Hay"], "id": 5}
+{"style": "en", "item_en": "espresso", "item_ar": "اسبريسو", "sort": "best", "radius_m": 5000, "expect": ["Café Lina"], "id": 6}
+{"style": "en", "item_en": "croissant", "item_ar": "كرواسان", "sort": "best", "radius_m": 5000, "expect": ["Café Lina", "Furn el Sabah"], "id": 7}
+{"style": "en", "item_en": "margherita pizza", "item_ar": "بيتزا مارغريتا", "sort": "best", "radius_m": 5000, "expect": ["Pizza Napoli"], "id": 8}
+{"style": "en", "item_en": "pizza", "item_ar": "بيتزا", "sort": "best", "radius_m": 5000, "expect": ["Pizza Napoli"], "id": 9}
+{"style": "en", "item_en": "burger", "item_ar": "برغر", "sort": "best", "radius_m": 5000, "expect": ["Burger Lab", "Crispy House"], "note": "Crispy House sells a chicken sandwich in a 'Burgers & sandwiches' section", "id": 10}
+{"style": "en", "item_en": "fries", "item_ar": "بطاطا مقلية", "sort": "best", "radius_m": 5000, "expect": ["Crispy House", "Snack el Hay"], "id": 11}
+{"style": "en", "item_en": "knefeh", "item_ar": "كنافة", "sort": "best", "radius_m": 5000, "expect": ["Hallab Sweets Corner"], "id": 12}
+{"style": "en", "item_en": "baklava", "item_ar": "بقلاوة", "sort": "best", "radius_m": 5000, "expect": ["Hallab Sweets Corner"], "id": 13}
+{"style": "en", "item_en": "maamoul", "item_ar": "معمول", "sort": "best", "radius_m": 5000, "expect": ["Hallab Sweets Corner"], "id": 14}
+{"style": "en", "item_en": "birthday cake", "item_ar": "قالب حلوى عيد ميلاد", "sort": "best", "radius_m": 5000, "expect": ["Sweet Corner"], "id": 15}
+{"style": "en", "item_en": "orange juice", "item_ar": "عصير برتقال", "sort": "best", "radius_m": 5000, "expect": ["Bouza Bachir Corner", "Kiosk el 3asir"], "id": 16}
+{"style": "en", "item_en": "lemonade", "item_ar": "عصير ليمون", "sort": "best", "radius_m": 5000, "expect": ["Bouza Bachir Corner", "Kiosk el 3asir"], "id": 17}
+{"style": "en", "item_en": "fruit cocktail", "item_ar": "كوكتيل فواكه", "sort": "best", "radius_m": 5000, "expect": ["Bouza Bachir Corner", "Kiosk el 3asir"], "id": 18}
+{"style": "en", "item_en": "ice cream", "item_ar": "بوظة", "sort": "best", "radius_m": 5000, "expect": ["Bouza Bachir Corner"], "id": 19}
+{"style": "en", "item_en": "eggs", "item_ar": "بيض", "sort": "best", "radius_m": 5000, "expect": ["Mini Market Fadi"], "id": 20}
+{"style": "en", "item_en": "labneh", "item_ar": "لبنة", "sort": "best", "radius_m": 5000, "expect": ["Mini Market Fadi"], "id": 21}
+{"style": "en", "item_en": "iphone 15 case", "item_ar": "كفر ايفون ١٥", "sort": "best", "radius_m": 5000, "expect": ["Phone Planet", "Tel Center"], "id": 22}
+{"style": "en", "item_en": "samsung charger", "item_ar": "شاحن سامسونج", "sort": "best", "radius_m": 5000, "expect": ["Phone Planet", "Tel Center"], "id": 23}
+{"style": "en", "item_en": "screen protector", "item_ar": "حماية شاشة", "sort": "best", "radius_m": 5000, "expect": ["Phone Planet"], "id": 24}
+{"style": "en", "item_en": "haircut", "item_ar": "قص شعر", "sort": "best", "radius_m": 5000, "expect": ["Salon Rami", "Hallak Jihad"], "id": 25}
+{"style": "en", "item_en": "beard trim", "item_ar": "حلاقة دقن", "sort": "best", "radius_m": 5000, "expect": ["Salon Rami", "Hallak Jihad"], "id": 26}
+{"style": "en", "item_en": "oil change", "item_ar": "تغيير زيت", "sort": "best", "radius_m": 5000, "expect": ["Garage Abu Toni"], "id": 27}
+{"style": "en", "item_en": "brake pads", "item_ar": "فحمات فرام", "sort": "best", "radius_m": 5000, "expect": ["Garage Abu Toni"], "id": 28}
+{"style": "en", "item_en": "car wash", "item_ar": "غسيل سيارة", "sort": "best", "radius_m": 5000, "expect": ["Shine Car Wash"], "id": 29}
+{"style": "en", "item_en": "manicure", "item_ar": "مانيكير", "sort": "best", "radius_m": 5000, "expect": ["Nails by Maya"], "id": 30}
+{"style": "en", "item_en": "gel nails", "item_ar": "جل اظافر", "sort": "best", "radius_m": 5000, "expect": ["Nails by Maya"], "id": 31}
+{"style": "en", "item_en": "falafel", "item_ar": "فلافل", "sort": "best", "radius_m": 5000, "expect": ["Abu Ali Shawarma", "Green Bowl"], "id": 32}
+{"style": "en", "item_en": "mixed grill", "item_ar": "مشاوي مشكلة", "sort": "best", "radius_m": 5000, "expect": ["Beit Teta"], "id": 33}
+{"style": "en", "item_en": "sea bass", "item_ar": "سمك لقز", "sort": "best", "radius_m": 5000, "expect": ["Mat3am el Bahr"], "id": 34}
+{"style": "en", "item_en": "calamari", "item_ar": "كاليماري", "sort": "best", "radius_m": 5000, "expect": ["Mat3am el Bahr"], "id": 35}
+{"style": "en", "item_en": "manousheh zaatar", "item_ar": "منقوشة زعتر", "sort": "best", "radius_m": 5000, "expect": ["Furn el Sabah", "Forn Abou Elie"], "id": 36}
+{"style": "en", "item_en": "cheese manousheh", "item_ar": "منقوشة جبنة", "sort": "best", "radius_m": 5000, "expect": ["Furn el Sabah", "Forn Abou Elie"], "id": 37}
+{"style": "en", "item_en": "lahm bi ajeen", "item_ar": "لحم بعجين", "sort": "best", "radius_m": 5000, "expect": ["Forn Abou Elie"], "id": 38}
+{"style": "en", "item_en": "arabic coffee", "item_ar": "قهوة عربية", "sort": "best", "radius_m": 5000, "expect": ["Ahwet el Hay"], "id": 39}
+{"style": "en", "item_en": "iced latte", "item_ar": "لاتيه مثلج", "sort": "best", "radius_m": 5000, "expect": ["Café Lina"], "id": 40}
+{"style": "en", "item_en": "cold brew", "item_ar": "كولد برو", "sort": "best", "radius_m": 5000, "expect": ["Bean There"], "id": 41}
+{"style": "en", "item_en": "macarons", "item_ar": "ماكارون", "sort": "best", "radius_m": 5000, "expect": ["Gâteau Rose"], "id": 42}
+{"style": "en", "item_en": "red velvet cake", "item_ar": "كيك ريد فلفت", "sort": "best", "radius_m": 5000, "expect": ["Gâteau Rose"], "id": 43}
+{"style": "en", "item_en": "cheesecake", "item_ar": "تشيز كيك", "sort": "best", "radius_m": 5000, "expect": ["Sweet Corner"], "id": 44}
+{"style": "en", "item_en": "water", "item_ar": "مي", "sort": "best", "radius_m": 5000, "expect": ["Mini Market Fadi"], "id": 45}
+{"style": "en", "item_en": "arabic bread", "item_ar": "خبز عربي", "sort": "best", "radius_m": 5000, "expect": ["Mini Market Fadi"], "id": 46}
+{"style": "ar", "item_en": "meat shawarma", "item_ar": "شاورما لحمة", "sort": "best", "radius_m": 5000, "expect": ["Malak el Taouk", "Abu Ali Shawarma"], "id": 47}
+{"style": "ar", "item_en": "orange juice", "item_ar": "عصير برتقال", "sort": "best", "radius_m": 5000, "expect": ["Kiosk el 3asir", "Bouza Bachir Corner"], "id": 48}
+{"style": "typo", "item_en": "shawerma", "item_ar": "شاورمة", "sort": "best", "radius_m": 5000, "expect": ["Malak el Taouk", "Abu Ali Shawarma"], "id": 49}
+{"style": "typo", "item_en": "capuccino", "item_ar": "كابوتشينو", "sort": "best", "radius_m": 5000, "expect": ["Café Lina", "Ahwet el Hay"], "id": 50}
+{"style": "typo", "item_en": "croisant", "item_ar": "كرواسون", "sort": "best", "radius_m": 5000, "expect": ["Café Lina", "Furn el Sabah"], "id": 51}
+{"style": "typo", "item_en": "knafeh", "item_ar": "كنافه", "sort": "best", "radius_m": 5000, "expect": ["Hallab Sweets Corner"], "id": 52}
+{"style": "typo", "item_en": "fatoush", "item_ar": "فتوش", "sort": "best", "radius_m": 5000, "expect": ["Beit Teta"], "id": 53}
+{"style": "typo", "item_en": "hommos", "item_ar": "حمص", "sort": "best", "radius_m": 5000, "expect": ["Beit Teta"], "id": 54}
+{"style": "typo", "item_en": "manakish zaatar", "item_ar": "مناقيش زعتر", "sort": "best", "radius_m": 5000, "expect": ["Furn el Sabah", "Forn Abou Elie"], "id": 55}
+{"style": "meaning", "item_en": "dessert", "item_ar": "حلويات", "sort": "best", "radius_m": 5000, "expect": ["Hallab Sweets Corner", "Sweet Corner", "Gâteau Rose", "Bouza Bachir Corner"], "note": "needs vectors", "id": 56}
+{"style": "meaning", "item_en": "seafood", "item_ar": "أكل بحري", "sort": "best", "radius_m": 5000, "expect": ["Mat3am el Bahr"], "note": "needs vectors", "id": 57}
+{"style": "meaning", "item_en": "phone cover", "item_ar": "غطاء تلفون", "sort": "best", "radius_m": 5000, "expect": ["Phone Planet", "Tel Center"], "note": "needs vectors", "id": 58}
+{"style": "meaning", "item_en": "something cold to drink", "item_ar": "مشروب بارد", "sort": "best", "radius_m": 5000, "expect": ["Café Lina", "Bean There", "Bouza Bachir Corner", "Kiosk el 3asir"], "note": "needs vectors", "id": 59}
+{"style": "meaning", "item_en": "vegetarian", "item_ar": "نباتي", "sort": "best", "radius_m": 5000, "expect": ["Green Bowl"], "note": "needs vectors; vegan bowl, tabbouleh, falafel", "id": 60}
+{"style": "meaning", "item_en": "breakfast pastry", "item_ar": "معجنات ترويقة", "sort": "best", "radius_m": 5000, "expect": ["Café Lina", "Furn el Sabah", "Forn Abou Elie"], "note": "needs vectors", "id": 61}
+{"style": "price", "item_en": "chicken", "item_ar": "دجاج", "max_price": 12, "price_unit": "item", "sort": "best", "radius_m": 5000, "expect": ["Malak el Taouk", "Abu Ali Shawarma", "Crispy House", "Pizza Napoli", "Beit Teta"], "exclude": ["Burger Lab"], "note": "chicken burger at $14 is over", "id": 62}
+{"style": "price", "item_en": "burger", "item_ar": "برغر", "max_price": 10, "price_unit": "item", "sort": "best", "radius_m": 5000, "expect": ["Burger Lab", "Crispy House"], "note": "Burger Lab's classic $9 fits", "id": 63}
+{"style": "price", "item_en": "cake", "item_ar": "كيك", "max_price": 5, "price_unit": "item", "sort": "best", "radius_m": 5000, "expect": ["Sweet Corner"], "note": "cheesecake slice $4 fits; kg cakes over; red velvet unpriced", "id": 64}
+{"style": "price", "item_en": "juice", "item_ar": "عصير", "max_price": 2.5, "price_unit": "item", "sort": "best", "radius_m": 5000, "expect": ["Kiosk el 3asir", "Bouza Bachir Corner"], "id": 65}
+{"style": "price", "item_en": "haircut", "item_ar": "قص شعر", "max_price": 8, "price_unit": "job", "sort": "best", "radius_m": 5000, "expect": ["Hallak Jihad", "Salon Rami"], "id": 66}
+{"style": "price", "item_en": "pizza", "item_ar": "بيتزا", "max_price": 9, "price_unit": "item", "sort": "best", "radius_m": 5000, "expect": ["Pizza Napoli"], "id": 67}
+{"style": "rating", "item_en": "chicken", "item_ar": "دجاج", "min_rating": 4, "sort": "best", "radius_m": 5000, "expect": ["Malak el Taouk", "Abu Ali Shawarma", "Crispy House", "Pizza Napoli", "Beit Teta", "Burger Lab"], "exclude": ["Snack el Hay"], "note": "Snack el Hay is rated 3.6", "id": 68}
+{"style": "rating", "item_en": "coffee", "item_ar": "قهوة", "min_rating": 4.5, "sort": "best", "radius_m": 5000, "expect": ["Café Lina", "Bean There"], "note": "section 'Coffee' counts; Ahwet el Hay is rated 4.0", "id": 69, "exclude": ["Ahwet el Hay"]}
+{"style": "category", "item_en": "chicken", "item_ar": "دجاج", "category_slugs": ["fast-food"], "sort": "best", "radius_m": 5000, "expect": ["Crispy House", "Pizza Napoli", "Burger Lab", "Snack el Hay"], "exclude": ["Malak el Taouk", "Beit Teta"], "id": 70}
+{"style": "radius", "item_en": "chicken tenders", "item_ar": "تندرز دجاج", "sort": "best", "radius_m": 5000, "expect": ["Far Away Chicken"], "id": 71}
+{"style": "radius", "item_en": "chicken tenders", "item_ar": "تندرز دجاج", "sort": "best", "radius_m": 1000, "expect": [], "expect_none": true, "note": "3.5 km away: outside 1 km (the app widens; the retrieval alone does not)", "id": 72}
+{"style": "none", "item_en": "shrimp", "item_ar": "قريدس", "sort": "best", "radius_m": 5000, "expect": [], "expect_none": true, "id": 73}
+{"style": "none", "item_en": "sushi", "item_ar": "سوشي", "sort": "best", "radius_m": 5000, "expect": [], "expect_none": true, "id": 74}
+{"style": "none", "item_en": "tyre change", "item_ar": "تغيير دولاب", "sort": "best", "radius_m": 5000, "expect": [], "expect_none": true, "id": 75}
+{"style": "none", "item_en": "panadol", "item_ar": "بنادول", "sort": "best", "radius_m": 5000, "expect": [], "expect_none": true, "id": 76}
+{"style": "none", "item_en": "wedding dress", "item_ar": "فستان عرس", "sort": "best", "radius_m": 5000, "expect": [], "expect_none": true, "id": 77}

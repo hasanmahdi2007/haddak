@@ -59,13 +59,19 @@ def results_summary(understood: Understood, categories: list[Category], lang: st
     by_slug = {category.slug: category for category in categories}
     parts = []
 
-    # What: the category names, or the name keyword.
+    # What: the item (docs/RAG.md), else the category names, else the name keyword.
+    item = understood.item_ar if lang == "ar" else understood.item_en
+    item = item or understood.item_en or understood.item_ar
+    if understood.intent == "item" and item:
+        parts.append(f"«{item}»" if lang == "ar" else f'"{item}"')
     names = [
         by_slug[slug].name_ar if lang == "ar" else by_slug[slug].name_en
         for slug in understood.category_slugs
         if slug in by_slug
     ]
-    if names:
+    if parts:
+        pass  # the item already says what
+    elif names:
         parts.append(" / ".join(names))
     elif understood.q:
         parts.append(f"«{understood.q}»" if lang == "ar" else f'"{understood.q}"')
@@ -81,6 +87,9 @@ def results_summary(understood: Understood, categories: list[Category], lang: st
     # Filters and order.
     if understood.max_price is not None and understood.price_unit is not None:
         parts.append(price_text(understood, lang))
+    if understood.min_rating is not None:
+        stars = f"{understood.min_rating:g}"
+        parts.append(f"تقييم {stars}+" if lang == "ar" else f"rated {stars}+")
     if understood.open_now:
         parts.append("مفتوح هلق" if lang == "ar" else "open now")
     if understood.sort == "distance":

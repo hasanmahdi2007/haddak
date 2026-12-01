@@ -48,6 +48,8 @@ alter role haddak_api set search_path = public, extensions;
 create schema if not exists extensions;
 create extension if not exists postgis with schema extensions;
 create extension if not exists pg_trgm with schema extensions;
+-- Jarak's meaning vectors (docs/RAG.md, migration 0022). Supabase ships it.
+create extension if not exists vector with schema extensions;
 
 -- Rights: connect, create and own Haddak's tables in `public`, use the
 -- extensions. Nothing on `auth` or `storage`.

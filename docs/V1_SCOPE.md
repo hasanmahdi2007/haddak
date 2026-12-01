@@ -24,6 +24,7 @@
 - Approval, founding-member and featured status are set by the admin through a simple approval page served by the API at `/admin` (protected by the admin key).
 - Text search (no AI): matches business names, category names and keywords (Arabic, English, Arabizi, small typos) and area names, alongside category and radius.
 - **Assistant (added 2026-11-16):** say or type the need in your own words; one AI request turns it into a search (category, place, radius, price limit, open now). Our code searches and shows the list; WhatsApp opens with a ready message. Full rules and cost limits in `AI_ASSISTANT.md`.
+- **Menus, services and what Jarak knows (added 2026-12-01, founder decision):** owners publish menu items and services with prices; Jarak finds them ("a high-rated fast food place with chicken under $12"), shows the best 8 as cards (4, then "Show more") ordered by one cheap AI call, and fills empty spots with "price not listed" businesses. After "Yes, I hired them", a few quick optional questions (what you got, what you paid, stars). Design: `RAG.md`.
 - Structured prices (amount, per what, currency) so search can filter by price.
 - Protection for the numbers: rate limits on write routes, and a repeated tap from the same phone counts once per 10 minutes.
 
@@ -41,10 +42,10 @@
 ## Roadmap after version 1
 
 1. **Publish on Google Play** once the first area has enough providers.
-2. **Assistant, next steps:** hold-to-talk button in the store build, full GeoNames place list, chat about one provider, menus with item prices (design under review: `RAG.md`).
+2. **Assistant, next steps:** hold-to-talk button in the store build, full GeoNames place list, chat about one provider, menus with item prices (in version 1 since 2026-12-01: `RAG.md`).
 3. **Featured placement payments**, manual first, automated later.
 4. **Admin panel** for approvals and featured status.
 5. **Price menus** as structured items, more photos, provider statistics page.
 6. **iOS release.**
 7. **Booking and commission** for bookable categories such as lessons.
-8. **Queues and RAG** only when a feature needs them. Jarak's retrieval design (menus, services, prices) is under review in `RAG.md`.
+8. **Queues** only when a feature needs them. Jarak's retrieval over menus and services is in version 1 (`RAG.md`).

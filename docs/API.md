@@ -283,6 +283,41 @@ Details settled in the backend build:
 - `emergency`, `off_topic` and `unavailable`: only `kind` and `summary` are set; everything else is `null` (`widened` false).
 - Unknown category slugs from the AI are dropped; at most 3 are kept. `radius_m` is snapped to the nearest of 500, 1000, 5000, 20000. A price limit without a unit is dropped; the currency defaults to `USD`.
 
+**Menus, items and price checks (2026-12-01, `RAG.md`).** `Understood` has five more fields (all also accepted, optional, in the `understood` request form):
+
+```json
+{
+  "intent": "item",            // find (a kind of business, as before) | item (a dish, product or service) | price_check ("is $80 fair?")
+  "item_en": "chicken",        // the item in clean English, whatever language the person used; null for find
+  "item_ar": "دجاج",           // the same in Arabic; null for find
+  "min_rating": 4,             // from "good", "high-rated", "mni7"; null otherwise
+  "quoted_amount": null        // price_check: the amount the person was quoted (currency in price_currency)
+}
+```
+
+The response has three more fields (null when they do not apply):
+
+```json
+{
+  "item_found": true,          // intent item: true when at least one business nearby lists the item; false = no menu has it, the results are the normal search
+  "item_matches": [            // intent item: one entry per item in results.items, same order
+    { "provider_id": "…", "offering_id": "…", "text": "Crispy chicken sandwich",
+      "price_amount": 9, "price_unit": "item", "price_currency": "USD", "listed": true }
+  ],
+  "usual_price": { ...UsualPrice... }   // intent price_check: the usual price of the job in the search region, or null
+}
+```
+
+How an `item` question is answered:
+
+1. **Find.** Businesses nearby whose menu, offer or story matches the item: keyword search, trigram search (typos, Arabizi spellings) and, when vectors are on, meaning search, merged by reciprocal rank fusion (`RAG.md` 5.2). Same filters as the normal search (public businesses, radius or place, categories with their children, `open_now`, and `min_rating`: `avg_rating >= min_rating` with at least one review). The radius widens like the normal search when nothing matches.
+2. **Fill to 8.** First the businesses whose matching item has a published price that fits the limit (`max_price`, same currency; any price when there is no limit): `listed: true`. If fewer than 8, then businesses that list the item without a price, then businesses of the same categories that match every other filter but do not list the item at all (`offering_id` and `text` null). Both of those are `listed: false` and the app shows "price not listed". A business whose matching item has a price over the limit is never shown.
+3. **Order.** With 5 or more candidates, one cheap AI call (`ASSIST_RERANK_MODEL`, default `gpt-6-luna`) orders up to 16 of them and its first 8 are kept, still in tier order: every `listed: true` business first, then businesses that list the item without a price, then those that do not list it. It sees only numbered fact lines (business name, item, price, rating, distance), never the user's position or an owner's own text. On any failure, and after the first 8, Haddak's own order is used: listed first, then the normal ranking (or price, or distance, by `sort`).
+4. **Show.** `results.items` holds up to 20 in that order. The app shows 4, and "Show more" reveals the next 4 from the same answer, with no new request.
+5. **Nothing matches** (`item_found: false`): the normal search for the categories, as before, and `item_matches` is null.
+
+A `price_check` runs the normal search for the category and adds `usual_price`: the job is found from `item_en` among the active jobs of the chosen categories (whole words, as in `GET /prices/usual`), the region from the place or the phone. The app shows the comparison with its own neutral wording (`FAIR_PRICE.md` 3.4); `null` when no job or no number fits. The `understood` request form never calls the AI (no ordering call either).
+
 ### `POST /providers/{id}/reports`
 
 ```jsonc
@@ -342,6 +377,9 @@ Limits: `name` 1 to 100 characters, `area_name` up to 100, `note` up to 500; `ph
 | `GET /me/feed` | `{"items": [StoryGroup]}`: active stories of the verified providers I follow, grouped by provider; newest story first; at most 30 providers. `distance_m` is null. |
 | `GET /me/hire-checks/pending` | `{"items": [HireCheck]}`: my unanswered hire checks made 12 hours to 14 days ago, newest first, at most 3. Rejected providers are left out. |
 | `POST /me/hire-checks/{id}` | Answer one. Body `{"answer": "hired" \| "not_yet" \| "no_answer"}`. 204. 404 if it is not mine or does not exist; 409 if already answered. |
+| `PUT /me/hire-checks/{id}/feedback` | The quick questions after "Yes" (below). Body `{"offering_id": "…" \| null, "price_amount": 9 \| null, "price_currency": "USD", "rating": 1-5 \| null}`, at least one of the three set. 204; sending again replaces it. 404 if the check is not mine; 409 unless it was answered `hired`; 422 if `offering_id` is not on that business's menu. |
+| `GET /me/provider/offerings` | `{"items": [Offering]}`: my menu and services, in my order. 404 without a profile. |
+| `PUT /me/provider/offerings` | Replace my whole menu. Body `{"items": [OfferingIn]}`, at most 200. Returns `{"items": [Offering]}`. Rules below. |
 | `POST /providers/{id}/claim` | Claim a listing nobody owns. See above. Returns 201 `Claim`. |
 
 ### Street capture (`LAUNCH_PLAYBOOK.md` F2.2, B37)
@@ -412,6 +450,32 @@ When a signed-in user taps WhatsApp or Call, the app sends the contact event wit
 - `hired` marks that user's review of the provider (now or written later) with `hired_through_haddak: true`, and counts in the provider's `confirmed_hires` for 90 days.
 - `not_yet` is just recorded. `no_answer` is counted for the founder only (`no_answer_count_90d` in the admin provider list); the public and the owner never see it.
 - Search ranking does not use any of this yet.
+
+### Menu and services (`RAG.md`)
+
+`OfferingIn`:
+
+```json
+{ "id": "…" | null, "kind": "item", "section": "Sandwiches" | null, "name": "Crispy chicken sandwich",
+  "description": null, "price_amount": 9 | null, "price_unit": "item" | null, "price_currency": "USD" }
+```
+
+- `PUT` replaces the whole list: items left out are deleted, items with the `id` of one of my offerings are updated in place (so their stars stay), items without `id` are added. An `id` that is not one of mine is 422. The order of the list is the order on the profile.
+- `kind` `item` or `service`; `name` 1–80 characters, `section` 1–40, `description` 1–200 (one line each, like the price note; empty texts become null). `price_amount` > 0 and `price_unit` (`hour`, `visit`, `job`, `item`, `month`) go together or are both null; `price_currency` `USD` (default) or `LBP`.
+- Any owner can publish a menu, verified or not; it shows on the public profile like the rest of the profile.
+- The search index is updated in the same request, and the new items' meaning vectors are made right after it (a failure there does not fail the request).
+
+`Offering` (in `GET`/`PUT` and in `ProviderDetail.offerings`):
+
+```json
+{ "id": "…", "kind": "item", "section": "Sandwiches", "name": "Crispy chicken sandwich", "description": null,
+  "price_amount": 9, "price_unit": "item", "price_currency": "USD",
+  "rating": 4.6 | null, "rating_count": 3 }
+```
+
+`rating` is the average of customers' stars for this item (each customer's newest answer), shown from 3 customers; below that `rating` is null and `rating_count` 0. `ProviderDetail.offerings` lists them all in the owner's order (`[]` when there are none). `HireCheck` gets `menu`: up to 12 of the business's offerings as `{"id", "name", "price_amount", "price_unit", "price_currency"}`, for the "What did you get?" chips.
+
+**Quick questions after "Yes, I hired them".** Right after a `hired` answer the app asks, all optional and skippable in one tap: what they got (a chip from `menu`, or nothing), how much they paid (the only typed field), and stars for that item. Stored in `hire_feedback`. Prices are kept for the customer source of fair price (not shown yet); stars show on the menu from 3 customers.
 
 ### Stories and banners
 

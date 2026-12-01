@@ -15,6 +15,11 @@ finds no category either is the answer kind "unavailable" (HTTP 200), and
 the app runs a normal search.
 Then, for a search: look up the place, run the normal search (widening the
 circle if nothing is found), build the summary, log the request.
+
+Since 2026-12-01 (docs/RAG.md) the answer also says what the person wants
+(`intent`): "find" a kind of business (as before), an "item" (answered by
+items.py from the businesses' menus) or a "price_check" (the normal search
+plus the usual price of the job).
 """
 
 import logging
@@ -57,6 +62,7 @@ from app.services.assist.budget import (
     monthly_budget_reached,
 )
 from app.services.assist.cache import get_cached, save_cached
+from app.services.assist.items import answer_item
 from app.services.assist.keywords import understand as understand_keywords
 from app.services.assist.normalize import normalize_text, text_hash
 from app.services.assist.places import find_place, place_by_slug
@@ -64,7 +70,13 @@ from app.services.assist.prompt import build_system_prompt
 from app.services.assist.quota import Caller, forget_old_days, take_ai_allowance
 from app.services.assist.summary import fixed_summary, results_summary
 from app.services.coverage import record_search_demand
-from app.services.search import search_providers
+from app.services.prices import job_named_in, main_job, region_at, usual_price
+from app.services.search import (
+    categories_with_children_ids,
+    category_children,
+    normalized_search_text,
+    search_providers,
+)
 
 logger = logging.getLogger("haddak.assist")
 
@@ -79,6 +91,8 @@ MAX_DRAFT_CHARS = 500
 MAX_QUESTION_CHARS = 200
 MAX_LABEL_CHARS = 60
 MAX_PLACE_NAME_CHARS = 80
+MAX_ITEM_CHARS = 40
+INTENTS = ("find", "item", "price_check")
 
 
 # ---------- checking the AI's answer ----------
@@ -123,6 +137,18 @@ def clean_settings(option: AIOption | AIResult, known_slugs: set[str]) -> dict:
         if slug in known_slugs and slug not in slugs:
             slugs.append(slug)
     has_price = option.max_price is not None and option.max_price > 0 and option.price_unit
+    # The item fields (2026-12-01). A clarify option has none of them.
+    item_en = clean_text(getattr(option, "item_en", None), 1, MAX_ITEM_CHARS)
+    item_ar = clean_text(getattr(option, "item_ar", None), 1, MAX_ITEM_CHARS)
+    intent = getattr(option, "intent", "find")
+    if intent not in INTENTS or not (item_en or item_ar):
+        intent = "find"  # an item question needs the item
+    min_rating = getattr(option, "min_rating", None)
+    if min_rating is not None:
+        min_rating = min(max(float(min_rating), 1.0), 5.0)
+    quoted = getattr(option, "quoted_amount", None)
+    if intent != "price_check" or quoted is None or quoted <= 0:
+        quoted = None
     return {
         "category_slugs": slugs[:MAX_CATEGORIES],
         "q": clean_text(option.q, 2, 60),
@@ -133,6 +159,17 @@ def clean_settings(option: AIOption | AIResult, known_slugs: set[str]) -> dict:
         "price_currency": (option.price_currency or "USD") if has_price else None,
         "open_now": option.open_now,
         "sort": option.sort,
+        "intent": intent,
+        "item_en": item_en if intent != "find" else None,
+        "item_ar": item_ar if intent != "find" else None,
+        "min_rating": min_rating,
+        "quoted_amount": quoted,
+        # A price check's amount is what they were quoted, not a limit.
+        **(
+            {"price_currency": option.price_currency or "USD"}
+            if quoted is not None and not has_price
+            else {}
+        ),
     }
 
 
@@ -146,6 +183,11 @@ EMPTY_SETTINGS = {
     "price_currency": None,
     "open_now": False,
     "sort": "best",
+    "intent": "find",
+    "item_en": None,
+    "item_ar": None,
+    "min_rating": None,
+    "quoted_amount": None,
 }
 
 
@@ -176,7 +218,10 @@ def clean_ai_result(result: AIResult, known_slugs: set[str]) -> AIResult:
             option_settings = clean_settings(option, known_slugs)
             # An option must search for something.
             if label and (option_settings["category_slugs"] or option_settings["q"]):
-                options.append(AIOption(label=label, **option_settings))
+                option_fields = {
+                    k: v for k, v in option_settings.items() if k in AIOption.model_fields
+                }
+                options.append(AIOption(label=label, **option_fields))
         options = options[:MAX_OPTIONS]
         if question and len(options) >= 2:
             return AIResult(
@@ -189,7 +234,7 @@ def clean_ai_result(result: AIResult, known_slugs: set[str]) -> AIResult:
         # Not a usable question: search with what we have instead. One good
         # option is as good as an answer.
         if len(options) == 1:
-            main = options[0].model_dump(exclude={"label"})
+            main = clean_settings(options[0], known_slugs)
 
     return AIResult(
         kind="search", **main, clarify_question=None, clarify_options=[], whatsapp_draft=draft
@@ -243,6 +288,12 @@ def understood_from(settings_: dict, place: Place | None) -> Understood:
         price_currency=settings_["price_currency"] or "USD",
         open_now=settings_["open_now"],
         sort=settings_["sort"],
+        # A clarify option's settings have no item fields.
+        intent=settings_.get("intent", "find"),
+        item_en=settings_.get("item_en"),
+        item_ar=settings_.get("item_ar"),
+        min_rating=settings_.get("min_rating"),
+        quoted_amount=settings_.get("quoted_amount"),
     )
 
 
@@ -290,6 +341,7 @@ def run_search(
             price_currency=understood.price_currency,
             open_now=understood.open_now,
             now=provider_views.current_time(),
+            min_rating=understood.min_rating,
             sort=understood.sort,
             limit=RESULT_LIMIT,
         )
@@ -337,26 +389,82 @@ def results_response(
     *,
     lookup: PlaceLookup | None = None,
     whatsapp_draft: str | None = None,
+    allow_ai_order: bool = True,
 ) -> AssistOut:
+    """The `results` answer. An item question is answered from the menus
+    (items.py) when a business nearby lists the item; otherwise, and for
+    every other question, the normal search runs."""
     lookup = lookup or PlaceLookup()
-    outcome = run_search(db, understood, categories, body.lat, body.lng)
     place_options = None
     if lookup.options:
         place_options = [
             PlaceOption(slug=p.slug, name_en=p.name_en, name_ar=p.name_ar, district=p.district)
             for p in lookup.options
         ]
-    return AssistOut(
+    response = AssistOut(
         kind="results",
-        understood=outcome.understood,
-        summary=results_summary(outcome.understood, categories, body.lang),
-        results=outcome.results,
-        widened=outcome.widened,
+        understood=understood,
+        summary="",
+        results=None,
+        widened=False,
         question=None,
         place_options=place_options,
         place_unknown=lookup.unknown,
         whatsapp_draft=whatsapp_draft,
     )
+
+    if understood.intent == "item":
+        item = answer_item(
+            db, understood, categories, body.lat, body.lng, allow_ai_order=allow_ai_order
+        )
+        if item is not None:
+            response.understood = item.understood
+            response.results = item.results
+            response.widened = item.widened
+            response.item_found = True
+            response.item_matches = item.matches
+            response.summary = results_summary(item.understood, categories, body.lang)
+            return response
+        response.item_found = False  # no menu nearby has it: the normal search
+
+    outcome = run_search(db, understood, categories, body.lat, body.lng)
+    response.understood = outcome.understood
+    response.results = outcome.results
+    response.widened = outcome.widened
+    response.summary = results_summary(outcome.understood, categories, body.lang)
+    if understood.intent == "price_check":
+        response.usual_price = price_for_check(db, outcome.understood, categories, body)
+    return response
+
+
+def price_for_check(
+    db: Session, understood: Understood, categories: list[Category], body: AssistIn
+):
+    """The usual price of the job a price check is about, in the region of
+    the search centre (FAIR_PRICE.md 3.4), or None. The job comes from the
+    item words among the chosen categories' jobs (whole words, as in GET
+    /prices/usual), else the main job of a single chosen category."""
+    slug_to_id = {category.slug: category.id for category in categories}
+    wanted = [slug_to_id[s] for s in understood.category_slugs if s in slug_to_id]
+    search_ids = categories_with_children_ids(db, wanted) if wanted else None
+    job = None
+    for words in (understood.item_en, understood.item_ar):
+        normalized = normalized_search_text(db, words)
+        if normalized:
+            job = job_named_in(db, normalized, search_ids)
+            if job is not None:
+                break
+    if job is None and len(wanted) == 1 and not category_children(db).get(wanted[0]):
+        job = main_job(db, wanted[0])
+    if job is None:
+        return None
+    lat, lng = body.lat, body.lng
+    if understood.place is not None:
+        lat, lng = understood.place.lat, understood.place.lng
+    region = region_at(db, lat, lng)
+    if region is None:
+        return None
+    return usual_price(db, job, region, provider_views.current_date())
 
 
 def respond_to(
@@ -651,5 +759,11 @@ def assist_from_understood(db: Session, body: AssistIn) -> AssistOut:
         price_currency=sent.price_currency,
         open_now=sent.open_now,
         sort=sent.sort,
+        intent=sent.intent if (sent.item_en or sent.item_ar) else "find",
+        item_en=clean_text(sent.item_en, 1, MAX_ITEM_CHARS),
+        item_ar=clean_text(sent.item_ar, 1, MAX_ITEM_CHARS),
+        min_rating=sent.min_rating,
+        quoted_amount=sent.quoted_amount if sent.intent == "price_check" else None,
     )
-    return results_response(db, understood, categories, body, lookup=lookup)
+    # This form never calls the AI (API.md): no ordering call either.
+    return results_response(db, understood, categories, body, lookup=lookup, allow_ai_order=False)

@@ -76,6 +76,13 @@ class Settings(BaseSettings):
     # Model for Arabizi sentences (Lebanese Arabic in Latin letters), the
     # hardest to read. Empty = no routing, ASSIST_MODEL for all.
     assist_model_arabizi: str = "gemini-3.8-flash"
+    # The call that orders the best 8 item results (docs/RAG.md 5.4). Always
+    # a cheap model: it reads our own English fact lines, even for Arabizi.
+    # Empty = no ordering call; Haddak's own order is used.
+    assist_rerank_model: str = "gpt-6-luna"
+    # Meaning vectors for menu items (docs/RAG.md 7.2), through OPENAI_API_KEY.
+    # Empty = no vectors; Jarak then finds items by keywords and spelling only.
+    embedding_model: str = "text-embedding-3-small"
     # Free AI requests per day (Lebanon time), see app/services/assist/quota.py.
     # Requests answered without the AI do not count, and over the allowance
     # the free keyword search answers instead: nobody is ever blocked.

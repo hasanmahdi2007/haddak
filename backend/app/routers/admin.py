@@ -29,6 +29,7 @@ from app.schemas import (
 from app.services.assist.budget import month_spend_usd, month_start
 from app.services.geo import point_for_storage
 from app.services.hire_checks import no_answer_counts
+from app.services.knowledge import reindex_provider
 from app.services.provider_views import to_own, to_own_list
 
 # dependencies=[...] applies the admin-key check to all routes in this file.
@@ -197,6 +198,8 @@ def publish_suggestion(
     )
     db.add(provider)
     db.delete(suggestion)
+    db.flush()  # gives the listing its id
+    reindex_provider(db, provider.id)  # its description, for Jarak (docs/RAG.md)
     # One commit = one transaction: the listing appears and the suggestion
     # disappears together, or neither happens.
     db.commit()

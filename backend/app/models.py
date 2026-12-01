@@ -541,3 +541,89 @@ class PriceSurvey(Base):
     imported_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+# ---------- Menus, services and what Jarak knows (migration 0022, docs/RAG.md) ----------
+
+
+class Offering(Base):
+    """One menu item or service a business publishes (PUT /me/provider/offerings)."""
+
+    __tablename__ = "offerings"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    provider_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("providers.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(Text)  # 'item' or 'service'
+    section: Mapped[str | None] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    # Amount and unit together, or neither (an item can be listed without a price).
+    price_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    price_unit: Mapped[str | None] = mapped_column(Text)
+    price_currency: Mapped[str] = mapped_column(Text, server_default=text("'USD'"))
+    # Set by our code when the name matches a fair-price job of the category.
+    price_job_id: Mapped[int | None] = mapped_column(
+        ForeignKey("price_jobs.id", ondelete="SET NULL")
+    )
+    sort_order: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class HireFeedback(Base):
+    """The quick questions after "Yes, I hired them": what they got, what they
+    paid, stars for that item. One row per hire check; sending again replaces it."""
+
+    __tablename__ = "hire_feedback"
+
+    hire_check_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("hire_checks.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    provider_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("providers.id", ondelete="CASCADE"))
+    offering_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("offerings.id", ondelete="SET NULL")
+    )
+    price_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    price_currency: Mapped[str] = mapped_column(Text, server_default=text("'USD'"))
+    rating: Mapped[int | None] = mapped_column(SmallInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class KnowledgeChunk(Base):
+    """One published fact in the index Jarak searches (app/services/knowledge.py).
+
+    A copy, rebuilt from offerings, descriptions, prices, banners and stories;
+    never edited by hand. search_text and tsv are computed by the database
+    from `body` (generated columns). The `embedding` column (pgvector
+    HALFVEC(512)) is not mapped here: it is written and read with plain SQL in
+    knowledge.py, so the backend needs no extra package for the vector type.
+    """
+
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    provider_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("providers.id", ondelete="CASCADE"))
+    # offering, description, price_text, price_note, banner or story
+    source: Mapped[str] = mapped_column(Text)
+    offering_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("offerings.id", ondelete="CASCADE")
+    )
+    story_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stories.id", ondelete="CASCADE"))
+    # Named `text` like the column. Inside this class it hides sqlalchemy's
+    # text(), so the defaults below are plain strings.
+    text: Mapped[str] = mapped_column(Text)  # what a card shows
+    body: Mapped[str] = mapped_column(Text)  # what is searched
+    price_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    price_unit: Mapped[str | None] = mapped_column(Text)
+    price_currency: Mapped[str] = mapped_column(Text, server_default="USD")
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # pending (waiting for its vector), ready, failed, none (keyword-only)
+    embedding_status: Mapped[str] = mapped_column(Text, server_default="none")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

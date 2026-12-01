@@ -211,6 +211,7 @@ def search_providers(
     open_now: bool = False,
     available_now: bool = False,
     now: datetime | None = None,
+    min_rating: float | None = None,
     sort: str = "best",
     limit: int = 20,
     offset: int = 0,
@@ -231,6 +232,8 @@ def search_providers(
     currency is at most max_price (it needs price_unit). open_now and
     available_now need `now`, the current moment (open_now turns it into
     Beirut time). open_now also keeps providers marked "Available now".
+    min_rating (the assistant's "a good one") keeps providers with at least
+    one review and an average of at least that many stars.
     """
     search_point = point_for_query(lat, lng)
 
@@ -288,6 +291,9 @@ def search_providers(
         filters.append(or_(open_by_hours, Provider.available_until > now))
     if available_now:
         filters.append(Provider.available_until > now)
+    if min_rating is not None:
+        filters.append(Provider.review_count >= 1)
+        filters.append(Provider.avg_rating >= min_rating)
 
     # 2. Distance in metres (the column is GEOGRAPHY, so no unit conversion).
     distance_m = func.ST_Distance(Provider.location, search_point)

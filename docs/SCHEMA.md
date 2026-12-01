@@ -623,7 +623,7 @@ Phase 1 of `FAIR_PRICE.md` (founder decisions 3.0). Neutral numbers only: no "ex
 
 **Usual price for a job in a region** (`app/services/prices.py`), sources in this order, never mixed:
 
-1. Customers (5+): phase 2 (`price_reports`, not built yet).
+1. Customers (5+): phase 2. The answers are collected in `hire_feedback` (migration 0022); the summary over them is not built yet.
 2. Survey: `price_survey` rows of that job and region with `surveyed_on` in the last `window_days` days, from **5 or more different businesses** (`count(DISTINCT normalize_name(business_name))`). Typical = median, range = 25th to 75th percentile (`percentile_cont`), plus the count and the first and last date. The percentiles are read as floats and rounded to 4 decimals (their exact value, since amounts have 2 decimals and quartiles fall on quarters between two answers) before the display rounding below.
 3. Haddak estimate: the `price_estimates` row (typical, low-high, `as_of`).
 4. Nothing: `null`. (The business's own price is already on its card and profile.)
@@ -635,6 +635,74 @@ Jobs of kind `official` and `sensitive` get no usual price in phase 1 (official 
 **Import.** `scripts/import_price_estimates.py` (logic in `app/services/price_import.py`): upserts every job by slug (missing ones become `active = false`), then makes `price_estimates` match the approved jobs of the sheet (upsert their 5 rows, delete every other row). Nothing is written when a loaded row breaks `0 <= low <= typical <= high`, falls outside its job's sanity range (`min_amount` to `max_amount`; official jobs have none) or appears twice. `--include-unapproved` loads every row and is refused unless `DATABASE_URL` points at `localhost`, `127.0.0.1`, `::1` or `db`, with no `host`, `hostaddr` or `service` setting in its query string and no `PGHOSTADDR` or `PGSERVICE` in the environment (each of those can send the driver elsewhere). Running it twice changes nothing.
 
 **`providers.price_note`**: optional, 1 to 140 characters, the owner's own words, kept as one line (line breaks and tabs become spaces, bidi override and isolate characters are removed; see `API.md`); set and cleared through `POST`/`PATCH /me/provider`; shown on the public profile (`ProviderDetail`) under the business's prices. Haddak adds no label to it.
+
+## Menus, services and what Jarak knows (migration 0022, 2026-12-01)
+
+The design is in `RAG.md` (approved by the founder 2026-12-01). Three new tables. **One table per source of facts, and the search index is only a copy**: `knowledge_chunks` is rebuilt from the other tables at any time (`scripts/reindex_knowledge.py`), so it never holds the only copy of anything.
+
+**`offerings`**: one menu item or service a business publishes. Written by the owner (`PUT /me/provider/offerings`).
+
+| Column | Type | Rule |
+|---|---|---|
+| `id` | UUID | primary key |
+| `provider_id` | UUID | FK `providers`, `ON DELETE CASCADE` |
+| `kind` | TEXT | `item` (a dish, a product) or `service` (a repair, a lesson) |
+| `section` | TEXT NULL | 1–40 characters: "Sandwiches", "Repairs" |
+| `name` | TEXT | 1–80 characters |
+| `description` | TEXT NULL | 1–200 characters |
+| `price_amount` | NUMERIC(12,2) NULL | > 0. Set together with `price_unit` or both NULL (an item without a price still tells Jarak the business has it) |
+| `price_unit` | TEXT NULL | `hour`, `visit`, `job`, `item`, `month` (like `providers.price_unit`) |
+| `price_currency` | TEXT | `USD` (default) or `LBP` |
+| `price_job_id` | INTEGER NULL | FK `price_jobs`, `ON DELETE SET NULL`. Set by the backend when the item's name contains an active job's name of the business's category (whole words), so the area's usual price can be shown next to it later |
+| `sort_order` | SMALLINT | the owner's order, 0 first |
+| `created_at`, `updated_at` | TIMESTAMPTZ | |
+
+At most **200 per business** (founder default, `RAG.md` 13). Index on `(provider_id, sort_order)`.
+
+**`hire_feedback`**: the quick questions after "Yes, I hired them" (`RAG.md` section 10). One row per hire check.
+
+| Column | Type | Rule |
+|---|---|---|
+| `hire_check_id` | UUID | primary key, FK `hire_checks`, `ON DELETE CASCADE` (deleting an account deletes its checks, so its feedback too) |
+| `user_id`, `provider_id` | UUID | copied from the check; `provider_id` FK `providers`, cascade |
+| `offering_id` | UUID NULL | FK `offerings`, `ON DELETE SET NULL`: what they got, picked from the menu |
+| `price_amount` | NUMERIC(12,2) NULL | what they paid, > 0 |
+| `price_currency` | TEXT | `USD` or `LBP` |
+| `rating` | SMALLINT NULL | 1–5 stars for the item at this business |
+| `created_at` | TIMESTAMPTZ | |
+
+Shown only as totals: an item's stars appear on the menu from **3 different customers** (each customer's newest answer counts once). Paid prices are stored for the customer source of fair price (`FAIR_PRICE.md` 3.2, phase 2) and are not shown yet.
+
+**`knowledge_chunks`**: the index Jarak searches. Never edited by hand; `app/services/knowledge.py` (`reindex_provider`) writes it.
+
+| Column | Type | Rule |
+|---|---|---|
+| `id` | BIGINT identity | primary key |
+| `provider_id` | UUID | FK `providers`, cascade |
+| `source` | TEXT | `offering`, `description`, `price_text`, `price_note`, `banner` or `story` |
+| `offering_id` | UUID NULL | FK `offerings`, cascade (set for `offering`) |
+| `story_id` | UUID NULL | FK `stories`, cascade (set for `story`) |
+| `text` | TEXT | what a card shows: the item's name, the offer's title |
+| `body` | TEXT | what is searched: for an offering its name, section and description |
+| `search_text` | TEXT | generated: `normalize_name(body)` |
+| `tsv` | TSVECTOR | generated: `to_tsvector('simple', normalize_name(body))`. The `simple` configuration splits words without stemming, so Arabic and English are treated alike |
+| `price_amount`, `price_unit`, `price_currency` | | copied from the offering |
+| `expires_at` | TIMESTAMPTZ NULL | stories and banners: the chunk is ignored after it |
+| `embedding` | HALFVEC(512) NULL | the meaning vector (pgvector), half precision to stay small |
+| `embedding_status` | TEXT | `pending` (waiting for its vector), `ready`, `failed` (gave up after the retry script), `none` (searched by keywords only) |
+| `updated_at` | TIMESTAMPTZ | |
+
+Indexes: GIN on `tsv`; GIN trigram (`gin_trgm_ops`) on `search_text`; HNSW (`halfvec_cosine_ops`) on `embedding`; B-tree on `provider_id`.
+
+Rules:
+
+- **What is indexed:** every offering, and the business's description, `price_text`, `price_note`, active banner (title and text) and active stories. Only offerings get a meaning vector (`RAG.md` 13.2, founder default); the rest is keyword-only (`none`).
+- **Not copied:** the business's status, category, location, rating and hours stay on `providers`. Retrieval joins `providers`, so a business that moves, changes category or is rejected is right at once, with nothing to re-index.
+- **When it is rewritten:** in the same transaction as every write that changes an indexed text: offerings saved, `POST`/`PATCH /me/provider`, a story posted or deleted, a banner set or removed, a suggestion published, a claim approved. `reindex_provider` keeps a chunk (and its vector) whose text did not change, so an edit to one item re-embeds that item only.
+- **Vectors:** made right after the commit, in one request for all of the business's `pending` chunks (OpenAI `text-embedding-3-small`, 512 dimensions, setting `EMBEDDING_MODEL`; empty = no vectors). If the request fails the chunks stay `pending`; `scripts/reindex_knowledge.py --embed-pending` retries them. Keyword search finds them meanwhile.
+- **pgvector:** `CREATE EXTENSION vector` (0.7 or newer, for `halfvec`). On Supabase it is enabled once by the founder like postgis (`supabase/role_setup.sql`). Locally the database image needs the `postgresql-16-pgvector` package (`db/Dockerfile`).
+
+`assist_log.source` also allows `rerank` (the call that orders the best 8, `AI_ASSISTANT.md`).
 
 ## Seed data (development only)
 

@@ -29,7 +29,7 @@ import openai
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types as genai_types
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.config import settings
 from app.services.assist.normalize import detect_script
@@ -68,6 +68,15 @@ _ai_slots = threading.BoundedSemaphore(MAX_CONCURRENT_AI_CALLS)
 PriceUnitAI = Literal["hour", "visit", "job", "item", "month"]
 CurrencyAI = Literal["USD", "LBP"]
 SortAI = Literal["best", "distance", "price"]
+IntentAI = Literal["find", "item", "price_check"]
+
+
+def all_fields_required(schema: dict, _model: type) -> None:
+    """Pydantic leaves fields with a default out of the JSON schema's
+    `required` list. The AI must still write every field (null when it does
+    not apply), so the schema sent to the API lists them all. Python keeps the
+    defaults: an answer remembered before a field existed still loads."""
+    schema["required"] = list(schema.get("properties", {}))
 
 
 class AIOption(BaseModel):
@@ -88,6 +97,8 @@ class AIOption(BaseModel):
 class AIResult(BaseModel):
     """What the AI returns for one sentence."""
 
+    model_config = ConfigDict(json_schema_extra=all_fields_required)
+
     kind: Literal["search", "clarify", "emergency", "off_topic"]
     category_slugs: list[str]
     q: str | None
@@ -101,6 +112,20 @@ class AIResult(BaseModel):
     clarify_question: str | None
     clarify_options: list[AIOption]
     whatsapp_draft: str | None
+    # Added 2026-12-01 (docs/RAG.md 5.1). Last, so the model writes the
+    # search settings first. Defaults only for answers remembered earlier.
+    intent: IntentAI = "find"
+    item_en: str | None = None
+    item_ar: str | None = None
+    min_rating: float | None = None
+    quoted_amount: float | None = None
+
+
+class RerankResult(BaseModel):
+    """What the ordering call returns (docs/RAG.md 5.4): the numbers of the
+    best candidates, best first."""
+
+    order: list[int]
 
 
 # ---------- models we know ----------
@@ -157,7 +182,7 @@ class Usage:
 
 @dataclass
 class AIReply:
-    result: AIResult
+    result: BaseModel  # an AIResult, or a RerankResult for the ordering call
     usage: Usage
     model: str
 
@@ -270,17 +295,24 @@ def choose_model(text: str) -> str:
     return settings.assist_model
 
 
-def ask_model(system_prompt: str, user_text: str, model: str | None = None) -> AIReply:
-    """Send one sentence to the model's provider; return the parsed answer
+def ask_model(
+    system_prompt: str,
+    user_text: str,
+    model: str | None = None,
+    schema: type[BaseModel] = AIResult,
+    max_tokens: int = MAX_TOKENS,
+) -> AIReply:
+    """Send one sentence to the model's provider; return the answer parsed
+    into `schema` (AIResult unless the ordering call asks for RerankResult),
     or raise AIUnavailable. The error messages never contain a key or the
     sentence."""
     model = model or settings.assist_model
     provider = provider_of(model)
     if provider == "openai":
-        return ask_openai(system_prompt, user_text, model)
+        return ask_openai(system_prompt, user_text, model, schema, max_tokens)
     if provider == "google":
-        return ask_gemini(system_prompt, user_text, model)
-    return ask_claude(system_prompt, user_text, model)
+        return ask_gemini(system_prompt, user_text, model, schema, max_tokens)
+    return ask_claude(system_prompt, user_text, model, schema, max_tokens)
 
 
 # ---------- Anthropic (Claude) ----------
@@ -299,21 +331,27 @@ def usage_from(response) -> Usage:
     )
 
 
-def ask_claude(system_prompt: str, user_text: str, model: str) -> AIReply:
+def ask_claude(
+    system_prompt: str,
+    user_text: str,
+    model: str,
+    schema: type[BaseModel] = AIResult,
+    max_tokens: int = MAX_TOKENS,
+) -> AIReply:
     """The system prompt carries a cache marker: it is the same on every
     request (rules + category list, no timestamps), so after the first
     request the API reads it from its prompt cache at a tenth of the price.
     """
     request = {
         "model": model,
-        "max_tokens": MAX_TOKENS,
+        "max_tokens": max_tokens,
         "system": [{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
         "messages": [{"role": "user", "content": user_text}],
         # Low effort: this is a small extraction, not a hard problem.
         "output_config": {"effort": "low"},
         # parse() turns the Pydantic class into a JSON schema for the API and
         # turns the JSON answer back into an AIResult.
-        "output_format": AIResult,
+        "output_format": schema,
     }
     if model_info(model).can_disable_thinking:
         request["thinking"] = {"type": "disabled"}
@@ -358,7 +396,13 @@ def openai_usage(response) -> Usage:
     )
 
 
-def ask_openai(system_prompt: str, user_text: str, model: str) -> AIReply:
+def ask_openai(
+    system_prompt: str,
+    user_text: str,
+    model: str,
+    schema: type[BaseModel] = AIResult,
+    max_tokens: int = MAX_TOKENS,
+) -> AIReply:
     """OpenAI caches a repeated prompt start by itself; the fixed
     prompt_cache_key keeps all our requests on the same cache."""
     try:
@@ -368,13 +412,15 @@ def ask_openai(system_prompt: str, user_text: str, model: str) -> AIReply:
             input=user_text,
             # Strict structured output: the SDK turns AIResult into a JSON
             # schema and the answer back into an AIResult (output_parsed).
-            text_format=AIResult,
+            text_format=schema,
             # No reasoning: a small extraction, and the fastest setting.
             reasoning={"effort": "none"},
-            max_output_tokens=MAX_TOKENS,
+            max_output_tokens=max_tokens,
             # OpenAI keeps no copy of the request for later use.
             store=False,
-            prompt_cache_key="haddak-assist",
+            # One cache per prompt: the understanding call and the ordering
+            # call have different fixed texts.
+            prompt_cache_key="haddak-assist" if schema is AIResult else "haddak-rerank",
         )
     # Most specific first. RateLimitError is a kind of APIStatusError, and a
     # timeout is a kind of APIConnectionError.
@@ -413,16 +459,22 @@ def gemini_usage(response) -> Usage:
     )
 
 
-def ask_gemini(system_prompt: str, user_text: str, model: str) -> AIReply:
+def ask_gemini(
+    system_prompt: str,
+    user_text: str,
+    model: str,
+    schema: type[BaseModel] = AIResult,
+    max_tokens: int = MAX_TOKENS,
+) -> AIReply:
     """Gemini caches a repeated prompt start by itself (implicit caching)."""
     config = genai_types.GenerateContentConfig(
         system_instruction=system_prompt,
         # JSON that fits AIResult's schema; checked again below.
         response_mime_type="application/json",
-        response_json_schema=AIResult.model_json_schema(),
+        response_json_schema=schema.model_json_schema(),
         # The lowest level Gemini 3.8 Flash accepts; it cannot be switched off.
         thinking_config=genai_types.ThinkingConfig(thinking_level=genai_types.ThinkingLevel.LOW),
-        max_output_tokens=MAX_TOKENS,
+        max_output_tokens=max_tokens,
     )
     try:
         response = get_gemini_client().models.generate_content(
@@ -445,7 +497,7 @@ def ask_gemini(system_prompt: str, user_text: str, model: str) -> AIReply:
         name = finish.value if finish is not None else "blocked"
         raise AIUnavailable(f"no usable answer (finish_reason={name})", usage)
     try:
-        result = AIResult.model_validate_json(response.text or "")
+        result = schema.model_validate_json(response.text or "")
     except ValidationError as error:
         raise AIUnavailable("answer did not match the schema", usage) from error
     return AIReply(result=result, usage=usage, model=model)

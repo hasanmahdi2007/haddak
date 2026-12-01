@@ -1,6 +1,12 @@
 # Haddak: what Jarak knows (retrieval design)
 
-Written 2026-11-30 with the founder. **Status: design under review. Nothing here is built yet.** When the founder approves it, the tables go into `SCHEMA.md`, the endpoints into `API.md` and the scope into `V1_SCOPE.md` first, as usual.
+Written 2026-11-30 with the founder. **Status: approved by the founder on 2026-12-01 ("start implementing"); being built.** The tables are in `SCHEMA.md` ("Menus, services and what Jarak knows"), the endpoints in `API.md`, the scope in `V1_SCOPE.md`.
+
+**Changes made while building (2026-12-01), simpler than the first draft:**
+
+- The customer answers go into **one table, `hire_feedback`** (one row per hire check: the item, the price paid, the stars), not two (`price_reports`, `item_ratings`). It is still one source, separate from the owner's menu.
+- `knowledge_chunks` **does not copy** the business's category, location, status or rating. Retrieval joins `providers` instead, so a business that moves or is rejected is right immediately.
+- The open questions (section 13) use the proposed defaults: 200 items per business; only menu items and services get a meaning vector (the rest is keyword-only); stars show from 3 customers.
 
 This is the design for letting Jarak AI answer from what businesses actually offer: their menus, their services and their prices. People call this kind of system RAG (retrieval-augmented generation). In Haddak the AI never writes the answer, so it is really "retrieval-augmented search": the AI understands the question, our code looks up the facts, and the app shows cards.
 
@@ -70,8 +76,8 @@ After "Yes, I hired them" (the existing `hire_checks` table), a few optional que
 
 | Table | What it holds | Shown as |
 |---|---|---|
-| `price_reports` | What the customer paid, for one job or one menu item | Only as a total over 5+ different customers (`FAIR_PRICE.md` 3.2, 3.7), never one person's answer |
-| `item_ratings` | 1 to 5 stars for the item or topic at that business ("the chicken here") | Only from a minimum count (open question 13.3) |
+| `hire_feedback` (price) | What the customer paid, for one menu item | Only as a total over 5+ different customers (`FAIR_PRICE.md` 3.2, 3.7), never one person's answer |
+| `hire_feedback` (stars) | 1 to 5 stars for the item at that business ("the chicken here") | From 3 different customers |
 
 Who can answer: only a signed-in person with a `hire_checks` row for that business. One answer per person, per business, per item; a new answer replaces the old one.
 
@@ -301,6 +307,27 @@ One table per source, each row with its source and date, and an index that is on
 
 ## 8. Evals
 
+**Built and measured on 2026-12-01** (`scripts/eval_retrieval.py`, its own `haddak_eval` database; the questions are in `backend/evals/retrieval_questions.jsonl`, the 29 invented businesses in `backend/evals/retrieval_menus.json`). 77 questions so far, not 150: 46 exact names in English and Arabic, 2 Arabic-only menus, 7 typos, 6 meaning-only, 9 with filters (price, rating, category, distance) and 5 that must find nothing. The founder still reviews them (13.4).
+
+| Mode | hit@4 | recall@8 | MRR | clean |
+|---|---|---|---|---|
+| Postgres full-text only | 79% | 76% | 0.77 | 100% |
+| Trigram only | 86% | 85% | 0.86 | 100% |
+| Full-text + trigram (no vectors) | 86% | 85% | 0.86 | 100% |
+| Vectors only | 92% | 84% | 0.92 | 99% |
+| **Hybrid (all three), what the app uses** | **97%** | **95%** | **0.97** | **99%** |
+
+What the numbers decided:
+
+- **Vectors stay on** (phase 3 asked for a measured gain): +11 points of hit@4 over keywords alone, all 6 meaning questions found ("dessert", "seafood", "phone cover"…).
+- **Spelling threshold 0.6** (`knowledge.TRIGRAM_MIN`): at 0.5 "chicken tenders" also found "chicken shawarma" and "tyre change" found "oil change"; at 0.6 every keyword answer was clean and "capuccino", "croisant", "fatoush" were still found. A changed vowel ("shawerma" for "shawarma", similarity 0.5) is left to the vectors.
+- **Two meaning thresholds** (`VECTOR_MIN` 0.4, `VECTOR_ALONE_MIN` 0.5): a row the keywords also found counts from 0.4; a row found only by meaning needs 0.5. With one threshold of 0.4, "shrimp" found a fish restaurant and "sushi" found bakeries.
+- **Word matches first** (found in the real test with sample menus): a place found only by meaning ("Zaatar manousheh" for "shawarma") comes after every place whose menu has the word, and "cheapest" picks the cheapest *word* match at each place, not a cheaper item that only means something close.
+- The one unclean answer left: "chicken tenders" within 1 km shows other chicken items (the exam expects nothing there).
+- True BM25 was not compared yet (needs ParadeDB or Qdrant running locally); with keywords at 79% and hybrid at 97%, the gap BM25 could close is small.
+
+**Real AI calls, measured 2026-12-01** (local backend, `assist_log`): the understanding prompt is 3,697 tokens; a cached gpt-6-luna question costs $0.00010, the first uncached one $0.00052. The meaning vectors of 135 sample menu items cost about $0.00002. **Gemini answered 503 and 504 (Google's side) to every Arabizi question**, so they fell back to keywords; gpt-6-luna understood "bade fast food mni7 fi djej ta7t el 12$" perfectly but read "baddé 2reydes" (shrimp) as a plumber.
+
 **What they are.** The prompts are fixed texts we write: the understand prompt and the rerank prompt. The eval is a fixed exam for the whole pipeline: about 150 example questions, each with its right answers written next to it. We run all of them and get a score ("the right business is in the first 4 cards for 87% of questions"). Every later change runs the same exam: a new prompt wording, another embedding model, BM25, a move to Qdrant. If the score goes up, the change stays; if it goes down, it is undone. Without it we would be guessing.
 
 **The test set:**
@@ -382,7 +409,7 @@ How was it?              ★ ★ ★ ★ ☆                                    
 | 2 | `knowledge_chunks` with keyword and trigram search, the test menus and the eval script | Yes: Jarak finds items by name |
 | 3 | Embeddings and hybrid search. Kept only if the eval shows a gain | Better matching by meaning |
 | 4 | Jarak: fill to target, rerank, "Show more" | The full experience |
-| 5 | The quick questions after a hire (`price_reports`, `item_ratings`) | More and fresher prices |
+| 5 | The quick questions after a hire (`hire_feedback`) | More and fresher prices |
 
 **Later, not now:** an easy, highly customisable way for owners to publish and update menus, including very big price lists, so they never feel overwhelmed. It also needs ideas to encourage owners and people to add menus (`IDEAS.md`, idea 31).
 

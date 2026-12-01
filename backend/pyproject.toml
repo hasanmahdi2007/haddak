@@ -19,6 +19,8 @@ ignore = ["B008"]
 # The assistant's instructions are prose, one paragraph per line, and the
 # place list is wide table rows, like the seed data.
 "app/services/assist/prompt.py" = ["E501"]
+# The ordering call's fixed rules: one sentence per line, like prompt.py.
+"app/services/assist/rerank.py" = ["E501"]
 "alembic/versions/0006_places_and_assistant.py" = ["E501"]
 # The frozen category tree with its search words, one category per line.
 "alembic/versions/0017_category_tree_v2.py" = ["E501"]

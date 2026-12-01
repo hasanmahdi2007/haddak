@@ -248,6 +248,40 @@ class BannerOut(BaseModel):
     expires_at: datetime
 
 
+# ---------- Menus and services (docs/RAG.md, API.md "Menu and services") ----------
+# Before the provider shapes because ProviderDetail contains the menu.
+
+OfferingKind = Literal["item", "service"]
+
+
+class OfferingOut(BaseModel):
+    id: uuid.UUID
+    kind: OfferingKind
+    section: str | None
+    name: str
+    description: str | None
+    price_amount: float | None
+    price_unit: str | None
+    price_currency: str
+    # Customers' stars for this item, shown from 3 customers; else None and 0.
+    rating: float | None
+    rating_count: int
+
+
+class OfferingList(BaseModel):
+    items: list[OfferingOut]
+
+
+class MenuChip(BaseModel):
+    """A short menu entry for the "What did you get?" question after a hire."""
+
+    id: uuid.UUID
+    name: str
+    price_amount: float | None
+    price_unit: str | None
+    price_currency: str
+
+
 # ---------- Providers (responses) ----------
 
 
@@ -303,6 +337,9 @@ class ProviderDetail(ProviderSummary):
     confirmed_hires: int
     # The owner's own price description (up to 140 characters), or None.
     price_note: str | None
+    # The menu and services, in the owner's order ([] when there are none;
+    # the admin lists leave it empty).
+    offerings: list[OfferingOut] = Field(default_factory=list)
 
 
 class OwnProvider(ProviderDetail):
@@ -549,6 +586,55 @@ class BannerIn(BaseModel):
     _blank_text = field_validator("text", mode="before")(blank_to_none)
 
 
+# ---------- Menus and services (requests) ----------
+
+MAX_OFFERINGS = 200
+
+
+class OfferingIn(BaseModel):
+    """One entry of PUT /me/provider/offerings. With `id`: update that offering
+    in place (its stars stay). Without: a new one."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    id: uuid.UUID | None = None
+    kind: OfferingKind = "item"
+    section: str | None = Field(default=None, max_length=40)
+    name: str = Field(min_length=1, max_length=80)
+    description: str | None = Field(default=None, max_length=200)
+    price_amount: float | None = Field(default=None, gt=0, le=MAX_PRICE_AMOUNT)
+    price_unit: PriceUnit | None = None
+    price_currency: PriceCurrency = "USD"
+
+    # One line each, like the price note; "" becomes null.
+    _one_line = field_validator("section", "name", "description", mode="before")(one_line_text)
+
+    @model_validator(mode="after")
+    def price_amount_and_unit_together(self) -> "OfferingIn":
+        check_price_pair(self.price_amount, self.price_unit)
+        return self
+
+
+class OfferingsPut(BaseModel):
+    items: list[OfferingIn] = Field(max_length=MAX_OFFERINGS)
+
+
+class HireFeedbackIn(BaseModel):
+    """The quick questions after "Yes, I hired them". All optional, but at
+    least one of the three answers must be given."""
+
+    offering_id: uuid.UUID | None = None
+    price_amount: float | None = Field(default=None, gt=0, le=MAX_PRICE_AMOUNT)
+    price_currency: PriceCurrency = "USD"
+    rating: int | None = Field(default=None, ge=1, le=5)
+
+    @model_validator(mode="after")
+    def something_answered(self) -> "HireFeedbackIn":
+        if self.offering_id is None and self.price_amount is None and self.rating is None:
+            raise ValueError("answer at least one question")
+        return self
+
+
 # ---------- Reviews ----------
 
 
@@ -590,6 +676,8 @@ class HireCheckOut(BaseModel):
     contact_type: str  # 'whatsapp' or 'call'
     contacted_at: datetime
     provider: ProviderSummary
+    # Up to 12 of the business's menu items, for "What did you get?".
+    menu: list[MenuChip] = Field(default_factory=list)
 
 
 class HireCheckList(BaseModel):
@@ -800,6 +888,9 @@ class AdminBannerList(BaseModel):
 
 SortChoice = Literal["best", "distance", "price"]
 AssistKind = Literal["results", "clarify", "emergency", "off_topic", "unavailable"]
+# find: a kind of business (as before); item: a dish, product or service;
+# price_check: "is $80 fair for brake pads?" (docs/RAG.md 5.1).
+AssistIntent = Literal["find", "item", "price_check"]
 
 
 class PlaceOut(BaseModel):
@@ -833,6 +924,11 @@ class Understood(BaseModel):
     price_currency: PriceCurrency
     open_now: bool
     sort: SortChoice
+    intent: AssistIntent = "find"
+    item_en: str | None = None  # the item in clean English ("chicken")
+    item_ar: str | None = None  # the same in Arabic
+    min_rating: float | None = None  # "high-rated": 4
+    quoted_amount: float | None = None  # price_check: the price they were quoted
 
 
 class PlaceRefIn(BaseModel):
@@ -857,6 +953,11 @@ class UnderstoodIn(BaseModel):
     price_currency: PriceCurrency = "USD"
     open_now: bool = False
     sort: SortChoice = "best"
+    intent: AssistIntent = "find"
+    item_en: str | None = Field(default=None, max_length=40)
+    item_ar: str | None = Field(default=None, max_length=40)
+    min_rating: float | None = Field(default=None, ge=1, le=5)
+    quoted_amount: float | None = Field(default=None, gt=0, le=MAX_PRICE_AMOUNT)
 
 
 class AssistIn(BaseModel):
@@ -887,6 +988,21 @@ class ClarifyQuestionOut(BaseModel):
     options: list[ClarifyOptionOut]
 
 
+class ItemMatchOut(BaseModel):
+    """Why one business is in an item answer (docs/RAG.md 5.3). listed=True:
+    its own published price for the item fits. False: "price not listed"
+    (the item without a price, or the business does not list it at all, and
+    then offering_id and text are None)."""
+
+    provider_id: uuid.UUID
+    offering_id: uuid.UUID | None
+    text: str | None
+    price_amount: float | None
+    price_unit: str | None
+    price_currency: str
+    listed: bool
+
+
 class AssistOut(BaseModel):
     kind: AssistKind
     understood: Understood | None
@@ -897,6 +1013,13 @@ class AssistOut(BaseModel):
     place_options: list[PlaceOption] | None
     place_unknown: str | None
     whatsapp_draft: str | None
+    # intent item: True when a business nearby lists the item; False = no menu
+    # has it and the results are the normal search. None otherwise.
+    item_found: bool | None = None
+    # intent item: one entry per results item, same order.
+    item_matches: list[ItemMatchOut] | None = None
+    # intent price_check: the usual price of the job in the search region.
+    usual_price: UsualPrice | None = None
 
 
 class WantedItem(BaseModel):

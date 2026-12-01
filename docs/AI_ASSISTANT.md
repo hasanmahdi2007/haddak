@@ -31,7 +31,7 @@ Exactly one fixed JSON shape (structured output), never free chat:
 - `clarify`: one short question and 2–4 options, each option already a full set of search settings. Tapping an option searches directly, with no second AI request.
 - `whatsapp_draft`: a short polite first message in the user's language, built only from what the user said.
 
-The AI never sees the user's location, name, email or any provider data. It sees the sentence and our category list.
+The AI never sees the user's location, name, email or account. The understanding call sees the sentence and our category list. Since 2026-12-01 a second, optional call orders item results (below): it sees the sentence's item words and numbered fact lines built from what businesses published (name, item, price, rating, distance rounded to 0.1 km), never an owner's own free text, so a menu cannot carry instructions to the AI.
 
 ## Hard limits
 
@@ -153,6 +153,13 @@ Founder decision: GPT-6 Luna replaces Haiku and Gemini 3.8 Flash replaces Sonnet
 - **Measured 2026-11-26, GPT-6 Luna alone** (`--model gpt-6-luna`, 213 phrases): kind 97%, categories 91% (Haiku 85%, Sonnet 97%, Haiku+Sonnet routed 94%), places, prices, open-now and sort 100%. Kind and categories both right per style: Arabic 27/27, English 39/39, French 13/13, Arabizi 89/104 (86%), mixed 27/30 (90%). $0.018 for the run, about $0.09 per 1,000 AI searches; the fixed prompt was read from OpenAI's cache on almost every call (741,520 cached tokens against 639 uncached).
 - **Gemini 3.8 Flash not measured yet:** on 2026-11-26 the free-tier key got only 503 "high demand" and 504 "deadline expired" (even for "say hi", even with 60 s), also on 3.7 Flash. The key itself is accepted. Retry later, or once billing is on (paid requests are served first). Gemini also refuses a deadline under 10 s, so its timeout is 10 s (the others keep 6 s).
 - Privacy page: lists OpenAI, Google and Anthropic as the companies a Jarak sentence may be sent to (whichever the setting picks).
+
+## Items, menus and the ordering call (2026-12-01, `RAG.md`)
+
+- The understanding call returns five more fields: `intent` (`find`, `item`, `price_check`), `item_en` and `item_ar` (the item in clean English and Arabic, whatever the person typed, so Arabizi is searched as "chicken" / "دجاج"), `min_rating` and `quoted_amount`. Old remembered answers without them are simply asked again.
+- The category list in the prompt is shorter: a child category whose English name is just its slug with spaces ("plumber" / "Plumber") is written without the English name.
+- For an `item` question our code finds the businesses whose menu has it and fills 8 places (`API.md`, `POST /assist`). With 5 or more candidates, one **ordering call** (`ASSIST_RERANK_MODEL`, default `gpt-6-luna`, also for Arabizi questions because it reads our English fact lines) returns only the numbers of the best ones, in order. Its answer is remembered for 24 hours for the same question and the same candidates. It is logged in `assist_log` with `source = 'rerank'` and counts against the same daily and monthly spending caps; it does not use the person's daily allowance (one question, one allowance). No key, a cap reached or an error: Haddak's own order, never an error.
+- The search for the item (keywords, trigram, meaning vectors) costs no AI call. The meaning vector of the item words is one embedding request (`EMBEDDING_MODEL`, default `text-embedding-3-small`, about $0.0000002), not logged.
 
 ## Later (not version 1)
 

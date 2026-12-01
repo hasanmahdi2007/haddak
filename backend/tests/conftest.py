@@ -84,7 +84,8 @@ def migrated_database():
     with engine.begin() as connection:
         connection.execute(
             text(
-                "DROP TABLE IF EXISTS price_survey, price_estimates, price_jobs, "
+                "DROP TABLE IF EXISTS knowledge_chunks, hire_feedback, offerings, "
+                "price_survey, price_estimates, price_jobs, "
                 "claim_codes, phone_suggestions, capture_users, "
                 "street_captures, search_log, claims, hire_checks, assist_quota, assist_log, "
                 "assist_cache, "
@@ -119,7 +120,8 @@ def empty_tables(migrated_database):
     with engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE price_survey, price_estimates, price_jobs, "
+                "TRUNCATE knowledge_chunks, hire_feedback, offerings, "
+                "price_survey, price_estimates, price_jobs, "
                 "claim_codes, phone_suggestions, capture_users, street_captures, "
                 "search_log, claims, assist_quota, assist_log, assist_cache, hire_checks, follows, "
                 "banners, "
@@ -184,6 +186,8 @@ def block_real_ai(monkeypatch):
     set a fake one."""
     for getter in ("get_client", "get_openai_client", "get_gemini_client"):
         monkeypatch.setattr(f"app.services.assist.ai_client.{getter}", no_network_client)
+    # The meaning vectors (docs/RAG.md) too; tests that need them use a fake.
+    monkeypatch.setattr("app.services.embeddings.get_embedding_client", no_network_client)
     for key in ("anthropic_api_key", "openai_api_key", "gemini_api_key"):
         monkeypatch.setattr(settings, key, "")
 

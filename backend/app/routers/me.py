@@ -13,12 +13,22 @@ from app.auth import get_current_user_id
 from app.db import get_db
 from app.models import Category, ContactEvent, Provider
 from app.rate_limit import limit_writes
-from app.schemas import AvailableIn, OwnProvider, ProviderCreate, ProviderStats, ProviderUpdate
+from app.schemas import (
+    AvailableIn,
+    OfferingList,
+    OfferingsPut,
+    OwnProvider,
+    ProviderCreate,
+    ProviderStats,
+    ProviderUpdate,
+)
 from app.services import provider_views
 from app.services.account_deletion import delete_account
 from app.services.contact_stats import current_month_start
 from app.services.geo import point_for_storage
 from app.services.hire_checks import confirmed_hires
+from app.services.knowledge import embed_after_commit, reindex_provider
+from app.services.offerings import UnknownOfferingId, offerings_out, replace_offerings
 from app.services.provider_views import to_own
 
 router = APIRouter(tags=["me"])
@@ -171,6 +181,9 @@ def create_my_provider(
                 raise already_exists from error
             raise
     db.refresh(provider)
+    # Jarak's index (docs/RAG.md): the description and prices are searchable.
+    reindex_provider(db, provider.id)
+    db.commit()
     return to_own(db, provider)
 
 
@@ -221,6 +234,10 @@ def update_my_provider(
     for field_name, value in changes.items():
         setattr(provider, field_name, value)
     require_price_pair(provider)
+    # The description and prices are in Jarak's index (docs/RAG.md): same
+    # transaction, so the index never disagrees with the profile.
+    db.flush()
+    reindex_provider(db, provider.id)
 
     db.commit()
     db.refresh(provider)
@@ -254,6 +271,37 @@ def clear_available_now(
     provider.available_until = None
     db.commit()
     return Response(status_code=204)
+
+
+@router.get("/me/provider/offerings", response_model=OfferingList)
+def get_my_offerings(
+    db: Session = Depends(get_db), user_id: uuid.UUID = Depends(get_current_user_id)
+):
+    """My menu and services, in my order (docs/API.md "Menu and services")."""
+    provider = get_my_provider_or_404(db, user_id)
+    return OfferingList(items=offerings_out(db, provider.id))
+
+
+@router.put(
+    "/me/provider/offerings", response_model=OfferingList, dependencies=[Depends(limit_writes)]
+)
+def put_my_offerings(
+    body: OfferingsPut,
+    db: Session = Depends(get_db),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+):
+    """Replace my whole menu. Items with an id are updated (their stars stay),
+    items without one are added, the rest are deleted. Jarak's index is updated
+    in the same transaction; the meaning vectors are made right after."""
+    provider = find_my_provider_for_update(db, user_id)
+    try:
+        replace_offerings(db, provider, body.items)
+    except UnknownOfferingId as error:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    db.commit()
+    embed_after_commit(db, provider.id)
+    return OfferingList(items=offerings_out(db, provider.id))
 
 
 @router.get("/me/provider/stats", response_model=ProviderStats)

@@ -7,9 +7,15 @@ list changes.
 
 The AI sees the sentence and this text. Never the user's location, name or
 any provider data.
+
+Shorter category list (2026-12-01, docs/RAG.md 6): a child category whose
+English name is just its slug with spaces ("plumber" / "Plumber") is written
+as "slug | Arabic". The slug already says it, and every token counts on
+Gemini, which gives no discount on a repeated prompt.
 """
 
 from app.models import Category
+from app.services.assist.normalize import normalize_text
 
 RULES = """\
 You read one message from a person in Lebanon who is looking for a professional or a shop on Haddak, a map app. You turn the message into search settings. You never chat: you only fill in the JSON answer.
@@ -31,6 +37,10 @@ Settings:
 - max_price, price_unit, price_currency: only when the person states a price limit ("less than 20$ an hour" gives 20, "hour", "USD"). price_unit is one of: hour (lessons, tutoring, training), visit (doctors, a technician coming over), job (a repair or a piece of work), item (a product, a cake, a haircut), month (subscriptions, monthly lessons). "$", "dollar", "dolar", "دولار" mean USD. "lira", "LL", "ليرة", "alf" or "ألف" (thousand) mean LBP: write the full amount (500 alf = 500000). All three null when no price limit is stated.
 - open_now: true only when the person needs someone now or says it is urgent ("now", "hala2", "هلق", "hala", "open now", "tonight", "urgent", "ضروري", "عاجل", "mista3jil", "maintenant"). This search keeps providers who are open now or who marked themselves "available now", so urgent requests go to people who can come right away. Otherwise false.
 - sort: "distance" when they stress closeness ("the closest", "a2rab wa7ad", "الأقرب"), "price" when they stress a low price ("the cheapest", "rkhis", "الأرخص", "pas cher"), otherwise "best".
+- intent: "find" when the person wants a kind of business or person ("a plumber", "a dentist near me"). "item" when they want a specific thing a business sells or does: a dish, a drink, a product or a service ("chicken under 12$", "a knefeh", "iPhone 15 case", "oil change"). "price_check" when they ask whether a price they were quoted is fair or normal ("he wants 80$ for brake pads, is that ok?"). For "item" and "price_check", still fill category_slugs with the kinds of business that sell it or do it.
+- item_en, item_ar: for "item" and "price_check", the thing itself, short and clean, once in English and once in Arabic, whatever language or spelling the person used ("chicken" and "دجاج", "brake pads" and "فحمات فرام"). At most 40 characters each. Null for "find".
+- min_rating: 4 when the person asks for a good, well-rated or the best place ("mni7", "منيح", "top rated", "bien noté"), otherwise null.
+- quoted_amount: for "price_check", the amount they were quoted (its currency in price_currency; leave max_price and price_unit null). Otherwise null.
 
 whatsapp_draft: for "search" and "clarify", a short polite first message (one or two sentences) that the person could send to the provider on WhatsApp, in the person's own language and script, using only what they said. No names, no placeholders like [name], no prices or details they did not state. Null for "emergency" and "off_topic".
 
@@ -39,8 +49,10 @@ Examples:
 - "math teacher for my son in Hamra under 20$ an hour" -> kind "search", category_slugs ["math-tutoring"], place_name "Hamra", max_price 20, price_unit "hour", price_currency "USD".
 - "my father fell and is not breathing" -> kind "emergency".
 - "who won the match yesterday" -> kind "off_topic".
+- "bade fast food mni7 fi djej ta7t el 12$" -> kind "search", intent "item", category_slugs ["fast-food"], item_en "chicken", item_ar "دجاج", min_rating 4, max_price 12, price_unit "item", price_currency "USD".
+- "the mechanic wants 80$ for brake pads, is that fair?" -> kind "search", intent "price_check", category_slugs ["mechanic"], item_en "brake pads", item_ar "فحمات فرام", quoted_amount 80, price_currency "USD".
 
-Categories (slug | English | Arabic; children are indented under their group):
+Categories (slug | English | Arabic, or slug | Arabic when the English name is the slug itself; children are indented under their group):
 """
 
 
@@ -60,5 +72,13 @@ def build_system_prompt(categories: list[Category]) -> str:
         lines.append(f"{parent.slug} | {parent.name_en} | {parent.name_ar}")
         children = sorted((c for c in categories if c.parent_id == parent.id), key=order)
         for child in children:
-            lines.append(f"  {child.slug} | {child.name_en} | {child.name_ar}")
+            lines.append(f"  {category_line(child)}")
     return RULES + "\n".join(lines) + "\n"
+
+
+def category_line(category: Category) -> str:
+    """ "slug | English | Arabic", or "slug | Arabic" when the English name only
+    repeats the slug ("plumber" / "Plumber", "laptop-repair" / "Laptop repair")."""
+    if normalize_text(category.name_en) == normalize_text(category.slug.replace("-", " ")):
+        return f"{category.slug} | {category.name_ar}"
+    return f"{category.slug} | {category.name_en} | {category.name_ar}"

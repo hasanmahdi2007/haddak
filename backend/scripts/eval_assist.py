@@ -23,6 +23,11 @@ Scoring rules:
   place_name      null must be null; otherwise one of the listed spellings
                   (compared after normalising: case, accents, hamza)
   q               the answer contains the expected text (normalised)
+  item_en/item_ar the answer contains one of the listed words (normalised);
+                  null must be null (added 2026-12-01, docs/RAG.md)
+  max_price,
+  min_rating,
+  quoted_amount   equal as numbers (null must be null)
   other fields    equal
 The settings are only scored when both the expected and the actual kind are
 "search"; a phrase whose kind is wrong counts as wrong for every field.
@@ -66,6 +71,12 @@ SETTING_FIELDS = [
     "price_currency",
     "open_now",
     "sort",
+    # docs/RAG.md 5.1 (2026-12-01)
+    "intent",
+    "item_en",
+    "item_ar",
+    "min_rating",
+    "quoted_amount",
 ]
 
 
@@ -135,7 +146,16 @@ def field_is_right(name: str, expected, actual, expect: dict) -> bool:
         return actual is not None and normalize_text(actual) in spellings
     if name == "q":
         return actual is not None and normalize_text(expected) in normalize_text(actual)
-    if name == "max_price":
+    if name in ("item_en", "item_ar"):
+        if expected is None:
+            return actual is None
+        words = [expected] if isinstance(expected, str) else expected
+        return actual is not None and any(
+            normalize_text(word) in normalize_text(actual) for word in words
+        )
+    if name in ("max_price", "min_rating", "quoted_amount"):
+        if expected is None:
+            return actual is None
         return actual is not None and float(actual) == float(expected)
     return actual == expected
 

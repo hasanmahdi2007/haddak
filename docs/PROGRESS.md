@@ -23,6 +23,18 @@ The app is judged in the first area by this, not by code:
 
 Current: 0 real providers (app not released). Seed data only.
 
+## 2026-12-01: what Jarak knows, built (`RAG.md`)
+
+Founder: "start implementing" (design approved). Docs first: `SCHEMA.md` (migration 0022), `API.md` (menu endpoints, feedback, the item and price-check parts of `POST /assist`), `AI_ASSISTANT.md` (the ordering call), `V1_SCOPE.md` (menus move into version 1), `RAG.md` (approved, changes made while building, measured results).
+
+- **Backend:** migration 0022 (`vector` extension, `offerings`, `hire_feedback`, `knowledge_chunks` with generated `search_text` and `tsv`, HNSW on `halfvec(512)`); `services/offerings.py`, `services/knowledge.py` (reindex in the same transaction as every write that changes published text, vectors right after the commit, hybrid search with reciprocal rank fusion), `services/embeddings.py`, `services/assist/items.py` (find, fill to 8, word matches before meaning-only ones), `services/assist/rerank.py` (one cheap call returns numbers only, 24-hour cache, logged as `rerank`); `GET`/`PUT /me/provider/offerings`, `PUT /me/hire-checks/{id}/feedback`, `ProviderDetail.offerings`, `HireCheck.menu`; the understanding call returns `intent`, `item_en`, `item_ar`, `min_rating`, `quoted_amount` (old cached answers still load); the category list in the prompt is 26% shorter; `scripts/reindex_knowledge.py`, `scripts/seed_menus.py` (local only), `scripts/eval_retrieval.py`; 40 item and price-check phrases added to the phrase test (253 in all).
+- **pgvector locally:** `db/Dockerfile` (the PostGIS 16 image plus `postgresql-16-pgvector`, from the PostgreSQL archive server for Debian 11); CI adds the package to its service; `supabase/role_setup.sql` creates the extension.
+- **Prices:** the 339 Beirut estimate rows with a source are approved (`approved = yes`); the 3 rows marked `left` (no real price found) stay unapproved. Imported locally: 1,695 estimates.
+- **App:** item lines and "Show more" on Jarak cards, the price check card, Menu & prices on profiles, the menu editor, the quick questions after a hire (`DESIGN.md`).
+- **Checked:** 1,168 backend tests pass (44 new), ruff clean; `tsc` and `expo lint` clean; the retrieval exam (`RAG.md` 8: hybrid 97% hit@4, 99% clean); five real questions against the local backend (cost under $0.001 in all); every new screen in the web build at 390 x 844 in English and Arabic, signed in with a dev owner account whose menu was saved through the real API (7 items, 7 vectors made right after the save).
+- **Found in the real test:** Gemini returns 503/504 to every Arabizi question, so those fall back to keywords (B46); "cheapest shawarma" first picked a cheaper manousheh found only by meaning (fixed: word matches first, with a test).
+- **Founder steps before production:** enable `vector` on Supabase (Database → Extensions), deploy migrations 0020–0022, import the approved estimates, run `scripts/reindex_knowledge.py`, then decide B46.
+
 ## 2026-11-30 (evening): design for what Jarak knows (`RAG.md`), and the start script fixed
 
 - **Why prices did not show:**
