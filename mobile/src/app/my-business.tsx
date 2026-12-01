@@ -14,11 +14,13 @@ import {
   MessageSquareText,
   Pencil,
   Phone,
+  Plus,
   Printer,
   Store,
   Tag,
   Trash2,
   Users,
+  UtensilsCrossed,
   WifiOff,
 } from 'lucide-react-native';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
@@ -234,6 +236,8 @@ export default function MyBusinessScreen() {
               />
               {/* Open to every owner, verified or not: it only says "I can come now". */}
               <AvailableNowSection own={load.own} onSaved={setOwn} />
+              {/* Open to every owner too: the menu is what Jarak AI finds (docs/RAG.md). */}
+              <MenuCard own={load.own} onEdit={() => router.push('/menu-edit')} />
               <StatsSection own={load.own} version={version} />
               {load.own.status === 'verified' ? (
                 <>
@@ -411,6 +415,28 @@ function Section({
 }
 
 type Feedback = { tone: 'error' | 'success'; text: string } | null;
+
+/** "Menu & prices": how many items are listed, and the way into the editor. */
+function MenuCard({ own, onEdit }: { own: OwnProvider; onEdit: () => void }) {
+  const { s, plural } = useI18n();
+  const count = own.offerings?.length ?? 0;
+  return (
+    <Section
+      icon={UtensilsCrossed}
+      tone="signature"
+      title={s.menu.title}
+      aside={count > 0 ? plural(s.menuEdit.count, count) : undefined}
+      note={s.menuEdit.cardNote}
+    >
+      <Button
+        label={count > 0 ? s.menuEdit.editMenu : s.menuEdit.addMenu}
+        icon={count > 0 ? Pencil : Plus}
+        variant={count > 0 ? 'tonal' : 'primary'}
+        onPress={onEdit}
+      />
+    </Section>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Numbers

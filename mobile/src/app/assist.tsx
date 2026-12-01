@@ -28,7 +28,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { api, type ProviderDetail, type ProviderSummary, type Understood, type UnderstoodInput } from '@/api';
+import {
+  api,
+  type AssistResponse,
+  type ProviderDetail,
+  type ProviderSummary,
+  type Understood,
+  type UnderstoodInput,
+  type UsualPrice,
+} from '@/api';
 import { AssistCard } from '@/components/AssistCard';
 import { Button } from '@/components/Button';
 import { FadeUp } from '@/components/FadeUp';
@@ -41,10 +49,12 @@ import { useCategories } from '@/lib/categories';
 import { EMERGENCY_NUMBERS } from '@/lib/emergency';
 import { telUrl, whatsappNumber, whatsappUrl } from '@/lib/links';
 import { phoneInText } from '@/lib/phone';
+import { formatAmount } from '@/lib/price';
 import { parseRadius, radiusPhrase, widerRadius } from '@/lib/radius';
 import {
   ASSIST_TEXT_MAX as TEXT_MAX,
   ASSIST_TEXT_MIN as TEXT_MIN,
+  ASSIST_ITEM_PAGE as ITEM_PAGE,
   ASSIST_TOP as TOP,
   type Ask,
   type AssistPhase,
@@ -77,6 +87,11 @@ export default function AssistScreen() {
   const { phase, details, run, ask, retry, fetchDetail } = useAssist(autoAsk);
   const [busy, setBusy] = useState<{ id: string; type: 'whatsapp' | 'call' } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Item answers: how many cards "Show more" has opened, for this answer only.
+  const [paging, setPaging] = useState<{ answer: AssistResponse | null; shown: number }>({
+    answer: null,
+    shown: ITEM_PAGE,
+  });
   const [speaking, setSpeaking] = useState(false);
   // Only for the look: the typing field's edge turns signal blue while it has the cursor.
   const [fieldFocused, setFieldFocused] = useState(false);
@@ -456,7 +471,18 @@ export default function AssistScreen() {
       response.widened && total > 0 ? f(s.assist.widened, { where }) : null,
     ].filter((line) => line !== null);
     const summary = response.summary ?? '';
-    const top = items.slice(0, TOP);
+    // An item answer (docs/RAG.md): every card says why it is here; 4 at a time.
+    const matches = response.item_matches ?? null;
+    const itemMode = matches !== null && matches.length === items.length;
+    const shown = paging.answer === response ? paging.shown : ITEM_PAGE;
+    const top = itemMode ? items.slice(0, shown) : items.slice(0, TOP);
+    const matchOf = (id: string) => matches?.find((m) => m.provider_id === id) ?? null;
+    const itemWord = (language === 'ar' ? u.item_ar : u.item_en) ?? u.item_en ?? u.item_ar ?? '';
+    if (response.item_found === false && itemWord) notes.push(f(s.assist.itemMissing, { item: itemWord }));
+    const check =
+      response.usual_price && u.quoted_amount != null
+        ? priceCheck(response.usual_price, u.quoted_amount, u.price_currency)
+        : null;
 
     /** The summary with its notes tight under it, as one group. It lands first; the rest follows. */
     const head = (spoken: string[] | null) => (
@@ -510,6 +536,7 @@ export default function AssistScreen() {
     return (
       <View style={styles.stack}>
         {head(spoken)}
+        {check}
         {notice ? (
           <View style={styles.notice} accessibilityRole="alert">
             <Txt role="body" color="onDangerSoft">
@@ -522,6 +549,7 @@ export default function AssistScreen() {
           <FadeUp key={provider.id} index={i + 1}>
             <AssistCard
               provider={provider}
+              match={itemMode ? matchOf(provider.id) : null}
               busy={busy?.id === provider.id ? busy.type : null}
               onOpen={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
               onWhatsApp={() => void contact(provider, 'whatsapp', draft)}
@@ -529,7 +557,21 @@ export default function AssistScreen() {
             />
           </FadeUp>
         ))}
-        {total > TOP ? (
+        {itemMode && items.length > shown ? (
+          // The next 4 are already in the answer: no new question to the AI.
+          <FadeUp index={1}>
+            <Button
+              label={s.assist.showMore}
+              accessibilityLabel={f(s.assist.showMoreLabel, { n: Math.min(ITEM_PAGE, items.length - shown) })}
+              icon={List}
+              variant="white"
+              large
+              onPress={() => setPaging({ answer: response, shown: shown + ITEM_PAGE })}
+              style={styles.raised}
+            />
+          </FadeUp>
+        ) : null}
+        {!itemMode && total > TOP ? (
           <FadeUp index={top.length + 1}>
             <Button
               label={plural(s.assist.seeAll, total)}
@@ -542,6 +584,43 @@ export default function AssistScreen() {
           </FadeUp>
         ) : null}
       </View>
+    );
+  }
+
+  /**
+   * "Is $80 fair for brake pads?" (FAIR_PRICE.md 3.4): what most people pay here, and where
+   * the quoted amount sits. Neutral words only; the number comes from the database.
+   */
+  function priceCheck(usual: UsualPrice, quoted: number, currency: Understood['price_currency']) {
+    const money = (n: number) => formatAmount(s, n, 'USD');
+    const job = language === 'ar' ? (usual.job.name_ar ?? usual.job.name_en) : usual.job.name_en;
+    // The usual price is in dollars: a quote in lira is only compared when it is in dollars too.
+    const verdict =
+      currency !== 'USD'
+        ? null
+        : quoted > usual.high
+          ? s.assist.priceCheckAbove
+          : quoted < usual.low
+            ? s.assist.priceCheckBelow
+            : s.assist.priceCheckInside;
+    return (
+      <FadeUp index={1} style={[styles.block, styles.priceCheck]}>
+        <Txt role="title" accessibilityRole="header">
+          {f(s.assist.priceCheckTitle, { amount: formatAmount(s, quoted, currency) })}
+        </Txt>
+        <Txt role="bodyLarge">
+          {f(s.assist.priceCheckRange, {
+            region: s.fairPrice.regionIn[usual.region],
+            range: `${money(usual.low)}–${money(usual.high)}`,
+            job,
+            typical: money(usual.typical),
+          })}
+        </Txt>
+        {verdict ? <Txt role="bodyLargeStrong">{verdict}</Txt> : null}
+        <Txt role="label" color="textMuted">
+          {usual.source === 'survey' ? s.fairPrice.survey : s.fairPrice.estimate}
+        </Txt>
+      </FadeUp>
     );
   }
 
@@ -856,6 +935,12 @@ const useStyles = makeStyles((c) => ({
     padding: space.xl,
     gap: space.lg,
     boxShadow: elevation.card,
+  },
+  // The price check: the block's white card, tighter, with an amber edge glow from the logo.
+  priceCheck: {
+    gap: space.sm,
+    borderWidth: size.lineMid,
+    borderColor: c.signatureSoft,
   },
   // The white "See all" pill lifts off the ground like the cards above it.
   raised: {

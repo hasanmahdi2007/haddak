@@ -15,6 +15,7 @@ import { applyOwnEdits, buildOwnProvider, mockStats } from './mockOwner';
 import { mockUsualPrice } from './mockPrices';
 import {
   ApiError,
+  MAX_OFFERINGS,
   type AssistResponse,
   type Banner,
   type Claim,
@@ -23,6 +24,7 @@ import {
   type HaddakApi,
   type HireAnswer,
   type HireCheck,
+  type Offering,
   type OwnProvider,
   type ProviderDetail,
   type ProviderSummary,
@@ -211,6 +213,9 @@ export function createMockApi(
   let ownHook: string | null = MOCK_PROVIDERS[0].sponsor_hook;
   // A listing made with "List your business" in this session (after setOwnProvider('none')).
   let createdOwn: OwnProvider | null = null;
+  // The owner's menu (PUT /me/provider/offerings), kept in memory like the rest.
+  let myOfferings: Offering[] = [];
+  let nextOfferingId = 1;
   // Edits to the seed listing other than the hook, applied over it on every read.
   let ownEdits: ProviderUpdateInput = {};
   // The signed-in user's reviews, by provider id (mock mode has one user).
@@ -876,6 +881,50 @@ export function createMockApi(
             provider: summary(find((p) => p.id === c.provider_id), null),
           }));
         return { items };
+      }),
+
+    putHireFeedback: (checkId, input) =>
+      respondAuth(() => {
+        const check = hireChecks.find((c) => c.id === checkId);
+        if (!check) throw new ApiError(404, 'Hire check not found');
+        if (check.answer !== 'hired') throw new ApiError(409, 'Answer "hired" before these questions');
+        if (input.offering_id === null && input.price_amount === null && input.rating === null) {
+          throw new ApiError(422, 'answer at least one question');
+        }
+      }),
+
+    getMyOfferings: () => respondAuth(() => ({ items: myOfferings })),
+
+    // Same rules as PUT /me/provider/offerings (docs/API.md "Menu and services").
+    putMyOfferings: (items) =>
+      respondAuth(() => {
+        if (items.length > MAX_OFFERINGS) throw new ApiError(422, `at most ${MAX_OFFERINGS} items`);
+        const known = new Map(myOfferings.map((offering) => [offering.id, offering]));
+        const sent = items.filter((item) => item.id).map((item) => item.id as string);
+        if (new Set(sent).size !== sent.length || sent.some((id) => !known.has(id))) {
+          throw new ApiError(422, 'an offering id is not on this menu');
+        }
+        myOfferings = items.map((item) => {
+          const name = item.name.trim();
+          if (!name || name.length > 80) throw new ApiError(422, 'name must be 1 to 80 characters');
+          if ((item.price_amount === null) !== (item.price_unit === null)) {
+            throw new ApiError(422, 'price_amount and price_unit must be sent together');
+          }
+          const kept = item.id ? known.get(item.id) : undefined;
+          return {
+            id: kept?.id ?? `mock-offering-${nextOfferingId++}`,
+            kind: item.kind,
+            section: item.section?.trim() || null,
+            name,
+            description: item.description?.trim() || null,
+            price_amount: item.price_amount,
+            price_unit: item.price_unit,
+            price_currency: item.price_currency,
+            rating: kept?.rating ?? null,
+            rating_count: kept?.rating_count ?? 0,
+          };
+        });
+        return { items: myOfferings };
       }),
 
     answerHireCheck: (checkId, answer) =>

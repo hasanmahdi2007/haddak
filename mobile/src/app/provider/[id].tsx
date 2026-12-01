@@ -50,6 +50,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { ClaimSheet } from '@/components/ClaimSheet';
 import { FadeUp } from '@/components/FadeUp';
 import { IconButton } from '@/components/IconButton';
+import { MenuSection } from '@/components/MenuSection';
 import { OfferBlock } from '@/components/OfferBlock';
 import { OpenStatus } from '@/components/OpenStatus';
 import { Photo } from '@/components/Photo';
@@ -738,6 +739,13 @@ export default function ProviderScreen() {
             {provider.opening_hours ? (
               <FadeUp index={nextOrder()}>
                 <OpeningHoursSection hours={provider.opening_hours} open={provider.open_now} />
+              </FadeUp>
+            ) : null}
+
+            {/* The menu and services (docs/RAG.md): the same list Jarak AI searches. */}
+            {provider.offerings && provider.offerings.length > 0 ? (
+              <FadeUp index={nextOrder()}>
+                <MenuSection offerings={provider.offerings} />
               </FadeUp>
             ) : null}
 

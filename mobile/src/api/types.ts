@@ -145,6 +145,62 @@ export interface ProviderDetail extends ProviderSummary {
    * Optional: older backends do not send it.
    */
   price_note?: string | null;
+  /** The menu and services, in the owner's order. Optional: older backends do not send it. */
+  offerings?: Offering[];
+}
+
+// ---------------------------------------------------------------------------
+// Menu and services (docs/RAG.md, docs/API.md "Menu and services")
+// ---------------------------------------------------------------------------
+
+export type OfferingKind = 'item' | 'service';
+
+export interface Offering {
+  id: string;
+  kind: OfferingKind;
+  /** "Sandwiches", "Repairs"; null when the owner gave none. */
+  section: string | null;
+  name: string;
+  description: string | null;
+  /** Amount and unit together, or both null (listed without a price). */
+  price_amount: number | null;
+  price_unit: PriceUnit | null;
+  price_currency: PriceCurrency;
+  /** Customers' stars for this item, from 3 customers; null below that. */
+  rating: number | null;
+  rating_count: number;
+}
+
+/** One row of PUT /me/provider/offerings. With `id`: that offering, updated in place. */
+export interface OfferingInput {
+  id?: string | null;
+  kind: OfferingKind;
+  section: string | null;
+  name: string;
+  description: string | null;
+  price_amount: number | null;
+  price_unit: PriceUnit | null;
+  price_currency: PriceCurrency;
+}
+
+/** At most this many items per business. */
+export const MAX_OFFERINGS = 200;
+
+/** A short menu entry for "What did you get?" after a hire. */
+export interface MenuChip {
+  id: string;
+  name: string;
+  price_amount: number | null;
+  price_unit: PriceUnit | null;
+  price_currency: PriceCurrency;
+}
+
+/** The quick questions after "Yes, I hired them". At least one answer. */
+export interface HireFeedbackInput {
+  offering_id: string | null;
+  price_amount: number | null;
+  price_currency: PriceCurrency;
+  rating: number | null;
 }
 
 /** `unverified`: no proof sent yet; `pending`: proof waiting for the founder. */
@@ -185,6 +241,8 @@ export interface HireCheck {
   contact_type: 'whatsapp' | 'call';
   contacted_at: string;
   provider: ProviderSummary;
+  /** Up to 12 of the business's menu items, for "What did you get?". Optional for older backends. */
+  menu?: MenuChip[];
 }
 
 export interface Page<T> {
@@ -303,6 +361,35 @@ export interface Understood {
   price_currency: PriceCurrency;
   open_now: boolean;
   sort: SearchSort;
+  /**
+   * find: a kind of business; item: a dish, product or service ("chicken under $12");
+   * price_check: "is $80 fair for brake pads?". Optional: older backends do not send them.
+   */
+  intent?: AssistIntent;
+  /** The item in clean English and Arabic, whatever the person typed. */
+  item_en?: string | null;
+  item_ar?: string | null;
+  /** "A good one": 4. */
+  min_rating?: number | null;
+  /** price_check: the amount they were quoted, in `price_currency`. */
+  quoted_amount?: number | null;
+}
+
+export type AssistIntent = 'find' | 'item' | 'price_check';
+
+/**
+ * Why one business is in an item answer. `listed`: its own published price for the
+ * item fits. Otherwise "price not listed" (and `text` is null when it does not list
+ * the item at all).
+ */
+export interface ItemMatch {
+  provider_id: string;
+  offering_id: string | null;
+  text: string | null;
+  price_amount: number | null;
+  price_unit: PriceUnit | null;
+  price_currency: PriceCurrency;
+  listed: boolean;
 }
 
 /**
@@ -347,6 +434,12 @@ export interface AssistResponse {
   place_unknown: string | null;
   /** A short first message for WhatsApp in the user's language, or null. */
   whatsapp_draft: string | null;
+  /** intent item: true when a business nearby lists the item; false = the normal search. */
+  item_found?: boolean | null;
+  /** intent item: one entry per result, same order. */
+  item_matches?: ItemMatch[] | null;
+  /** intent price_check: the usual price of the job here, or null. */
+  usual_price?: UsualPrice | null;
 }
 
 export interface ReviewListParams {
@@ -591,6 +684,12 @@ export interface HaddakApi {
   getPendingHireChecks(): Promise<{ items: HireCheck[] }>;
   /** Answer once. 404 if not mine, 409 if already answered. */
   answerHireCheck(checkId: string, answer: HireAnswer): Promise<void>;
+  /** The quick questions after "Yes". 409 unless the check was answered `hired`. */
+  putHireFeedback(checkId: string, input: HireFeedbackInput): Promise<void>;
+  /** My menu and services, in my order. */
+  getMyOfferings(): Promise<{ items: Offering[] }>;
+  /** Replace my whole menu (at most 200). 422 for an id that is not mine. */
+  putMyOfferings(items: OfferingInput[]): Promise<{ items: Offering[] }>;
   /**
    * Ask to own a listing nobody owns. 409 if it has an owner, if I already have a
    * profile, or if I already asked. 429 after 5 in an hour.

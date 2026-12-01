@@ -19,8 +19,11 @@ import {
   type HaddakApi,
   type HealthResponse,
   type HireAnswer,
+  type HireFeedbackInput,
   type HireCheck,
   type NearbyStoriesParams,
+  type Offering,
+  type OfferingInput,
   type OwnProvider,
   type Page,
   type PhoneSuggestionInput,
@@ -292,6 +295,19 @@ export function createHttpApi(
       request<void>(`/me/hire-checks/${id(checkId)}`, {
         method: 'POST',
         body: { answer },
+        auth: true,
+      }),
+    putHireFeedback: (checkId: string, input: HireFeedbackInput) =>
+      request<void>(`/me/hire-checks/${id(checkId)}/feedback`, {
+        method: 'PUT',
+        body: input,
+        auth: true,
+      }),
+    getMyOfferings: () => request<{ items: Offering[] }>('/me/provider/offerings', { auth: true }),
+    putMyOfferings: (items: OfferingInput[]) =>
+      request<{ items: Offering[] }>('/me/provider/offerings', {
+        method: 'PUT',
+        body: { items },
         auth: true,
       }),
     claimProvider: (providerId: string, input: ClaimInput) =>

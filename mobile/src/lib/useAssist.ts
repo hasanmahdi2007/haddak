@@ -18,6 +18,8 @@ export const ASSIST_TEXT_MIN = 2;
 export const ASSIST_TEXT_MAX = 300;
 /** How many people the assistant shows as big cards; the rest are one tap away. */
 export const ASSIST_TOP = 3;
+/** Item answers (docs/RAG.md): 4 cards, then 4 more per "Show more". */
+export const ASSIST_ITEM_PAGE = 4;
 /** The longest we wait for the phone's position before asking anyway (the lookup gives up at 8 s). */
 const LOCATION_WAIT_MS = 9000;
 

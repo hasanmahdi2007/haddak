@@ -1,9 +1,9 @@
-import { Banknote, MapPin, MessageCircle, Phone, Star } from 'lucide-react-native';
+import { Banknote, MapPin, MessageCircle, Phone, Star, UtensilsCrossed } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
-import type { ProviderSummary } from '@/api';
+import type { ItemMatch, ProviderSummary } from '@/api';
 import { useI18n } from '@/i18n';
-import { providerPrice } from '@/lib/price';
+import { formatPrice, providerPrice } from '@/lib/price';
 import { elevation, makeStyles, press, radius, size, space, useTheme } from '@/theme';
 
 import { AvailableTag, NotVerifiedBadge, VerifiedBadge } from './Badges';
@@ -19,6 +19,11 @@ interface Props {
   onCall: () => void;
   /** The number is being fetched after a tap: the buttons say so and wait. */
   busy?: 'whatsapp' | 'call' | null;
+  /**
+   * An item answer (docs/RAG.md): why this place is here. The item from its own menu
+   * with its price, or "Price not listed". Its own row, above the facts.
+   */
+  match?: ItemMatch | null;
 }
 
 /**
@@ -29,16 +34,23 @@ interface Props {
  * (WhatsApp first). The photo and name open the profile; pressed, that part turns grey
  * and shrinks a touch.
  */
-export function AssistCard({ provider, onOpen, onWhatsApp, onCall, busy = null }: Props) {
+export function AssistCard({ provider, onOpen, onWhatsApp, onCall, busy = null, match = null }: Props) {
   const { colors } = useTheme();
   const { s, f, row, plural, categoryName, distance } = useI18n();
   const styles = useStyles();
   const place = `${categoryName(provider.category)} · ${provider.area_name}`;
   const price = providerPrice(s, provider);
   const away = provider.distance_m !== null ? f(s.provider.away, { distance: distance(provider.distance_m) }) : null;
+  // The item's own price (only when it is listed and fits), else "Price not listed".
+  const itemPrice =
+    match && match.listed && match.price_amount !== null && match.price_unit
+      ? formatPrice(s, match.price_amount, match.price_unit, match.price_currency)
+      : null;
+  const itemLine = match ? [match.text, itemPrice ?? s.assist.priceNotListed].filter(Boolean).join(' · ') : null;
 
   const spoken = [
     provider.name,
+    itemLine,
     place,
     provider.verified ? s.badges.verified : s.badges.notVerified,
     provider.available_now ? s.badges.availableNow : null,
@@ -79,6 +91,30 @@ export function AssistCard({ provider, onOpen, onWhatsApp, onCall, busy = null }
           </View>
         </View>
       </Pressable>
+
+      {/* An item answer: the item from this place's own menu and its price. */}
+      {itemLine ? (
+        <View
+          style={[styles.item, { flexDirection: row }]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <UtensilsCrossed color={colors.signatureStrong} size={size.icon} strokeWidth={size.stroke} />
+          {match?.text ? (
+            <Txt role="bodyLargeStrong" numberOfLines={1} style={styles.itemName} content>
+              {match.text}
+            </Txt>
+          ) : null}
+          <Txt
+            role={itemPrice ? 'bodyLargeStrong' : 'body'}
+            color={itemPrice ? 'text' : 'textMuted'}
+            numberOfLines={1}
+            style={match?.text ? null : styles.itemName}
+          >
+            {itemPrice ?? s.assist.priceNotListed}
+          </Txt>
+        </View>
+      ) : null}
 
       {/* The facts, spelled out: how far, how much, how others rated them. */}
       <View
@@ -182,6 +218,19 @@ const useStyles = makeStyles((c) => ({
     columnGap: space.md,
     rowGap: space.xs,
     marginTop: space.xxs,
+  },
+  // The matched item: a warm amber strip (the logo's glow) so it reads as "the answer".
+  item: {
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: c.signatureSoft,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  itemName: {
+    flex: 1,
+    minWidth: 0,
   },
   // A faint grey inset strip inside the white card, the same as on a result card.
   facts: {
