@@ -854,6 +854,62 @@ def test_keyword_fallback_when_the_ai_fails(client, db, fake_ai):
     assert (row.source, row.kind) == ("ai", "results")
 
 
+def fail_for(fake_ai, monkeypatch, failing_model: str) -> None:
+    """Make the fake API fail for one model only (the Arabizi model being down)."""
+    answer = fake_ai.parse
+
+    def parse(**request):
+        if request["model"] == failing_model:
+            fake_ai.calls.append(request)
+            request_url = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+            raise anthropic.APIConnectionError(request=request_url)
+        return answer(**request)
+
+    monkeypatch.setattr(fake_ai, "parse", parse)
+
+
+def test_when_the_arabizi_model_fails_the_main_model_answers(client, db, fake_ai, monkeypatch):
+    # 2026-12-01: Gemini answered 503 all day; Arabizi lost items and prices.
+    monkeypatch.setattr(settings, "assist_model_arabizi", "claude-sonnet-5-5")
+    make_category(db, "plumber")
+    fake_ai.answer = ai_answer(category_slugs=["plumber"])
+    fail_for(fake_ai, monkeypatch, "claude-sonnet-5-5")
+
+    body = ask(client, "baddé sankari 2arib")
+
+    assert [call["model"] for call in fake_ai.calls] == ["claude-sonnet-5-5", "claude-haiku-5-5"]
+    assert body["kind"] == "results"
+    assert body["understood"]["category_slugs"] == ["plumber"]
+    [row] = logs(db)  # one row per question, with the model that answered
+    assert (row.source, row.model) == ("ai", "claude-haiku-5-5")
+    assert row.input_tokens == 1000
+
+
+def test_when_both_models_fail_the_keywords_answer(client, db, fake_ai, monkeypatch):
+    monkeypatch.setattr(settings, "assist_model_arabizi", "claude-sonnet-5-5")
+    make_category(db, "plumber")
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    fake_ai.error = anthropic.APIConnectionError(request=request)
+
+    body = ask(client, "baddé sankari 2arib")
+
+    assert len(fake_ai.calls) == 2  # tried once each, never more
+    assert body["kind"] == "results"
+    assert body["understood"]["category_slugs"] == ["plumber"]
+    [row] = logs(db)
+    assert (row.source, row.model) == ("ai", "claude-haiku-5-5")
+
+
+def test_main_model_failure_is_not_retried(client, db, fake_ai):
+    make_category(db, "plumber")
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    fake_ai.error = anthropic.APIConnectionError(request=request)
+
+    ask(client, "I need a plumber")
+
+    assert len(fake_ai.calls) == 1
+
+
 def test_api_error_is_unavailable_and_logged(client, db, fake_ai):
     request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
     fake_ai.error = anthropic.APIConnectionError(request=request)

@@ -30,6 +30,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import PUBLIC_STATUSES, AssistLog, Category, Place, Provider
 from app.schemas import (
     AssistIn,
@@ -667,6 +668,17 @@ def assist_from_text(db: Session, body: AssistIn, caller: Caller) -> AssistOut:
         return answer_with_ai(db, body, caller, categories, hashed, normalized)
 
 
+def add_usage(a: Usage, b: Usage) -> Usage:
+    """Two requests' token counts as one log row (a failed Arabizi request
+    plus the main model's answer)."""
+    return Usage(
+        input_tokens=a.input_tokens + b.input_tokens,
+        output_tokens=a.output_tokens + b.output_tokens,
+        cache_read_tokens=a.cache_read_tokens + b.cache_read_tokens,
+        cache_write_tokens=a.cache_write_tokens + b.cache_write_tokens,
+    )
+
+
 def answer_with_ai(
     db: Session,
     body: AssistIn,
@@ -695,9 +707,24 @@ def answer_with_ai(
     # The model depends on the script (Arabizi may get a stronger one). The
     # cache key above does not: the same sentence gives the same answer.
     model = choose_model(text)
+    system_prompt = build_system_prompt(categories)
+    spent = Usage()  # tokens a failed Arabizi request still charged
     try:
-        reply = ask_model(build_system_prompt(categories), text, model)
+        try:
+            reply = ask_model(system_prompt, text, model)
+        except AIUnavailable as first:
+            # The Arabizi model failed (Gemini answered 503 all day on
+            # 2026-12-01): ask the main model once before the keyword answer,
+            # which knows no items, prices or menus. AI_ASSISTANT.md.
+            if model == settings.assist_model:
+                raise
+            logger.warning("assistant Arabizi model failed (%s); asking the main model", first)
+            spent = first.usage
+            model = settings.assist_model
+            reply = ask_model(system_prompt, text, model)
+            reply.usage = add_usage(spent, reply.usage)
     except AIUnavailable as error:
+        error.usage = add_usage(spent, error.usage)
         # The reason never contains the key or the user's text.
         logger.warning("assistant AI request failed: %s", error)
         # One log row for this request: the AI's cost, the fallback's answer.

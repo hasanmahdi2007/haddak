@@ -23,6 +23,14 @@ The app is judged in the first area by this, not by code:
 
 Current: 0 real providers (app not released). Seed data only.
 
+## 2026-12-01 (evening): butcher answer explained, Arabizi falls back to GPT
+
+Founder: Jarak answered "butcher" to "fast food with chicken under 10$". Cause: the app was talking to the live Render server, which still runs the Jarak from before today (no item field), so "chicken" became the Butcher category; the local backend received no question that evening (Docker had stopped at noon). Same sentence on the new code: fast food, item "chicken", 7 places with chicken under $10 from their menus, then KFC as "price not listed"; Arabic and typo versions too.
+
+- **Found:** Gemini answered 503 to every Arabizi call all day, so Arabizi item questions fell to the keyword answer and lost the item and the price ("bade fast food fi djej ta7t el 10$").
+- **Fixed:** a failed Arabizi request is asked once more on `ASSIST_MODEL` before the keyword answer (`service.answer_with_ai`, `AI_ASSISTANT.md`); 3 new tests. Checked live: the same sentence now gives fast food, chicken, $10 (gpt-6-luna, $0.0001).
+- **Still open:** "baddé 2reydes" (shrimp) read as a tailor; "2arib" once gave 20 km (B46). The live server needs today's work deployed (founder steps in the entry below).
+
 ## 2026-12-01: what Jarak knows, built (`RAG.md`)
 
 Founder: "start implementing" (design approved). Docs first: `SCHEMA.md` (migration 0022), `API.md` (menu endpoints, feedback, the item and price-check parts of `POST /assist`), `AI_ASSISTANT.md` (the ordering call), `V1_SCOPE.md` (menus move into version 1), `RAG.md` (approved, changes made while building, measured results).

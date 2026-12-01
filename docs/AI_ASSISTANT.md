@@ -126,6 +126,8 @@ Founder decision: **pure** English/French or **pure** Arabic letters go to `ASSI
 - **Mixed:** at least 2 Arabic letters and at least 2 Latin letters ("بدي plumber", "بدي حدا يصلح AC"). One stray letter does not make a sentence mixed.
 - **Arabizi:** Latin letters with a digit used as a letter inside a word (`7ada`, `3am`, `2arib`, but not `20k` or `5km`). Or one Lebanese word that cannot be English or French (`baddi`, `bdi`, `shu`, `ktir`, `sankari`, `maksoura`...). Or two short words that also exist in French or Spanish (`fi`, `ma`, `el`, `w`, `bel`, `bl`...).
 
+**When the Arabizi model fails (2026-12-01):** Gemini answered 503 to every call for a whole day, and every Arabizi question fell to the keyword fallback, which knows categories but not items, prices or menus ("bade fast food fi djej ta7t el 10$" lost "chicken" and the $10). Now a failed `ASSIST_MODEL_ARABIZI` request is asked once more on `ASSIST_MODEL` (GPT-6 Luna) before the keyword fallback. One log row per question, with the model that answered; tokens a failed call still charged are added to that row. The founder still decides whether Gemini keeps Arabizi (B46).
+
 **Measured on the 213 test phrases (free, no API):**
 
 | Style | To Luna | To Gemini |
