@@ -36,7 +36,7 @@ jobs:
           --health-retries 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # pgvector (Jarak's meaning vectors, docs/RAG.md) is on Supabase but
       # not in the PostGIS image: add the package to the running service.
@@ -52,7 +52,7 @@ jobs:
             sleep 2
           done
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -105,6 +105,6 @@ jobs:
   docker-image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the API image
         run: docker build -t haddak-api:ci backend
