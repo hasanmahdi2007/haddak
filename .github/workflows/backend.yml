@@ -40,9 +40,17 @@ jobs:
 
       # pgvector (Jarak's meaning vectors, docs/RAG.md) is on Supabase but
       # not in the PostGIS image: add the package to the running service.
+      # The image is Debian 11, whose PostgreSQL packages moved to the archive
+      # server (as in db/Dockerfile). The install can update the server's own
+      # package, so the service restarts before the tests use it.
       - name: Add pgvector to the test database
         run: |
-          docker exec ${{ job.services.db.id }} sh -c             "apt-get update -qq && apt-get install -y -qq postgresql-17-pgvector"
+          docker exec ${{ job.services.db.id }} sh -c             "sed -i 's#http://apt.postgresql.org/pub/repos/apt#http://apt-archive.postgresql.org/pub/repos/apt#' /etc/apt/sources.list.d/pgdg.list              && apt-get update -qq && apt-get install -y -qq postgresql-17-pgvector"
+          docker restart ${{ job.services.db.id }}
+          for i in $(seq 1 30); do
+            docker exec ${{ job.services.db.id }} pg_isready -U haddak && break
+            sleep 2
+          done
 
       - uses: actions/setup-python@v5
         with:
