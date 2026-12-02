@@ -2,6 +2,7 @@
 
     python scripts/eval_assist.py            # runs every phrase against the REAL model
     python scripts/eval_assist.py --limit 10 # only the first 10
+    python scripts/eval_assist.py --style arabizi --model gemini-3.8-flash  # one style
     python scripts/eval_assist.py --model claude-sonnet-5-5
     python scripts/eval_assist.py --route    # model routing by script, as in production
     python scripts/eval_assist.py --check    # only checks the phrases file (free, no API)
@@ -165,6 +166,9 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--limit", type=int, help="only the first N phrases")
+    parser.add_argument(
+        "--style", help="only one style: arabizi, ar, en, fr or mixed (to compare models on it)"
+    )
     parser.add_argument("--model", help="override ASSIST_MODEL for this run")
     parser.add_argument(
         "--route",
@@ -176,7 +180,11 @@ def main() -> None:
 
     categories = seed_categories()
     known_slugs = {category.slug for category in categories}
-    phrases = load_phrases()[: args.limit] if args.limit else load_phrases()
+    phrases = load_phrases()
+    if args.style:
+        phrases = [phrase for phrase in phrases if phrase["style"] == args.style]
+    if args.limit:
+        phrases = phrases[: args.limit]
 
     problems = check_file(phrases, known_slugs)
     if problems or args.check:
